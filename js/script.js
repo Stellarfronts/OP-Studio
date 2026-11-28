@@ -3107,6 +3107,10 @@ const resizeDefinition = () => {
     if (input.scrollHeight > 14) {
         input.style.height = "28px";
     }
+
+    if (input.scrollHeight > 28) {
+        input.style.height = "42px";
+    }
 };
 
 requestAnimationFrame(() => {
@@ -3582,7 +3586,7 @@ const input =
 input.className =
     "option-definition special-option-definition";
 
-                    input.rows = 2;
+                    input.rows = 1;
 
                 input.placeholder =
                     `Define ${option.label}`;
@@ -3597,17 +3601,39 @@ input.className =
 input.readOnly =
     editingLocked;
 
-                input.style.direction = "ltr";
+input.style.direction = "ltr";
 
-                input.addEventListener(
-                    "input",
-                    () => {
-                        option.definition =
-                            input.value;
+const resizeSpecialDefinition = () => {
+    input.style.height = "14px";
 
-                        saveAll();
-                    }
-                );
+    if (input.scrollHeight > 14) {
+        input.style.height = "28px";
+    }
+
+    if (input.scrollHeight > 28) {
+        input.style.height = "42px";
+    }
+
+    if (input.scrollHeight > 42) {
+        input.style.height = "56px";
+    }
+};
+
+requestAnimationFrame(() => {
+    resizeSpecialDefinition();
+});
+
+input.addEventListener(
+    "input",
+    () => {
+        option.definition =
+            input.value;
+
+        resizeSpecialDefinition();
+
+        saveAll();
+    }
+);
 
                 input.addEventListener(
     "click",

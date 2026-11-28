@@ -793,7 +793,9 @@ color: var(--secondary-text);
 border: none;
 background: transparent;    border-radius: 0;
     padding: 8px 14px;
-    min-height: 53px;
+height: 53px;
+min-height: 53px;
+max-height: 53px;
     width: 100%;
     box-sizing: border-box;
     min-width: 260px;
@@ -965,7 +967,9 @@ mask-image: linear-gradient(
 
 .coin-option-grid > .option-card {
     min-width: 176px;
-    min-height: 53px;
+height: 53px;
+min-height: 53px;
+max-height: 53px;
     padding: 5px 8px;
 }
 
@@ -1075,7 +1079,7 @@ mask-image: linear-gradient(
 
     min-width: 0;
 height: 14px;
-max-height: 28px;
+max-height: 42px;
 padding: 0;
     margin: 0;
 
@@ -3410,16 +3414,15 @@ background: transparent !important;
 
 /* Four parenthesized animal definitions */
 .option-card textarea.special-option-definition {
-    height: 3.1em;
-    min-height: 3.1em;
-    max-height: none;
+    height: 14px;
+    min-height: 14px;
+    max-height: 56px;
 
     resize: none;
     overflow: hidden;
 
-    line-height: 1.35;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    line-height: 14px;
+    padding: 0;
 
     flex: 1;
 }
@@ -4759,4 +4762,15 @@ z-index: 10;
 
 #clearProfileDefinitionFilters {
     white-space: nowrap;
+}
+
+/* Allow multiline definitions without expanding coin cards */
+.option-card {
+    overflow: visible;
+}
+
+.option-card.slider-half-selected,
+.option-card.slider-full-selected,
+.option-card.special-half-selected {
+    overflow: visible;
 }
