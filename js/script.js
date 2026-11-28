@@ -3108,9 +3108,13 @@ const resizeDefinition = () => {
         input.style.height = "28px";
     }
 
-    if (input.scrollHeight > 28) {
-        input.style.height = "42px";
-    }
+if (input.scrollHeight > 28) {
+    input.style.height = "42px";
+}
+
+if (input.scrollHeight > 42) {
+    input.style.height = "56px";
+}
 };
 
 requestAnimationFrame(() => {
