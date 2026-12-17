@@ -4,8 +4,19 @@ const personalityResult = (() => {
     let format = localStorage.getItem("opsResultFormat");
     if (!formats.includes(format)) format = "standard";
     let colors = localStorage.getItem("opsResultColors") === "true";
+    if (typeof studioThemes !== "undefined") {
+        studioThemes.subscribe(() => {
+            format = studioThemes.get("format");
+            colors = studioThemes.get("colors") === "true";
+        });
+    }
 
     function configure(next, colored) {
+        if (typeof studioThemes !== "undefined") {
+            if (next !== format) studioThemes.set("format", next);
+            if (colored !== colors) studioThemes.set("colors", String(colored));
+            return;
+        }
         format = formats.includes(next) ? next : "standard";
         colors = colored;
         localStorage.setItem("opsResultFormat", format);

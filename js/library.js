@@ -78,7 +78,7 @@ const savedLibrary = (() => {
         const cached = progressCache.get(template);
         if (cached?.key === key && cached.types === typeLibrary) return cached.value;
         const remaining = filterTypesBySelections(typeLibrary, template.selections || {}).length;
-        const value = Math.round(100 * (typeLibrary.length - remaining) / (typeLibrary.length || 1));
+        const value = eliminationPercent(typeLibrary.length, remaining);
         progressCache.set(template, {key, value, types: typeLibrary});
         return value;
     }

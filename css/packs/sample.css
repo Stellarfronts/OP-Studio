@@ -1,0 +1,33 @@
+/* A small integration example, not a full theme collection. */
+html[data-pack="sample"] body.material {
+    --page-bg: #ecf4f3;
+    --surface-bg: #fbfffe;
+    --accent-color: #12695f;
+    --control-bg: #deefec;
+    --control-hover-bg: #d4ede9;
+    --mat-face: var(--surface-bg);
+    --mat-key: var(--control-bg);
+    --mat-over: var(--control-hover-bg);
+    --pack-grid: rgb(17 111 103 / .055);
+    --pack-texture: repeating-linear-gradient(0deg, var(--pack-grid) 0 1px, transparent 1px 24px);
+    --pack-texture-size: 24px 24px;
+    --pack-background: radial-gradient(ellipse at top, rgb(44 185 161 / .12), transparent 62%);
+    --pack-border: inset 0 0 0 1px var(--pack-grid);
+    --pack-surface: linear-gradient(140deg, var(--pack-grid), transparent 48%);
+    --pack-button: linear-gradient(145deg, var(--pack-grid), transparent);
+    --pack-frame-shadow: inset 0 0 0 1px var(--accent-color);
+    --pack-progress: #868686;
+    --pack-highlight: #999;
+    --pack-glow: #aaa;
+    --pack-loading: sample-pulse 1.2s ease-in-out infinite alternate;
+}
+html[data-pack="sample"] body.material.dark {
+    --page-bg: #0c1a20;
+    --surface-bg: #13272c;
+    --accent-color: #71daca;
+    --control-bg: #1b383e;
+    --control-hover-bg: #235057;
+    --pack-grid: rgb(118 229 210 / .07);
+}
+@keyframes sample-pulse { to { opacity: .72; } }
+

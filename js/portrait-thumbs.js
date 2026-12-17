@@ -33,12 +33,15 @@ const portraitThumbs = (() => {
             original.src = photo.src;
             await original.decode();
             const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 160 / Math.max(original.naturalWidth, original.naturalHeight));
-            canvas.width = Math.max(1, Math.round(original.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(original.naturalHeight * scale));
+            const {x, y, width, height} = photo.crop || {
+                x:0, y:0, width:original.naturalWidth, height:original.naturalHeight
+            };
+            const scale = Math.min(1, 160 / Math.max(width, height));
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
             const ctx = canvas.getContext("2d");
             ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(original, 0, 0, canvas.width, canvas.height);
+            ctx.drawImage(original, x, y, width, height, 0, 0, canvas.width, canvas.height);
             return canvas.toDataURL("image/webp", 0.88);
         })();
         cache.set(photo, task);
@@ -72,10 +75,14 @@ const portraitThumbs = (() => {
         disconnectedCallback() { observer.unobserve(this); }
     });
 
+    function isPhotoSource(url) {
+        return /^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|(?:www\.)?flickr\.com\/photos\/)/i.test(url);
+    }
+
     function thumb(images, link = false) {
         const photo = choose(images);
         const credit = photo?.portrait;
-        const source = link && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(credit?.source);
+        const source = link && isPhotoSource(credit?.source);
         const frame = document.createElement(source ? "a" : "span");
         frame.className = "portrait-frame";
         if (credit) frame.title = [credit.title, credit.author, credit.license].filter(Boolean).join(" · ");
@@ -102,5 +109,5 @@ const portraitThumbs = (() => {
         card.prepend(summary);
     }
 
-    return {choose, rememberOrder, toggle, thumb, decorate};
+    return {choose, rememberOrder, toggle, thumb, decorate, isPhotoSource};
 })();

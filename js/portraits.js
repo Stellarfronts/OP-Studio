@@ -1,14 +1,17 @@
-// Public, credential-free Wikimedia Action API. No typing data other than the
-// explicit search term leaves the editor. Treat every tag and date as a hint.
+// Flickr via Openverse. Biography data is used only for age screening.
 const portraits = (() => {
     const presets = {
-        neutral: ["Neutral", "neutral front facing portrait", /neutral|passport|headshot|mugshot|eyes? (?:at|to) camera/i],
-        profile: ["Side profile", "side profile portrait", /side (?:view|profile)|in profile|profil[e]?\b/i],
-        three: ["Three-quarter", "three-quarter portrait", /three.quarter|3\/4|three.fourths/i],
-        smile: ["Smiling", "smiling portrait", /smil|laugh|grin/i],
-        interview: ["Interview", "interview portrait", /interview|press conference|conversation/i]
+        neutral: ["Neutral", /neutral|passport|headshot|mugshot|eyes? (?:at|to) camera/i],
+        young: ["Young", /\byoung\b/i],
+        profile: ["Side profile", /side (?:view|profile)|in profile|profil[e]?\b/i],
+        smile: ["Smiling", /smil|laugh|grin/i],
+        hair: ["Long hair", /long[ -]hair/i],
     };
-    const commons = "https://commons.wikimedia.org";
+    const queryFor = (name, mode = "neutral") => {
+        const term = name.trim().replace(/\s+/g," ");
+        const suffix = mode === "neutral" ? "" : presets[mode]?.[0].toLowerCase();
+        return suffix && term ? term + " " + suffix : term;
+    };
     const fold = text => text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"")
         .replace(/[^\p{L}\p{N}]+/gu," ").trim();
     const plain = text => String(text || "").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&")
@@ -45,8 +48,8 @@ const portraits = (() => {
 
     async function identity(name, signal) {
         const page = await api("https://en.wikipedia.org", {
-            action:"query", generator:"search", gsrsearch:name, gsrlimit:5, prop:"pageprops|pageimages",
-            ppprop:"wikibase_item|disambiguation", piprop:"name", pilicense:"free"
+            action:"query", generator:"search", gsrsearch:name, gsrlimit:5, prop:"pageprops",
+            ppprop:"wikibase_item|disambiguation"
         },signal);
         const matches = (page.query?.pages || []).filter(p => p.pageprops?.wikibase_item &&
             p.pageprops.disambiguation === undefined && fold(p.title) === fold(name));
@@ -59,41 +62,49 @@ const portraits = (() => {
             .map(v => dateParts(v.time)).filter(Boolean);
         // A later possible birth date is the conservative choice for age screening.
         const birth = dates.sort((a,b) => b.year-a.year || b.month-a.month || b.day-a.day)[0];
-        return {birth, lead:person.pageimage?.replaceAll("_"," "), id:person.pageprops.wikibase_item};
+        return {birth, id:person.pageprops.wikibase_item};
     }
 
-    function candidate(page, name, person, preset) {
-        const file = page.imageinfo?.[0];
-        if (!file || !["image/jpeg","image/png","image/webp"].includes(file.mime) ||
-            Math.min(file.width,file.height) < 250 || !file.thumburl) return null;
-        const url = new URL(file.thumburl);
-        if (url.protocol !== "https:" || !["upload.wikimedia.org","thumb.wikimedia.org"].includes(url.hostname)) return null;
-        const title = page.title.replace(/^File:/,"").replaceAll("_"," ");
-        const meta = key => plain(file.extmetadata?.[key]?.value);
-        const desc = meta("ImageDescription");
-        const context = title + " " + desc;
+    function candidate(file, name, person, preset) {
+        if (file.source !== "flickr" || file.mature || file.sensitive ||
+            !["by","by-sa","by-nc","by-nc-sa","cc0","pdm"].includes(file.license) ||
+            !/^https:\/\/(?:live|farm\d+)\.staticflickr\.com\//i.test(file.url) ||
+            !/^https:\/\/(?:www\.)?flickr\.com\/photos\//i.test(file.foreign_landing_url)) return null;
+        const title = plain(file.title);
+        const tags = (file.tags || []).map(tag => plain(tag.name)).join(" ");
+        const desc = plain(file.description);
+        const context = [title,desc,tags].join(" ");
         const fullName = fold(name);
         const mentions = text => (" " + fold(text) + " ").includes(" " + fullName + " ");
-        const lead = person.lead === title;
-        if (!fullName || (!lead && !mentions(title) && !mentions(desc))) return null;
+        if (!fullName || (!mentions(context) && !tags.split(" ").some(tag =>
+            fold(tag) === fullName.replaceAll(" ","")))) return null;
         if (/\b(childhood|as a child|as a teen|schoolboy|schoolgirl|high school|yearbook|underage|infant|baby|teenager|minor child|aged? (?:[0-9]|1[0-7])|(?:[0-9]|1[0-7])[ -]years?[ -]old)\b/i.test(context)) return null;
         if (/\b(illustration|statue|drawing|painting|sketch|portrait practice|signature|caricature|wax figure|collage|lookalike|cosplay|sculpture|logo|fan art)\b/i.test(context)) return null;
 
-        const date = dateParts(meta("DateTimeOriginal"));
-        const years = [...title.matchAll(/(?:^|\D)((?:18|19|20)\d{2})(?:[01]\d[0-3]\d)?(?!\d)/g)].map(m => +m[1]);
-        for (const match of desc.matchAll(/\b(?:taken|photographed|captured|pictured|portrait of|photo of|filmed)\b[^\n.]{0,65}?\b((?:18|19|20)\d{2})\b/gi)) {
-            years.push(+match[1]);
+        // Openverse ingestion and upload dates are not capture dates.
+        const dates = [];
+        const collectDates = text => {
+            for (const match of text.matchAll(/\b((?:18|19|20)\d{2})(?:-?(\d{2})-?(\d{2}))?\b/g)) {
+                const month = +match[2], day = +match[3];
+                const exact = month >= 1 && month <= 12 && day >= 1 && day <= 31;
+                dates.push({year:+match[1], month:exact ? month : 0, day:exact ? day : 0});
+            }
+        };
+        collectDates(title);
+        for (const phrase of desc.matchAll(/\b(?:taken|photographed|captured|pictured|portrait of|photo of|filmed)\b[^\n.]{0,75}/gi)) {
+            collectDates(phrase[0]);
         }
-        // Filenames can identify an older photo even if the file was rescanned later.
-        const year = years.length ? Math.min(...years) : null;
-        const taken = year && (!date || year < date.year) ? {year} : date;
+        const taken = dates.sort((a,b) => a.year-b.year || a.month-b.month || a.day-b.day)[0];
         const age = adultWindow(person.birth, taken);
         if (age === "exclude") return null;
 
+        if (file.width && file.height && Math.min(file.width,file.height) < 250) return null;
         const ratio = file.height/file.width;
-        let score = (lead ? 22 : 0) + (mentions(title) ? 38 : 0) - (page.index || 0)/4;
+        let score = mentions(title) ? 38 : 0;
         score += age === "priority" ? 22 : age === "adult" ? 7 : 0;
-        score += Math.min(12, Math.min(file.width,file.height)/120);
+        const shortSide = Math.min(file.width,file.height);
+        if (shortSide) score += Math.min(22, shortSide / 65) - (shortSide < 600 ? 24 : 0);
+        if (/\byoung adult\b/i.test(context)) score += 8;
         score += ratio >= 1 && ratio < 1.75 ? 14 : ratio < .85 ? -12 : 0;
         if (/\b(portrait|headshot|close.up|cropped|head and shoulders)\b/i.test(context)) score += 14;
         if (/front.facing|frontal|straight.on|facing (?:the )?camera|direct gaze|looking (?:at|into) (?:the )?camera/i.test(context)) score += preset === "profile" ? -10 : 16;
@@ -101,12 +112,14 @@ const portraits = (() => {
         if (preset === "neutral" && /looking (?:away|down|up)|eyes closed|three.quarter|sideways|angled/i.test(context)) score -= 18;
         if (/sunglasses|mask(ed)?\b|obscured|silhouette|blurry|low.light|backlit|head tilt|tilted|full.length|group photo/i.test(context)) score -= 30;
         if (/ and | with | & | et al\b/i.test(title)) score -= 24;
-        if (presets[preset][2].test(context)) score += 40;
+        if (presets[preset][1].test(context)) score += 40;
         if (preset === "neutral" && /laugh|smiling|profile|side view|singing|shouting|microphone/i.test(context)) score -= 26;
-        return {title, score, url:url.href, year:taken?.year, width:file.width, height:file.height,
-            source:commons + "/wiki/" + encodeURIComponent(page.title.replaceAll(" ","_")).replace("File%3A","File:"),
-            author:meta("Artist") || meta("Credit") || "See file page",
-            license:meta("LicenseShortName") || "Check license on file page", licenseUrl:meta("LicenseUrl")};
+        const license = ["cc0","pdm"].includes(file.license) ? file.license : "CC " + file.license;
+        return {title:title || name, score, url:file.url, year:taken?.year,
+            width:file.width, height:file.height, source:file.foreign_landing_url,
+            author:plain(file.creator) || "See photo page",
+            license:(license.toUpperCase() + " " + (file.license_version || "")).trim(),
+            licenseUrl:file.license_url};
     }
 
     async function search(name, preset, signal) {
@@ -121,29 +134,23 @@ const portraits = (() => {
         if (adultWindow(person.birth,{year:now.getFullYear(),month:now.getMonth()+1,day:now.getDate()}) === "exclude") {
             return {items:[], person, blocked:true};
         }
-        async function files(extra,limit) {
-            const data = await api(commons, {
-                action:"query",generator:"search",gsrnamespace:6,gsrlimit:limit,
-                gsrsearch:'"' + term + '" filetype:bitmap ' + extra,prop:"imageinfo",
-                iiprop:"url|mime|size|extmetadata", iiurlwidth:960,
-                iiextmetadatafilter:"Artist|Credit|LicenseShortName|LicenseUrl|DateTimeOriginal|ImageDescription"
-            },signal);
-            return (data.query?.pages || []).map(page => candidate(page,term,person,preset)).filter(Boolean);
+        async function files(q) {
+            const params = new URLSearchParams({q, source:"flickr", page_size:"20", mature:"false"});
+            const response = await fetch("https://api.openverse.org/v1/images/?" + params,
+                {signal, credentials:"omit", referrerPolicy:"no-referrer"});
+            if (!response.ok) throw new Error(String(response.status));
+            const data = await response.json();
+            return (data.results || []).map(file => candidate(file,term,person,preset)).filter(Boolean);
         }
-        let items;
-        try { items = await files("",32); }
-        catch (error) {
-            if (error.message !== "cirrussearch-too-busy-error") throw error;
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            items = await files("",12);
-        }
-        if (preset !== "neutral") {
-            const extra = {profile:"profile",three:"three-quarter",smile:"smiling",interview:"interview"}[preset];
-            try { items.push(...await files(extra,12)); }
+        const query = queryFor(term,preset);
+        let items = await files(query);
+        const broadened = query !== term && items.length < 6;
+        if (broadened) {
+            try { items.push(...await files(term)); }
             catch (error) { if (signal.aborted || !items.length) throw error; }
         }
         const unique = [...new Map(items.map(item => [item.source,item])).values()];
-        return {person,items:unique.sort((a,b) => b.score-a.score).slice(0,18)};
+        return {person,broadened,items:unique.sort((a,b) => b.score-a.score).slice(0,18)};
     }
-    return {search, presets, candidate, adultWindow, dateParts};
+    return {search, presets, candidate, adultWindow, dateParts, queryFor};
 })();

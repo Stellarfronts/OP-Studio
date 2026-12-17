@@ -492,7 +492,9 @@ function normalizeTemplate(template) {
         if (selectedValue && isValidSelection) {
             selections[coin.id] = selectedValue;
         } else if (coin.options.length === 2 && Number.isFinite(sliderState)) {
-            selections[coin.id] = getSelectionValueFromSlider(coin, sliderState);
+            // A centered slider records a cleared coin, not a filter criterion.
+            const restored = getSelectionValueFromSlider(coin, sliderState);
+            if (restored !== undefined) selections[coin.id] = restored;
         }
     });
 
@@ -522,6 +524,7 @@ images: Array.isArray(template?.images)
                 src: image?.src || "",
                 ...(image?.portrait ? {portrait: image.portrait} : {}),
                 ...(image?.primary === true ? {primary: true} : {}),
+                ...(image?.crop ? {crop: image.crop} : {}),
                 ...(Number.isSafeInteger(image?.uploadOrder) ? {uploadOrder: image.uploadOrder} : {}),
                 size: Number.isFinite(Number(image?.size)) ? Number(image.size) : 120,
                 height: Number.isFinite(Number(image?.height)) ? Number(image.height) : 180,
@@ -1304,7 +1307,7 @@ function filterTypesBySelections(
             */
 
             if (
-                value === "__mid_center__"
+                value == null || value === "__mid_center__"
             ) {
                 return true;
             }
@@ -1331,6 +1334,12 @@ function filterTypesBySelections(
             );
         });
     });
+}
+
+function eliminationPercent(total, remaining) {
+    if (!total) return 0;
+    const rounded = Math.round(100 * (total - remaining) / total);
+    return Math.max(0, Math.min(remaining > 1 ? 99 : 100, rounded));
 }
 
 function generateTypeLibrary() {
@@ -1492,15 +1501,13 @@ function renderPersonality(selections) {
     const dialog = document.getElementById("typingInsights");
     if (dialog.open) dialog.close();
     const output = document.getElementById("typingPreview");
+    output.classList.toggle("color-result", personalityResult.colors);
     const parts = personalityResult.parts(selections);
-    output.replaceChildren(...parts.map(({text, coin, topic}) => {
+    output.replaceChildren(...parts.map(({text, topic}) => {
         if (!topic) return text;
         const span = document.createElement("span");
         span.dataset.topic = topic;
-        if (coin && personalityResult.colors) {
-            if (coin === "ns" || coin === "ft") span.className = "result-letter";
-            span.style.setProperty("--result-ink", coinNotes.colorFor(coin));
-        }
+        if (/^#?x$/i.test(text)) span.className = "result-placeholder";
         span.textContent = text;
         return span;
     }));
@@ -1509,15 +1516,18 @@ function renderPersonality(selections) {
 function wireResultSettings() {
     const format = document.getElementById("resultFormat");
     const colors = document.getElementById("resultColors");
-    format.value = personalityResult.format;
-    colors.checked = personalityResult.colors;
-    function update() {
-        personalityResult.configure(format.value, colors.checked);
-        renderPersonality(getActiveTemplate()?.selections);
-        if (showProjectsMenu) renderProjectsMenu();
-    }
-    format.onchange = colors.onchange = update;
-
+    let previous;
+    studioThemes.subscribe(() => {
+        format.value = personalityResult.format;
+        colors.checked = personalityResult.colors;
+        const current = format.value + colors.checked;
+        if (previous && previous !== current) {
+            renderPersonality(getActiveTemplate()?.selections);
+            if (showProjectsMenu) renderProjectsMenu();
+        }
+        previous = current;
+    });
+    format.onchange = colors.onchange = () => personalityResult.configure(format.value, colors.checked);
 }
 
 function applyTheme() {
@@ -1811,7 +1821,7 @@ function renderImageGallery(activeTemplate) {
     const imageUploadArea = document.getElementById("imageUploadArea");
     const imagePlaceholder = document.getElementById("imagePlaceholder");
     const imagePreviewContainer = document.getElementById("imagePreviewContainer");
-    const addImageBtn = document.getElementById("addImageBtn");
+
     const notesPanel = document.querySelector(".notes-panel");
     const notesArea = document.getElementById("notesArea");
 
@@ -1982,11 +1992,7 @@ window.addEventListener(
         imageUploadArea.classList.remove("has-images");
         imageUploadArea.classList.add("no-images");
         notesPanel?.classList.add("no-images");
-        if (addImageBtn) {
-            addImageBtn.textContent = "＋";
-            addImageBtn.setAttribute("aria-label", "Add image");
-            addImageBtn.title = "Add image";
-        }
+
         return;
     }
 
@@ -1994,11 +2000,7 @@ window.addEventListener(
     imageUploadArea.classList.add("has-images");
     imageUploadArea.classList.remove("no-images");
     notesPanel?.classList.remove("no-images");
-    if (addImageBtn) {
-        addImageBtn.textContent = "＋";
-        addImageBtn.setAttribute("aria-label", "Add image");
-        addImageBtn.title = "Add image";
-    }
+
 
     images.forEach((image, index) => {
         const card = document.createElement("div");
@@ -2030,7 +2032,10 @@ const maxCardHeight = Math.max(
 
         const img = document.createElement("img");
         img.className = "image-preview";
-        img.src = image.src;
+        if (image.crop) {
+            photoCrop.pixels(image).then(src => { img.src = src; })
+                .catch(() => { img.alt = "Crop unavailable. Use Crop photo to reset."; });
+        } else img.src = image.src;
         img.alt = `Image ${index + 1}`;
         const savedWidth = Number(image.size) || 220;
         const savedHeight = Number(image.height) || 180;
@@ -2085,12 +2090,20 @@ let baseHeight = baseWidth * baseRatio;
                 renderImageGallery(activeTemplate);
                 renderProjectsMenu();
             };
-            card.append(grip, remove, star);
+            const crop = document.createElement("button");
+            crop.type = "button";
+            crop.className = "crop-photo";
+            crop.title = "Crop photo";
+            crop.setAttribute("aria-label", crop.title);
+            crop.setAttribute("aria-haspopup", "dialog");
+            crop.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>';
+            crop.onclick = () => photoCrop.open(activeTemplate, image);
+            card.append(grip, remove, star, crop);
         }
 
         let gesture;
         card.onpointerdown = event => {
-            if (event.target.closest(".portrait-source, .primary-photo")) return;
+            if (event.target.closest(".primary-photo, .crop-photo")) return;
             if (viewMode || readOnlyMode || event.button !== 0 || gesture || event.target === remove) return;
             const resize = event.target === resizeHandle;
             if (event.pointerType !== "mouse" && !resize && event.target !== grip) return;
@@ -2173,7 +2186,7 @@ let baseHeight = baseWidth * baseRatio;
 
         card.appendChild(img);
         const credit = portraitGallery.credit(image);
-        if (credit) card.append(credit);
+        if (credit) img.title = credit.title;
         card.appendChild(resizeHandle);
         imagePreviewContainer.appendChild(card);
     });
@@ -2311,6 +2324,7 @@ if (notificationsMenu) {
         if (coin.id === "special") return;
         const row = document.createElement("div");
         row.className = "coin-row";
+        row.dataset.coin = coin.id;
 
         const optionGrid = document.createElement("div");
         optionGrid.className = "coin-option-grid";
@@ -2979,14 +2993,22 @@ demonInput.addEventListener(
     renderImageGallery(activeTemplate);
 
     const filtered = filterTypesBySelections(typeLibrary, activeTemplate.selections);
-    const totalPossible = typeLibrary.length || 1;
-    const eliminated = Math.min(100, Math.max(0, Math.round(((totalPossible - filtered.length) / totalPossible) * 100)));
+    const eliminated = eliminationPercent(typeLibrary.length, filtered.length);
 document.getElementById("typesRemaining").textContent =
     `${filtered.length} ${filtered.length === 1 ? "Type" : "Types"}`;
 
     document.getElementById("typesEliminated").textContent = `${eliminated}% Eliminated`;
-    progressFill.style.setProperty("--remaining", `${100 - eliminated}%`);
+    const clip = document.getElementById("eliminationWidth");
+    clip.style.width = eliminated + "%";
+    if (typeLibrary.length && progressFill.hasAttribute("visibility")) {
+        // Restore the first real value before enabling transitions for later edits.
+        progressFill.removeAttribute("visibility");
+        requestAnimationFrame(() => requestAnimationFrame(() => clip.classList.add("ready")));
+    }
     progressFill.classList.toggle("hud-complete", filtered.length === 1);
+    const stats = progressFill.closest(".center-top-stats");
+    if (filtered.length === 1) stats.dataset.completeType = filtered[0].label;
+    else delete stats.dataset.completeType;
     renderPersonality(activeTemplate.selections);
     const showSocial = Boolean(personalityResult.social(activeTemplate.selections));
     resultsList.innerHTML = "";
@@ -3004,19 +3026,9 @@ applyTheme();
 }
 
 function fitCoinDefinition(input) {
-    input.style.height = "14px";
-
-    if (input.scrollHeight > 14) {
-        input.style.height = "28px";
-    }
-
-if (input.scrollHeight > 28) {
-    input.style.height = "42px";
-}
-
-if (input.scrollHeight > 42) {
-    input.style.height = "56px";
-}
+    const line = 14;
+    input.style.height = line + "px";
+    input.style.height = Math.min(56, Math.max(line, input.scrollHeight)) + "px";
 }
 
 document.addEventListener("studiofontchange", () => {
@@ -3599,7 +3611,7 @@ function choosePublishedPhotos(template, visibility) {
     if (portrait) buttons.push({text: "Share portrait", action: () => publish([portrait])});
     if (photos.length > 1) buttons.push({text: "Share all " + photos.length, action: () => publish(photos)});
     showPopup("Photos for " + visibility + " typing",
-        "Only share photos you have permission to distribute. Sharing includes the full image." +
+        "Only share photos you have permission to distribute. Cropped photos share only the visible area." +
         (template.publicTypingId ? " This replaces previously shared photos. No photos removes them from the publication." : ""),
         buttons);
     if (portrait) document.getElementById("popupMessage").append(portraitThumbs.thumb([portrait], true));
@@ -3608,7 +3620,14 @@ function choosePublishedPhotos(template, visibility) {
 async function publishTyping(publishVisibility, activeTemplate, approvedPhotos = []) {
     const stillEditing = () => activeTemplate && !readOnlyMode && !viewMode && getActiveTemplate() === activeTemplate;
     if (!stillEditing() || approvedPhotos.some(photo => !activeTemplate.images.includes(photo))) return;
-    const sharedPhotos = structuredClone(approvedPhotos);
+    const sharedPhotos = [];
+    try {
+        for (const photo of approvedPhotos) sharedPhotos.push(await photoCrop.sharedCopy(photo));
+    } catch {
+        showError("Publish failed", "Could not prepare a cropped photo. Review the crop and try again.");
+        return;
+    }
+    if (!stillEditing() || approvedPhotos.some(photo => !activeTemplate.images.includes(photo))) return;
 
     const title = (
         document.getElementById("templateTitle")?.value ||
@@ -3928,147 +3947,80 @@ const typingData = structuredClone({
 
 }
 
-publishBtn.addEventListener(
-    "click",
-    async () => {
-        const activeTemplate =
-            getActiveTemplate();
+const publishDialog = document.getElementById("publishDialog");
+const choices = document.getElementById("publishChoices");
+const heading = document.getElementById("publishHeading");
+const definitionForm = document.getElementById("definitionPublishForm");
+const description = document.getElementById("definitionDescription");
+const submit = definitionForm.querySelector('[type="submit"]');
+let publication;
 
-        if (!activeTemplate) {
-            return;
-        }
-
-        const {
-            data: { user }
-        } = await supabaseClient.auth.getUser();
-
-        if (!user) {
-            showError(
-                "Login Required",
-                "Please log in before publishing."
-            );
-
-            return;
-        }
-
-        const isUpdate =
-    Boolean(activeTemplate.publicTypingId);
-
-showPopup(
-    isUpdate
-        ? "Update Typing"
-        : "Publish Typing",
-
-    isUpdate
-        ? "Choose how you want to update this published typing."
-        : "Choose who can see this published typing.",
-
-    [
-        {
-            text: "Cancel"
-        },
-        {
-            text: isUpdate
-                ? "Update Unlisted"
-                : "Unlisted",
-
-            action: async () => {
-                await choosePublishedPhotos(activeTemplate, "unlisted");
-            }
-        },
-        {
-            text: isUpdate
-                ? "Update Public"
-                : "Public",
-
-            action: async () => {
-                await choosePublishedPhotos(activeTemplate, "public");
-            }
-        },
-        {
-            text: "Publish Definitions",
-
-action: async () => {
-    const {
-        data: profile,
-        error: profileError
-    } = await supabaseClient
-        .from("profiles")
-        .select("username")
-        .eq("id", user.id)
-        .single();
-
-    if (profileError || !profile) {
-        console.error(
-            "Definition profile lookup failed:",
-            profileError
-        );
-
-        showError(
-            "Publish Failed",
-            "Could not load your profile."
-        );
-
-        return;
-    }
-
-    const description =
-        prompt(
-            "Add a short description for these definitions:",
-            ""
-        );
-
-    /*
-        Cancel means don't publish yet.
-    */
-    if (description === null) {
-        return;
-    }
-
-    const { error } =
-        await supabaseClient
-            .from("public_definitions")
-            .insert([{
-                user_id: user.id,
-                username:
-                    profile.username,
-
-                /*
-                    The database column is still
-                    named "title" for now, but it
-                    now represents the definition
-                    set's own description — never
-                    the typing's title.
-                */
-                title:
-                    description.trim(),
-
-                coins: publishedDefinitions(activeTemplate)
-            }]);
-
-    if (error) {
-        console.error(
-            "Definition publish failed:",
-            error
-        );
-
-        showError(
-            "Publish Failed",
-            error.message
-        );
-
-        return;
-    }
-
-    showSuccess(
-        "Definitions Published"
-    );
+function showPublishChoices() {
+    const update = Boolean(publication.template.publicTypingId);
+    heading.textContent = update ? "Update typing" : "Publish";
+    choices.querySelector('[data-visibility="public"] strong').textContent =
+        update ? "Update publicly" : "Publish publicly";
+    choices.querySelector('[data-visibility="unlisted"] strong').textContent =
+        update ? "Update unlisted" : "Publish unlisted";
+    definitionForm.hidden = true;
+    choices.hidden = false;
 }
-        }
-    ]
-);
+
+publishBtn.onclick = async () => {
+    const template = getActiveTemplate();
+    if (!template || readOnlyMode || viewMode || submit.disabled) return;
+    const {data:{user}} = await supabaseClient.auth.getUser();
+    if (!user) return showError("Login Required", "Please log in before publishing.");
+    if (template !== getActiveTemplate() || user.id !== activeWorkspaceUserId) return;
+    publication = {template,user};
+    definitionForm.reset();
+    showPublishChoices();
+    publishDialog.showModal();
+};
+document.getElementById("cancelPublish").onclick = () => publishDialog.close();
+for (const button of choices.querySelectorAll("[data-visibility]")) {
+    button.onclick = () => {
+        publishDialog.close();
+        choosePublishedPhotos(publication.template,button.dataset.visibility);
+    };
+}
+document.getElementById("publishDefinitions").onclick = () => {
+    heading.textContent = "Publish definitions";
+    choices.hidden = true;
+    definitionForm.hidden = false;
+    description.focus();
+};
+document.getElementById("publishBack").onclick = () => {
+    showPublishChoices();
+    document.getElementById("publishDefinitions").focus();
+};
+definitionForm.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const {template,user} = publication;
+    const current = () => template === getActiveTemplate() && user.id === activeWorkspaceUserId &&
+        !viewMode && !readOnlyMode && publishDialog.open;
+    if (!current()) return publishDialog.close();
+    submit.disabled = true;
+    try {
+        const {data:profile,error} = await supabaseClient.from("profiles")
+            .select("username").eq("id",user.id).single();
+        if (!current()) return;
+        if (error || !profile) throw Error("Could not load your profile.");
+        const result = await supabaseClient.from("public_definitions").insert([{
+            user_id:user.id, username:profile.username,
+            title:description.value.trim(), coins:publishedDefinitions(template)
+        }]);
+        if (result.error) throw result.error;
+        publishDialog.close();
+        showSuccess("Definitions Published");
+    } catch (error) {
+        publishDialog.close();
+        showError("Publish Failed",error.message);
+    } finally {
+        submit.disabled = false;
     }
-);
+};
 
 } // closes wireEvents()
 
@@ -5035,9 +4987,9 @@ if (youtubeToggleBtn) {
                 setYouTubeExpanded(false);
             }
 
-            setYouTubeEnabled(
-                currentlyDisabled
-            );
+            setYouTubeEnabled(currentlyDisabled);
+            if (currentlyDisabled) suggestInterview(true);
+            else hideInterview();
         }
     );
 }
@@ -5925,7 +5877,48 @@ item.addEventListener(
     }
 }
 
+function hideInterview() {
+    const suggestion = youtubeBrowsePanel?.querySelector(".interview-suggestion");
+    if (!suggestion) return;
+    suggestion.remove();
+    youtubeBrowsePanel.classList.remove("open");
+}
+
+function suggestInterview(powerOn = false) {
+    hideInterview();
+    const title = document.getElementById("templateTitle")?.value.trim();
+    const results = youtubeBrowsePanel?.querySelector(".youtube-browse-results");
+    if (!title || !results || !youtubeSearchInput || (!powerOn && youtubeSearchInput.value.trim()) ||
+        document.body.classList.contains("youtube-disabled")) return;
+
+    clearTimeout(youtubeSearchTimer);
+    youtubeSearchRequest?.abort();
+    const query = title + " interview";
+    const suggestion = document.createElement("button");
+    suggestion.type = "button";
+    suggestion.className = "youtube-search-status interview-suggestion";
+    suggestion.textContent = query;
+    suggestion.title = "Search YouTube for " + query;
+    suggestion.onclick = () => {
+        hideInterview();
+        youtubeSearchInput.value = query;
+        clearTimeout(youtubeSearchTimer);
+        youtubeSearchRequest?.abort();
+        youtubeBrowsePanel.classList.add("open");
+        searchYouTube(query);
+    };
+    results.replaceChildren(suggestion);
+    youtubeBrowsePanel.classList.add("open");
+}
+
 if (youtubeSearchInput) {
+    youtubeSearchInput.addEventListener("focus", () => suggestInterview());
+    document.addEventListener("pointerdown", event => {
+        if (!youtubeBrowsePanel?.contains(event.target)) hideInterview();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") hideInterview();
+    });
     youtubeSearchInput.addEventListener(
         "input",
         () => {
@@ -6030,102 +6023,12 @@ if (imageUploadArea && imageFileInput && addImageBtn) {
                 return;
             }
 
-            if (event.target !== imageFileInput && !event.target.closest(".image-preview-card")) {
+            if (event.target !== imageFileInput && !event.target.closest(".image-preview-card, #findPortraits")) {
                 imageFileInput.click();
             }
         });
 
-        imageFileInput.addEventListener("change", (event) => {
-            if (readOnlyMode || viewMode) {
-                return;
-            }
-
-            const files = Array.from(event.target.files || []);
-            if (!files.length) return;
-
-            const activeTemplate = getActiveTemplate();
-            if (!activeTemplate) return;
-
-            activeTemplate.images = activeTemplate.images || [];
-
-            files.forEach((file) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const dataUrl = reader.result;
-                    if (typeof dataUrl !== "string") return;
-
-                    const probe = new Image();
-                    probe.onload = () => {
-                        const naturalWidth = Math.max(1, probe.naturalWidth || 220);
-                        const naturalHeight = Math.max(1, probe.naturalHeight || 180);
-                        const aspectRatio = naturalHeight / naturalWidth;
-
-                        const notesWidth = Math.max(140, document.getElementById("notesArea")?.clientWidth || 220);
-const previewContainer =
-    document.getElementById("imagePreviewContainer");
-
-const maxWidth = Math.max(
-    140,
-    previewContainer?.clientWidth || 140
-);
-
-const maxHeight = Math.max(
-    160,
-    (imageUploadArea.clientHeight || 0) - 24
-);
-
-let size = maxWidth;
-let height = size * aspectRatio;
-
-if (height > maxHeight) {
-    height = maxHeight;
-    size = Math.max(
-        140,
-        Math.min(
-            maxWidth,
-            height / aspectRatio
-        )
-    );
-}
-
-activeTemplate.images.push({
-    src: dataUrl,
-    size: Math.round(size),
-    height: Math.round(height),
-    aspectRatio,
-    startAtMax: true
-});
-                        saveTypingEdit(activeTemplate);
-render();
-
-const newImage =
-    activeTemplate.images[
-        activeTemplate.images.length - 1
-    ];
-
-if (newImage?.startAtMax) {
-    delete newImage.startAtMax;
-    saveAll();
-}
-
-                    };
-                    probe.onerror = () => {
-                        activeTemplate.images.push({
-                            src: dataUrl,
-                            size: 220,
-                            height: 180,
-                            aspectRatio: 180 / 220
-                        });
-                        saveTypingEdit(activeTemplate);
-                        render();
-                    };
-                    probe.src = dataUrl;
-                };
-                reader.readAsDataURL(file);
-            });
-
-            imageFileInput.value = "";
-        });
+        wireImageImport(imageUploadArea, imageFileInput);
     }
 }
 

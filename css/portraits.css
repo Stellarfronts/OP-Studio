@@ -1,30 +1,142 @@
+.youtube-browse-results .interview-suggestion {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    background: transparent;
+    text-align: left;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+.youtube-browse-results .interview-suggestion:is(:hover,:focus-visible) {
+    background: rgb(255 255 255 / .12);
+}
 #findPortraits:not([hidden]) {
     display: grid;
     place-items: center;
-    flex: 0 0 36px;
-    height: 38px;
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 3;
+    width: 32px;
+    height: 30px;
     padding: 0;
     color: var(--secondary-text);
     background: transparent;
     border-radius: 50%;
 }
+#findPortraits:focus { outline: none; }
 #findPortraits:is(:hover,:focus-visible) {
     color: var(--accent-color);
     background: var(--control-bg);
 }
-@media (min-width:1201px) {
-    .studio .header-main:has(#findPortraits:not([hidden])) {
-        justify-content: center;
-        gap: 2px !important;
-    }
-    .studio .header-main:has(#findPortraits:not([hidden])) .title-input { margin-inline: 0; }
-    .studio .header-main:has(#findPortraits:not([hidden]))::before {
-        content: "";
-        flex: 0 0 36px;
-    }
+#imageUploadArea { position: relative; }
+.studio #imageUploadArea.drop-active {
+    background: color-mix(in srgb, var(--accent-color) 9%, transparent);
+    box-shadow: inset 0 0 0 2px var(--accent-color);
+}
+.crop-ratio {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+    margin-top: 8px;
+}
+#cropRatio {
+    background: var(--control-bg);
+    color: var(--text-color);
+    border: 0;
+    border-radius: 8px;
+    padding: 8px;
+    max-width: 100%;
+    min-height: 40px;
+}
+.image-preview-card .crop-photo {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 3px;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--text-color);
+    background: color-mix(in srgb, var(--surface-bg) 92%, transparent);
+}
+@media (hover:hover) and (pointer:fine) {
+    .image-preview-card:not(:hover) .crop-photo:not(:focus) { opacity: 0; }
+}
+#cropDialog {
+    margin: auto;
+    padding: 16px;
+    width: min(660px, 95vw);
+    box-sizing: border-box;
+    max-height: 95dvh;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    color: var(--text-color);
+    background: var(--surface-bg);
+}
+#cropDialog::backdrop { background: rgb(10 14 22 / .64); }
+#cropTitle { font-size: 18px; margin: 0; }
+#cropHelp { font-size: 13px; color: var(--secondary-text); }
+#cropStage { position: relative; width: min(100%, calc(57dvh * var(--crop-ratio))); margin: auto; overflow: hidden; }
+#cropSource { display: block; width: 100%; height: auto; user-select: none; }
+#cropBox {
+    position: absolute;
+    box-shadow: 0 0 0 1200px rgb(0 0 0 / .59), inset 0 0 0 1px white;
+    cursor: move;
+    touch-action: none;
+    outline-offset: -3px;
+}
+#cropBox::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to right, transparent calc(100% - 1px), #ffffff65 0) 0 0 / 33.333% 100%,
+        linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff65 0) 0 0 / 100% 33.333%;
+    pointer-events: none;
+}
+#cropBox button {
+    position: absolute;
+    width: min(36px, 38%);
+    height: min(36px, 38%);
+    padding: 0;
+    background: transparent;
+    touch-action: none;
+    border-radius: 0;
+}
+#cropBox button::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 14px;
+    height: 14px;
+    border: solid white;
+    border-width: 4px 0 0 4px;
+    filter: drop-shadow(0 1px 1px #0008);
+}
+#cropBox [data-corner=nw] { left: 0; top: 0; cursor: nwse-resize; }
+#cropBox [data-corner=ne] { right: 0; top: 0; rotate: 90deg; cursor: nesw-resize; }
+#cropBox [data-corner=sw] { left: 0; bottom: 0; rotate: -90deg; cursor: nesw-resize; }
+#cropBox [data-corner=se] { right: 0; bottom: 0; rotate: 180deg; cursor: nwse-resize; }
+#cropDialog footer { display: flex; flex-wrap: wrap; margin-top: 14px; gap: 6px; }
+#cropDialog footer button { min-height: 40px; color: inherit; }
+#cropReset { margin-right: auto; }
+#cropDialog #cropApply { background: #4156bd; color: white; }
+body:not(.youtube-disabled):not(.youtube-expanded) #imageUploadArea:has(#findPortraits:not([hidden])) {
+    padding-top: 30px;
+}
+@media (max-width: 1200px), (any-pointer: coarse) {
+    #findPortraits:not([hidden]) { width: 42px; height: 42px; }
 }
 #portraitFinder {
-    width: min(680px, 100vw - 20px);
+    width: min(560px, 100vw - 20px);
     max-width: none;
     max-height: min(780px, var(--visible-height, 100dvh) - 24px);
     box-sizing: border-box;
@@ -82,26 +194,18 @@
 #portraitGrid img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
 #portraitGrid article:has([aria-pressed=true]) img { outline: 3px solid var(--accent-color); outline-offset: -3px; border-radius: 9px; }
 #portraitGrid a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 2px; }
-#portraitFinder footer { border-top: 1px solid var(--border-color); padding: 0 16px 12px; }
+#portraitFinder footer { padding: 0 16px 4px; }
 #portraitAdd { margin-left: auto; }
 #portraitPreview .portrait-actions { margin: 10px 0; }
 #portraitPreview img { display: block; margin: auto; max-width: 100%; max-height: 43dvh; border-radius: 8px; }
 .portrait-credit { overflow-wrap: anywhere; padding-top: 10px; }
 #portraitFinder .portrait-credit a { font-size: 14px; color: var(--accent-color); }
-.portrait-source {
-    position: absolute;
-    left: 4px;
-    bottom: 4px;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: rgb(0 0 0 / .62);
-    color: white;
-    text-decoration: none;
-    z-index: 2;
-}
+#portraitFinder .portrait-actions { flex-wrap: wrap; }
+#portraitFinder #portraitGoogle { background: #4058c2; color: white; }
+#portraitFinder #portraitGoogle:hover { background: #3347ab; }
+#portraitStatus { overflow-wrap: anywhere; }
+#cropCredit:not(:empty) { margin-top: 10px; font-size: 12px; overflow-wrap: anywhere; }
+#cropCredit a { color: var(--secondary-text); }
 @media (max-width: 520px) {
     #portraitSearch { grid-template-columns: 1fr auto; }
     #portraitName { grid-column: 1 / -1; }

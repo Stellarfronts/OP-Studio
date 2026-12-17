@@ -15,17 +15,17 @@
 }
 
 body.dark {
-    --page-bg: #0a0804;
-    --surface-bg: #000000;
-    --soft-bg: #070503;
-    --control-bg: #110d00;
-    --control-hover-bg: #241501;
+    --page-bg: #252423;
+    --surface-bg: #2d2c2b;
+    --soft-bg: #323130;
+    --control-bg: #393735;
+    --control-hover-bg: #45423f;
 
     --text-color: #f9fafb;
     --secondary-text: #d1d5db;
-    --muted-text: #9ca3af;
+    --muted-text: #afb5bf;
 
-    --border-color: #1a1814;
+    --border-color: #4a4845;
     --accent-color: #9ca3ff;
 }
 
@@ -368,28 +368,29 @@ button:hover {
 }
 
 .center-top-stats {
-    --hud-label: #146482;
-    --hud-track: #94adba;
-    --hud-cyan: #008bb4;
-    --hud-ice: #35bce2;
-    --hud-halo: #26cfff;
+    --hud-label: #525252;
+    --hud-track: #cacaca;
+    --hud-fill: #464646;
+    --hud-highlight: #898989;
+    --hud-halo: #969696;
 }
 
 .dark .center-top-stats {
-    --hud-label: #9de8fa;
-    --hud-track: #344755;
-    --hud-cyan: #32dcff;
-    --hud-ice: #e0fbff;
-    --hud-halo: #62dbff;
+    --hud-label: #dedede;
+    --hud-track: #494949;
+    --hud-fill: #c7c7c7;
+    --hud-highlight: #ffffff;
+    --hud-halo: #eeeeee;
 }
 
 .count-pill {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font: 600 11px/1.1 var(--studio-font, ui-monospace, Consolas, monospace);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: .025em;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
     color: var(--hud-label);
     padding: 0 1px;
     order: 0;
@@ -413,23 +414,20 @@ button:hover {
     height: 22px;
     overflow: visible;
     stroke: var(--hud-track);
-    stroke-width: 1;
+    stroke-width: .75;
 }
 
-#progressFill {
-    clip-path: inset(0 var(--remaining, 100%) 0 0) view-box;
-    transition: clip-path 380ms cubic-bezier(.22,.7,.32,1);
-}
-
-#progressFill use[href="#hudPrimary"] { stroke-width: 1.35; }
+#progressFill { opacity: .68; }
+#progressFill use[href="#hudPrimary"] { stroke-width: .9; }
 
 .hud-glare {
     stroke: var(--hud-halo);
-    filter: blur(2px) drop-shadow(0 0 2px var(--hud-halo));
-    opacity: .85;
+    filter: blur(1.5px);
+    opacity: .32;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    #eliminationWidth.ready { transition: width 380ms cubic-bezier(.22,.7,.32,1); }
     #progressFill.hud-complete {
         animation: hud-lock 650ms ease-out 260ms;
     }
@@ -440,9 +438,6 @@ button:hover {
     28% { filter: brightness(1.35) drop-shadow(0 0 3px var(--hud-halo)); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    #progressFill { transition: none; }
-}
 
 .template-list {
     display: flex;
@@ -454,6 +449,13 @@ button:hover {
 .results-panel {
     gap: 0;
     background: var(--page-bg);
+    box-shadow: none;
+}
+
+/* Keep the media column flush with the surrounding workspace. */
+.studio #mediaPanel.sidebar,
+.studio #imageUploadArea {
+    background: transparent;
     box-shadow: none;
 }
 
@@ -505,23 +507,16 @@ button:hover {
     cursor: pointer;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.15s ease;
-}
 
-.add-image-btn::after {
-    content: "";
 }
 
 .results-photo-area:hover .add-image-btn,
-.results-photo-area:focus-within .add-image-btn {
+.add-image-btn:focus-visible {
     opacity: 1;
     pointer-events: auto;
 }
 
-.results-photo-area:hover .add-image-btn::after,
-.results-photo-area:focus-within .add-image-btn::after {
-    content: " Add image";
-}
+
 
 .image-preview-container {
     display: flex;
@@ -753,11 +748,14 @@ button:hover {
     user-select: text;
 }
 
-#typingPreview span {
-    color: color-mix(in srgb, var(--result-ink) 65%, var(--text-color));
+#typingPreview .result-placeholder { color: #777; }
+.dark #typingPreview .result-placeholder { color: #a3a3a3; }
+
+#typingPreview.color-result {
+    text-shadow: 0 0 4px rgb(110 155 188 / .42), 0 0 9px rgb(130 185 215 / .32);
 }
-body:not(.dark) #typingPreview .result-letter {
-    color: color-mix(in srgb, var(--result-ink) 45%, var(--text-color));
+.dark #typingPreview.color-result {
+    text-shadow: 0 0 4px rgb(225 245 255 / .38), 0 0 10px rgb(155 209 240 / .35);
 }
 
 #notesArea.all-selected .note-entry:has(textarea:not(:placeholder-shown)) {
@@ -838,7 +836,7 @@ body:not(.dark) #typingPreview .result-letter {
 .note-entry {
     display: block;
     border-radius: 8px;
-    margin-bottom: 7px;
+    margin-bottom: 0;
     background: linear-gradient(to right, color-mix(in srgb, var(--ink, transparent) 11%, transparent), transparent);
     padding: 5px 7px;
     font-size: 11px;
@@ -1037,7 +1035,7 @@ background: transparent;
     */
     width: 100%;
 
-background: linear-gradient(
+background: var(--coin-sheen, none), linear-gradient(
     90deg,
     rgba(255, 90, 90, 0.12) 0%,
     rgba(255, 180, 70, 0.12) 20%,
@@ -1084,7 +1082,7 @@ mask-image: linear-gradient(
 .option-card.slider-half-selected.reverse::before {
     right: 0;
 
-background: linear-gradient(
+background: var(--coin-sheen, none), linear-gradient(
     90deg,
     rgba(165, 90, 255, 0.12) 0%,
     rgba(90, 125, 255, 0.12) 20%,
@@ -2347,42 +2345,7 @@ color: var(--text-color);
     border-color: transparent !important;
 }
 
-/* Dash list marker */
-.notes-bullet-btn::before {
-    content: "";
-    position: absolute;
-
-    left: 8px;
-    top: 9px;
-
-    width: 5px;
-    height: 2px;
-
-    border-radius: 1px;
-    background: var(--secondary-text);
-
-box-shadow:
-    0 5px 0 var(--secondary-text),
-    0 10px 0 var(--secondary-text);
-}
-
-/* Three horizontal lines */
-.notes-bullet-btn::after {
-    content: "";
-    position: absolute;
-
-    left: 16px;
-    top: 9px;
-
-    width: 9px;
-    height: 2px;
-
-    background: var(--secondary-text);
-
-box-shadow:
-    0 5px 0 var(--secondary-text),
-    0 10px 0 var(--secondary-text);
-}
+#bulletBtn .studio-icon { position: absolute; inset: 0; margin: auto; }
 
 /* Match the custom Notes indicator without replacing native scrolling. */
 :root {
@@ -2939,16 +2902,17 @@ color: var(--text-color);
     background: var(--control-hover-bg);
 }
 
-.youtube-control-btn svg {
-    width: 17px;
-    height: 17px;
+svg.studio-icon,
+#findPortraits .studio-icon { color: var(--secondary-text); }
 
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.studio-icon {
+    display: block;
+    flex: none;
+    pointer-events: none;
 }
+
+body:not(.youtube-expanded) #youtubeExpandBtn .collapse,
+body.youtube-expanded #youtubeExpandBtn .expand { display: none; }
 
 #youtubeSearchInput {
     flex: 1;
@@ -2972,8 +2936,12 @@ body.youtube-disabled #youtubeToggleBtn {
     left: 0;
 }
 
-.youtube-toggle-btn.off {
-    opacity: 0.45;
+.youtube-toggle-btn.off:not(:hover) {
+    opacity: .76;
+    filter: saturate(.6);
+}
+.youtube-toggle-btn:not(.off) {
+    opacity: 1;
 }
 
 /* Keep YouTube power control fixed in search row position */

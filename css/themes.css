@@ -1,0 +1,83 @@
+@import url("./packs/sample.css");
+
+/* Settings are available with or without a pack. */
+#themePack {
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 7px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 12px;
+}
+#packHelp { color: var(--secondary-text); font-size: 11px; line-height: 1.45; }
+.pack-buttons, #packActions:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 8px;
+    font-size: 12px;
+}
+.pack-controls button { font-size: 12px; }
+.pack-controls button:disabled { opacity: .55; cursor: default; }
+#packActions span { margin-right: auto; }
+#packApply { font-weight: 700; }
+
+/* A missing token leaves the corresponding layer empty. */
+html[data-pack] body.material {
+    background-image: var(--pack-texture, none), var(--pack-background, none);
+    background-size: var(--pack-texture-size, auto), var(--pack-background-size, cover);
+    background-position: center;
+    background-repeat: repeat, no-repeat;
+}
+[data-pack] .material .center-panel { background: transparent; }
+[data-pack] .material :is(.sidebar, .database-entry-card, .profile-card) {
+    background-image: var(--reflection, none), var(--pack-surface, none);
+    background-color: var(--mat-face);
+    box-shadow: var(--pack-border, var(--mat-bevel)), var(--pack-shadow, var(--mat-lift));
+}
+[data-pack] .material :is(.settings-menu button, .popup-buttons button, .database-entry-card .reveal-type-btn):not(:active) {
+    background-image: var(--pack-button, var(--mat-sheen));
+    box-shadow: var(--pack-button-shadow, var(--mat-bevel), var(--mat-lift));
+}
+[data-pack] .material .app-header {
+    background-image: var(--pack-illustration, none), var(--reflection, none);
+    background-size: var(--pack-illustration-size, contain), auto;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+[data-pack] .profile-icon { content: var(--pack-profile, normal); }
+[data-pack] .settings-icon { content: var(--pack-settings, normal); }
+[data-pack] .notification-bell-icon { content: var(--pack-notifications, normal); }
+[data-pack] .portrait-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: var(--portrait-radius);
+    background: var(--pack-frame, none) center / 100% 100% no-repeat;
+    box-shadow: var(--pack-frame-shadow, none);
+}
+[data-pack] .coin-row {
+    background: var(--pack-coin, none) center / contain no-repeat;
+}
+[data-pack] .material .center-top-stats {
+    --hud-label: var(--pack-label, var(--text-color));
+    --hud-track: var(--pack-track, var(--secondary-text));
+    --hud-fill: var(--pack-progress, var(--accent-color));
+    --hud-highlight: var(--pack-highlight, var(--hud-fill));
+    --hud-halo: var(--pack-glow, var(--hud-fill));
+}
+[data-pack] .center-top-stats[data-complete-type] .count-pill {
+    background: var(--pack-emblem, none) 25% center / contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-pack] #progressFill.hud-complete { animation: var(--pack-completion, hud-lock 650ms ease-out 260ms); }
+    [data-pack] .studio:has(#coinContainer:empty) .app-brand,
+    [data-pack] :is(.notification-menu-loading, [aria-busy="true"]) {
+        animation: var(--pack-loading, none);
+    }
+}
+@media (forced-colors: active) {
+    [data-pack] .portrait-frame::after { display: none; }
+}

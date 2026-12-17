@@ -5,6 +5,12 @@ const vm = require("node:vm");
 const source = fs.readFileSync("js/portrait-thumbs.js", "utf8");
 const thumbs = vm.runInNewContext(source + "\nportraitThumbs");
 
+test("photo credits allow new Flickr links and existing Commons links", () => {
+    assert.equal(thumbs.isPhotoSource("https://www.flickr.com/photos/example/123"), true);
+    assert.equal(thumbs.isPhotoSource("https://commons.wikimedia.org/wiki/File:Example.jpg"), true);
+    assert.equal(thumbs.isPhotoSource("https://www.flickr.com.example.org/photos/example/123"), false);
+});
+
 test("portrait choice survives swaps, serialization, clearing and deletion", () => {
     const a = {src:"a"}, b = {src:"b"}, c = {src:"c"};
     const images = [a,b];

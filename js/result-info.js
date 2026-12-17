@@ -132,8 +132,8 @@ const resultInfo = (() => {
                 }
             };
         }
-        const source = node("a","OPS mechanics reference ↗");
-        source.href = "https://thepersonalityatlas.com/methodology";
+        const source = node("a","Objective Personality · Official website ↗");
+        source.href = "https://www.objectivepersonality.com/";
         source.target = "_blank";
         source.rel = "noopener noreferrer";
         body.append(source);

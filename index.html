@@ -5,17 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Typing Checklist Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=24">
+    <link rel="stylesheet" href="css/style.css?v=35">
     <link rel="stylesheet" href="css/library.css?v=2">
-    <link rel="stylesheet" href="css/responsive.css?v=3">
+    <link rel="stylesheet" href="css/responsive.css?v=4">
     <link rel="stylesheet" href="css/result-info.css">
-    <link rel="stylesheet" href="css/portraits.css">
+    <link rel="stylesheet" href="css/portraits.css?v=6">
     <script src="js/responsive.js?v=3" defer></script>
-    <link rel="stylesheet" href="css/portrait-thumbs.css">
-    <link rel="stylesheet" href="css/fonts.css">
-    <script src="js/fonts.js"></script>
+    <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
+    <link rel="stylesheet" href="css/fonts.css?v=3">
+    <link rel="stylesheet" href="css/material.css?v=10">
+    <link rel="stylesheet" href="css/lighting.css?v=1">
+    <link rel="stylesheet" href="css/themes.css?v=3">
+    <script src="js/themes.js?v=1"></script>
+    <script src="js/lighting.js?v=2"></script>
+    <script src="js/fonts.js?v=2"></script>
 </head>
-<body class="studio" data-panel="typing">
+<body class="studio material" data-panel="typing">
     <button id="syncNotice" type="button" aria-live="polite" hidden></button>
 <header class="app-header">
 
@@ -38,21 +43,15 @@
     autocorrect="off"
     autocomplete="off"
 ></textarea>
-        <button id="findPortraits" type="button" aria-label="Find portraits" aria-haspopup="dialog"
-                title="Find portraits · Search Wikimedia for this name">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
-                <circle cx="10" cy="7" r="3.5"/><path d="M3 20v-2a7 7 0 0 1 8-5.9"/>
-                <circle cx="16.5" cy="16" r="4"/><path d="m19.5 19 3 3"/>
-            </svg>
-        </button>
+
 
     </div>
 
     <button class="compact-action" id="openLibrary" title="Saved Typings" aria-label="Saved Typings" aria-controls="projectsMenu" aria-expanded="false" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11zM3 10h18"/></svg>
+        <img class="studio-icon" src="assets/navigation/library.svg" width="21" height="21" alt="" aria-hidden="true" draggable="false">
     </button>
     <button class="compact-action" id="openActions" aria-controls="studioActions" aria-expanded="false" aria-label="Menu" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <img class="studio-icon" src="assets/navigation/menu.svg" width="21" height="21" alt="" aria-hidden="true" draggable="false">
     </button>
     <div class="header-actions" id="studioActions">
 
@@ -82,15 +81,7 @@
     aria-label="Notifications" 
     title="Notifications" 
 > 
-    <svg 
-        class="notification-bell-icon" 
-        viewBox="0 0 24 24" 
-        aria-hidden="true"
-    > 
-        <path 
-            d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" 
-        /> 
-    </svg> 
+    <img class="notification-bell-icon" src="assets/navigation/notifications.svg?v=1" alt="" aria-hidden="true" draggable="false">
 </button>
 
 <button
@@ -99,14 +90,7 @@
     aria-label="Settings"
     title="Settings"
 >
-    <svg
-        class="settings-icon"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-    >
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.09A1.7 1.7 0 0 0 8.97 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.09A1.7 1.7 0 0 0 4.65 8.94a1.7 1.7 0 0 0-.34-1.88L4.25 7l2.83-2.83.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 10.05 3H10V3h4v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 7l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03H21v4h-.09A1.7 1.7 0 0 0 19.4 15z"></path>
-    </svg>
+    <img class="settings-icon" src="assets/navigation/settings.svg?v=1" alt="" aria-hidden="true" draggable="false">
 </button>
 
 <button
@@ -115,14 +99,7 @@
     aria-label="Profile"
     title="Profile"
 >
-    <svg
-        class="profile-icon"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-    >
-        <circle cx="12" cy="8" r="4"></circle>
-        <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"></path>
-    </svg>
+    <img class="profile-icon" src="assets/navigation/profile.svg?v=1" alt="" aria-hidden="true" draggable="false">
 </button>
 
     </div>
@@ -171,7 +148,7 @@
         </select>
     </label>
     <label class="settings-row result-setting">
-        <strong>Color result by coin</strong>
+        <strong>Result glow</strong>
         <input id="resultColors" type="checkbox">
     </label>
     <div class="settings-row">
@@ -184,6 +161,31 @@
             Dark
         </button>
     </div>
+    <div class="pack-controls">
+        <label class="settings-row result-setting">
+            <strong>Theme pack</strong>
+            <select id="themePack" aria-describedby="packHelp"></select>
+        </label>
+        <div id="packHelp">Preview a pack, then apply it. Reset keeps personal choices.</div>
+        <div class="pack-buttons">
+            <button type="button" id="packReset">Reset theme</button>
+            <button type="button" id="packDefaults">Use pack defaults</button>
+        </div>
+        <div id="packActions" hidden>
+            <span role="status">Preview</span>
+            <button type="button" id="packCancel">Cancel</button>
+            <button type="button" id="packApply">Apply</button>
+        </div>
+    </div>
+    <label class="settings-row result-setting" for="lightingMode">
+        <strong>Decorative lighting</strong>
+        <select id="lightingMode">
+            <option value="off">Off</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+        </select>
+    </label>
     <fieldset id="fontChoices">
         <legend>Website font</legend>
         <label><input type="radio" name="websiteFont" value="default" checked><span data-font="default">Default</span></label>
@@ -290,10 +292,7 @@
         aria-label="Turn YouTube off"
         title="Turn YouTube off"
     >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3v9"></path>
-            <path d="M7.1 5.7a8 8 0 1 0 9.8 0"></path>
-        </svg>
+        <svg class="studio-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10M6.4 5.6a9 9 0 1 0 11.2 0"/></svg>
     </button>
     
 <div
@@ -348,12 +347,7 @@
         aria-label="Expand YouTube"
         title="Expand YouTube"
     >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 3H3v5"></path>
-            <path d="M16 3h5v5"></path>
-            <path d="M8 21H3v-5"></path>
-            <path d="M16 21h5v-5"></path>
-        </svg>
+        <svg class="studio-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path class="collapse" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></svg>
     </button>
 
 </div>
@@ -363,10 +357,14 @@
 </div>
 
             <div id="imageUploadArea" class="results-photo-area" aria-label="Person image placeholder">
+        <button id="findPortraits" type="button" aria-label="Find portraits" aria-haspopup="dialog"
+                title="Find portraits · Search for photos">
+            <svg class="studio-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="4"/><path d="M2.5 20v-1a7.5 6 0 0 1 9-5.9M19 18l3 3"/><circle cx="16.5" cy="15.5" r="3.6"/></svg>
+        </button>
                 <input id="imageFileInput" type="file" accept="image/*" multiple hidden>
                 <div id="imagePlaceholder" class="results-photo-placeholder">Add image</div>
                 <div id="imagePreviewContainer" class="image-preview-container"></div>
-                <button id="addImageBtn" class="add-image-btn" type="button">＋ Add image</button>
+                <button id="addImageBtn" class="add-image-btn" type="button">Add image</button>
             </div>
             <div id="resultsList" class="results-list"></div>
         </aside>
@@ -380,29 +378,30 @@
                 <div class="progress-bar" aria-hidden="true">
                     <svg viewBox="0 0 320 40" preserveAspectRatio="none" fill="none">
                         <defs>
-                            <path id="hudPrimary" d="M3 32H18L32 18H288L302 4H317" vector-effect="non-scaling-stroke"/>
+                            <clipPath id="eliminationClip">
+                                <rect id="eliminationWidth" width="0" height="40"/>
+                            </clipPath>
+                            <path id="hudPrimary" d="M3 4H18L32 18H288L302 4H317" vector-effect="non-scaling-stroke"/>
                             <path id="hudSecondary" d="M32 23H288" vector-effect="non-scaling-stroke"/>
                             <linearGradient id="hudIce">
-                                <stop stop-color="var(--hud-cyan)"/>
-                                <stop offset=".55" stop-color="var(--hud-ice)"/>
-                                <stop offset="1" stop-color="var(--hud-cyan)"/>
+                                <stop stop-color="var(--hud-fill)"/>
+                                <stop offset=".55" stop-color="var(--hud-highlight)"/>
+                                <stop offset="1" stop-color="var(--hud-fill)"/>
                             </linearGradient>
                         </defs>
                         <use href="#hudPrimary"/>
                         <use href="#hudSecondary"/>
-                        <g id="progressFill">
+                        <g id="progressFill" clip-path="url(#eliminationClip)" visibility="hidden">
                             <use href="#hudPrimary" class="hud-glare"/>
                             <use href="#hudPrimary" stroke="url(#hudIce)"/>
-                            <use href="#hudSecondary" stroke="var(--hud-cyan)"/>
+                            <use href="#hudSecondary" stroke="var(--hud-fill)"/>
                         </g>
                     </svg>
                 </div>
                 <div class="typing-preview">
                     <span id="typingPreview"></span>
                     <button id="openInsights" type="button" aria-label="Explore personality result" aria-haspopup="dialog" title="Explore typing">
-                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <circle cx="10" cy="10" r="8"/><path d="M10 9v6M10 5v2"/>
-                        </svg>
+                        <svg class="studio-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10v.3"/></svg>
                     </button>
                 </div>
             </div>
@@ -413,33 +412,75 @@
             <div class="notes-header">
                 <h2>Notes</h2>
                 <button id="bulletBtn" class="notes-bullet-btn" type="button" aria-label="Toggle dash list"
-                    title="Toggle dash list (Ctrl or ⌘ + Shift + 8)" aria-keyshortcuts="Control+Shift+8 Meta+Shift+8">–</button>
+                    title="Toggle dash list (Ctrl or ⌘ + Shift + 8)" aria-keyshortcuts="Control+Shift+8 Meta+Shift+8"><svg class="studio-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3m4 0h11M3 12h3m4 0h11M3 18h3m4 0h11"/></svg></button>
             </div>
             <div id="notesArea"></div>
         </aside>
 </main>
 
+    <dialog id="publishDialog" aria-labelledby="publishHeading">
+        <h2 id="publishHeading">Publish</h2>
+        <div id="publishChoices">
+            <button type="button" data-visibility="public">
+                <strong>Publish publicly</strong><span>List the typing in the database</span>
+            </button>
+            <button type="button" data-visibility="unlisted">
+                <strong>Publish unlisted</strong><span>Keep it out of the public listing</span>
+            </button>
+            <button type="button" id="publishDefinitions">
+                <strong>Publish definitions</strong><span>Share coin, savior and demon definitions only</span>
+            </button>
+            <button type="button" id="cancelPublish">Cancel</button>
+        </div>
+        <form id="definitionPublishForm" hidden>
+            <label for="definitionDescription">Description (optional)</label>
+            <textarea id="definitionDescription" rows="3" placeholder="Describe your definitions"></textarea>
+            <p>Only your definitions and this description will be public. Notes and photos stay private.</p>
+            <footer>
+                <button id="publishBack" type="button">Back</button>
+                <button type="submit">Publish definitions</button>
+            </footer>
+        </form>
+    </dialog>
+    <dialog id="cropDialog" aria-labelledby="cropTitle">
+        <h2 id="cropTitle">Crop photo</h2>
+        <label class="crop-ratio">Aspect ratio
+            <select id="cropRatio">
+                <option value="free">Free</option>
+                <option value="4:3">4:3 Landscape</option>
+                <option value="3:4">3:4 Portrait</option>
+                <option value="1:1">1:1 Square</option>
+            </select>
+        </label>
+        <p id="cropHelp">Drag a corner to resize. Drag inside to move. You can also use the arrow keys.</p>
+        <div id="cropStage">
+            <img id="cropSource" alt="Original photo" draggable="false">
+            <div id="cropBox" role="group" aria-label="Move crop" aria-describedby="cropHelp" tabindex="0">
+                <button data-corner="nw" aria-label="Adjust top left"></button>
+                <button data-corner="ne" aria-label="Adjust top right"></button>
+                <button data-corner="sw" aria-label="Adjust bottom left"></button>
+                <button data-corner="se" aria-label="Adjust bottom right"></button>
+            </div>
+        </div>
+        <div id="cropCredit"></div>
+        <footer>
+            <button id="cropReset">Reset</button>
+            <button id="cropCancel">Cancel</button>
+            <button id="cropApply">Apply crop</button>
+        </footer>
+    </dialog>
     <dialog id="portraitFinder" aria-labelledby="portraitHeading">
         <header>
             <h2 id="portraitHeading">Find portraits</h2>
             <button id="portraitClose" type="button" aria-label="Close portrait finder">×</button>
         </header>
         <form id="portraitSearch">
-            <input id="portraitName" type="search" maxlength="100" placeholder="Person’s name" aria-label="Person’s name on Wikimedia" autocomplete="off" spellcheck="false" required>
+            <input id="portraitName" type="search" maxlength="100" placeholder="Person’s name" aria-label="Person’s name" autocomplete="off" spellcheck="false" required>
             <select id="portraitPreset" aria-label="Search preset"></select>
-            <button type="submit">Search</button>
+            <button id="portraitGoogle" type="submit">Google Images ↗</button>
         </form>
-        <div id="portraitBody">
-            <p id="portraitStatus" role="status"></p>
-            <div id="portraitGrid"></div>
-            <div id="portraitPreview" hidden></div>
-        </div>
         <footer>
-            <p id="portraitNotice">Wikimedia Commons suggestions. Check identity, adulthood, pose and usage rights on each source page.</p>
-            <div class="portrait-actions">
-                <a id="portraitExternal" target="_blank" rel="noopener noreferrer" hidden>Search Google Images ↗</a>
-                <button id="portraitAdd" type="button" disabled>Add selected</button>
-            </div>
+            <p id="portraitNotice">Drag a photo back from Google Images or use Add image. Check age and usage rights first.</p>
         </footer>
     </dialog>
     <aside id="resultHint" aria-label="Result component" hidden></aside>
@@ -472,15 +513,17 @@
 
    <script src="https://www.youtube.com/iframe_api"></script>
 
-   <script src="js/personality.js?v=4"></script>
+   <script src="js/personality.js?v=5"></script>
    <script src="js/insights.js"></script>
-   <script src="js/result-info.js"></script>
+   <script src="js/result-info.js?v=2"></script>
    <script src="js/coin-notes.js?v=18"></script>
-   <script src="js/portrait-thumbs.js"></script>
-    <script src="js/library.js?v=5"></script>
-   <script src="js/portraits.js"></script>
-   <script src="js/portrait-gallery.js"></script>
-   <script src="js/script.js?v=33"></script>
+   <script src="js/portrait-thumbs.js?v=3"></script>
+    <script src="js/library.js?v=6"></script>
+   <script src="js/portraits.js?v=4"></script>
+   <script src="js/portrait-gallery.js?v=6"></script>
+   <script src="js/photo-crop.js?v=3"></script>
+   <script src="js/image-import.js"></script>
+   <script src="js/script.js?v=46"></script>
 </body>
 </html>
 

@@ -2,11 +2,20 @@ const assert = require('assert');
 // Load the same filter used by the editor and Saved Typings without starting
 // the browser UI or requiring an authenticated Supabase client.
 const source = require('node:fs').readFileSync(require.resolve('../js/script.js'), 'utf8');
-const { filterTypesBySelections } = require('node:vm').runInNewContext(
+const { filterTypesBySelections, eliminationPercent } = require('node:vm').runInNewContext(
   source.slice(source.indexOf('const DEFAULT_COIN_DEFS'), source.indexOf('let viewMode')) +
   source.slice(source.indexOf('function filterTypesBySelections('), source.indexOf('function generateTypeLibrary(')) +
-  '({ filterTypesBySelections })'
+  '({ filterTypesBySelections, eliminationPercent })'
 );
+
+require('node:test')('loading and near-complete typings do not report a false 100%', () => {
+  assert.strictEqual(eliminationPercent(0, 0), 0);
+  assert.strictEqual(eliminationPercent(2048, 2048), 0);
+  assert.strictEqual(eliminationPercent(2048, 1024), 50);
+  assert.strictEqual(eliminationPercent(2048, 256), 88);
+  for (const count of [8, 4, 2]) assert.strictEqual(eliminationPercent(2048, count), 99);
+  assert.strictEqual(eliminationPercent(2048, 1), 100);
+});
 
 const types = [
   { name: 'Type 1', selections: { od: 'O', oiOe: 'Oe', diDe: 'De', ft: 'F', ns: 'N' } },

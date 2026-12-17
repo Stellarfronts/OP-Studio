@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OP Studio · Material preview</title>
+<link rel="stylesheet" href="../../css/style.css">
+<link rel="stylesheet" href="../../css/library.css">
+<link rel="stylesheet" href="../../css/material.css?v=1">
+<style>
+body {height:auto;overflow:auto;padding:clamp(12px,4vw,38px);min-height:100vh;box-sizing:border-box}
+main {max-width:760px;margin:auto}
+header,nav,.tools {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1 {font-size:20px;letter-spacing:-.5px;margin:0}
+.tools {font-size:13px;gap:16px}
+.tools label {cursor:pointer}
+nav {margin:26px 0 16px}
+.header-actions {flex-wrap:wrap}
+.grid {display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+#projectsMenu,.settings-menu {position:static;width:100%;height:auto;box-sizing:border-box;max-height:none}
+.settings-menu {display:grid;gap:12px}
+.database-entry-card {margin-top:18px}
+#projectsMenu .lib-preview {display:block}
+#projectsMenu .lib-main {min-height:50px}
+#projectsMenu .lib-thumb {background:var(--soft-bg);border-radius:7px}
+#projectsMenu .lib-thumb svg {width:19px;height:19px}
+#projectsMenu .library-footer {justify-content:start}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="material">
+<main>
+<header><h1>OP Studio · Material preview</h1>
+<div class="tools">
+<label><input id="finish" type="checkbox" checked> Dimensional</label>
+<label><input id="night" type="checkbox"> Dark mode</label>
+</div></header>
+<nav><strong>Amara Johnson</strong><div class="header-actions"><button>Database</button><button>Publish</button><button id="newTemplateBtn">New</button><button id="projectsBtn">Saved Typings</button></div></nav>
+<div class="grid">
+<section id="projectsMenu" class="projects-menu open">
+<div class="library-heading"><h2>Saved Typings</h2><button aria-label="New folder"><svg viewBox="0 0 24 24"><path d="M2 6h7l3 3h10v11H2zM12 12v5m-2.5-2.5h5"/></svg></button></div>
+<div class="library-tools"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search typings" aria-label="Search typings"></label><button aria-label="Sort"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h6"/></svg></button></div>
+<div class="library-list">
+<div class="lib-row is-current"><button class="lib-main"><span class="lib-thumb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></span><span class="lib-info"><span class="lib-title">Amara Johnson</span><span class="lib-preview">FF Se/Fi CP/S(B) #4</span></span></button><button aria-label="More">···</button></div>
+<div class="lib-row"><button class="lib-main"><span class="lib-thumb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></span><span class="lib-info"><span class="lib-title">Julian Rivera</span><span class="lib-preview">MF Ni/Te BS/P(C) #2</span></span></button><button aria-label="More">···</button></div>
+<div class="lib-row"><button class="lib-main"><span class="lib-thumb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></span><span class="lib-info"><span class="lib-title">Zoe Chen</span><span class="lib-preview">XX Fi/Se CS/P(B) #x</span></span></button><button aria-label="More">···</button></div>
+<div class="lib-row"><button class="lib-main"><span class="lib-thumb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></span><span class="lib-info"><span class="lib-title">Kate Miller</span><span class="lib-preview">FM Ne/Ti CP/B(S) #1</span></span></button><button aria-label="More">···</button></div>
+</div><div class="library-footer"><button>Trash</button></div>
+</section>
+<div>
+<section class="settings-menu"><strong class="settings-menu-title">Settings</strong>
+<div class="settings-row"><div class="settings-label-group"><strong>Coin Selection</strong><span>Choose how coin sides are selected.</span></div><select aria-label="Coin selection" id="coinSelectionMode"><option>Simple Click</option><option>Precise</option></select></div>
+<div class="settings-row"><div class="settings-label-group"><strong>Appearance</strong><span>Switch between light and dark mode.</span></div><button id="themeBtn">Dark</button></div>
+</section>
+<article class="database-entry-card"><div class="typing-card-header"><button class="typing-card-user">studio</button><span class="typing-card-date">Dec 17, 2026</span></div><h2>Amara Johnson</h2><button class="reveal-type-btn">Reveal Type</button><button class="view-typing-btn">View Typing</button></article>
+</div>
+</div>
+</main>
+<script>
+const night = document.querySelector("#night");
+const theme = document.querySelector("#themeBtn");
+document.querySelector("#finish").onchange = e => document.body.classList.toggle("material",e.target.checked);
+night.onchange = () => {
+    document.body.classList.toggle("dark",night.checked);
+    document.documentElement.style.colorScheme = night.checked ? "dark" : "light";
+    theme.textContent = night.checked ? "Light" : "Dark";
+};
+theme.onclick = () => night.click();
+document.querySelector(".reveal-type-btn").onclick = e => e.target.textContent = e.target.textContent === "Reveal Type" ? "FF Se/Fi CP/S(B) #4" : "Reveal Type";
+document.querySelector("input[type=search]").oninput = e => {
+    for (const row of document.querySelectorAll(".lib-row")) row.hidden = !row.innerText.toLowerCase().includes(e.target.value.toLowerCase()) && !row.textContent.toLowerCase().includes(e.target.value.toLowerCase());
+};
+</script>
+</body>
+</html>

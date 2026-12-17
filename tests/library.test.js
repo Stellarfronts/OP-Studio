@@ -38,6 +38,26 @@ function library() {
     return app;
 }
 
+test("clearing a coin preserves the remaining types across repeated reloads", () => {
+    const app = library();
+    vm.runInContext(section("function filterTypesBySelections(", "function generateTypeLibrary("), app);
+    const template = app.getActiveTemplate();
+    const coin = template.coins.find(c => c.id === "ft");
+    app.setTemplateSelection(template, coin, "F");
+    app.setTemplateSelection(template, coin, undefined);
+    const types = ["O", "D"].flatMap(od => ["F", "T"].map(ft => ({selections:{od,ft}})));
+    for (let n = 0; n < 5; n++) {
+        app.saveAll();
+        app.loadTemplates();
+        const {selections, sliderStates} = app.getActiveTemplate();
+        assert.equal(sliderStates.ft, 2);
+        assert.equal(Object.hasOwn(selections, "ft"), false);
+        const remaining = app.filterTypesBySelections(types, selections).length;
+        assert.equal(remaining, 2);
+        assert.equal(app.eliminationPercent(types.length, remaining), 50);
+    }
+});
+
 test("manual order, folder colors and content survive a save and reload", () => {
     const app = library();
     const group = app.createFolder("Research");

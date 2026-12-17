@@ -1,7 +1,7 @@
 @font-face {
     font-family: VT323;
     src: url("../assets/fonts/vt323/vt323.ttf") format("truetype");
-    size-adjust: 124%;
+    size-adjust: 138%;
     font-display: swap;
 }
 @font-face {
@@ -12,9 +12,9 @@
     font-display: swap;
 }
 @font-face {
-    font-family: "Pinyon Script";
-    src: url("../assets/fonts/pinyonscript/pinyonscript.ttf") format("truetype");
-    size-adjust: 108%;
+    font-family: "Dancing Script";
+    src: url("../assets/fonts/dancingscript/dancingscript.ttf") format("truetype");
+    font-weight: 400 700;
     font-display: swap;
 }
 
@@ -22,7 +22,10 @@
 [data-font="pixel"] { --studio-font: VT323, monospace; }
 [data-font="times"] { --studio-font: "Times New Roman", Times, "Liberation Serif", serif; }
 [data-font="hand"] { --studio-font: Caveat, cursive; }
-[data-font="script"] { --studio-font: "Pinyon Script", cursive; }
+[data-font="script"] { --studio-font: "Dancing Script", cursive; }
+
+[data-font="pixel"] { letter-spacing: .035em; }
+html[data-font="pixel"] :is(button, input, textarea, select) { letter-spacing: .035em; }
 
 /* Leave the original cascade untouched when the preference is unset. */
 html[data-font] body,

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="glass" cx=".3" cy=".18" r=".9">
+      <stop stop-color="#f7ffff"/><stop offset=".23" stop-color="#92dcff"/>
+      <stop offset=".6" stop-color="#4389df"/><stop offset=".87" stop-color="#284896"/>
+      <stop offset="1" stop-color="#63bdff"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".45" y2="1">
+      <stop stop-color="#fff"/><stop offset=".48" stop-color="#bbebff"/>
+      <stop offset=".8" stop-color="#3d69ad"/><stop offset="1" stop-color="#89dfff"/>
+    </linearGradient>
+    <filter id="shade" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.3" flood-color="#10284f" flood-opacity=".46"/>
+    </filter>
+  </defs>
+  <g fill="url(#glass)" stroke="url(#rim)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#shade)">
+    <path d="M4 49V14Q4 9 9 9H24L31 16H55Q60 16 60 21V49Q60 54 55 54H9Q4 54 4 49Z"/>
+    <rect x="5" y="23" width="54" height="31" rx="5"/>
+    <path d="M11 26H39" stroke="white" opacity=".65"/>
+  </g>
+</svg>
