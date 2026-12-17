@@ -66,6 +66,30 @@
     panel(body.dataset.panel);
     split.addEventListener("change", () => panel(body.dataset.panel));
 
+    // Older mobile browsers need explicit textarea heights for one continuous swipe.
+    if (!CSS.supports("field-sizing", "content")) {
+        const coins = byId("coinContainer");
+        const narrow = matchMedia("(max-width: 959px)");
+        const fields = ".option-definition, .state-definition-input";
+        function fitDefinitions() {
+            if (!narrow.matches) return;
+            const inputs = [...coins.querySelectorAll(fields)];
+            const top = coins.scrollTop;
+            inputs.forEach(input => input.style.removeProperty("--definition-height"));
+            const heights = inputs.map(input => input.scrollHeight);
+            inputs.forEach((input, i) => input.style.setProperty("--definition-height", heights[i] + "px"));
+            coins.scrollTop = top;
+        }
+        new ResizeObserver(fitDefinitions).observe(coins);
+        new MutationObserver(() => requestAnimationFrame(fitDefinitions))
+            .observe(coins, {childList: true});
+        coins.addEventListener("input", event => {
+            if (narrow.matches && event.target.matches(fields)) fitDefinitions();
+        });
+        narrow.addEventListener("change", fitDefinitions);
+        document.addEventListener("studiofontchange", fitDefinitions);
+    }
+
     // A note can be taller than the viewport. Measure the line at the caret,
     // rather than scrolling the entire textarea into view on keyboard resize.
     function revealCaret() {

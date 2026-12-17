@@ -1,0 +1,19 @@
+# Portrait discovery
+
+Press the person-and-magnifier button beside the typing title. A filled title starts a Wikimedia search. An empty title opens an empty search field. Edit the name or change the preset and press Search to run a new search. Typing, opening a saved typing and switching panels never start a search.
+
+Preview each candidate before selecting it. Check the person, adulthood at capture, pose, lighting and rights against the linked file page. The gallery crops thumbnails for layout. Preview and import use the entire available thumbnail. The external Google Images link opens a separate user-initiated search. External results are not screened or licensed by OP Studio. Use the existing Add image control only for pictures you can use.
+
+## Provider decision
+
+- **Wikimedia Commons** supports anonymous browser requests with [cross-origin access](https://www.mediawiki.org/wiki/API:Cross-site_requests) and [file metadata](https://www.mediawiki.org/wiki/API:Imageinfo). No subscription, API token or application backend is needed. The [published rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) list 200 requests per minute for anonymous browser clients, subject to change. An ordinary search uses two to four API requests plus thumbnail downloads. A busy Commons query may trigger one smaller retry. Respect [Wikimedia's access policy](https://www.mediawiki.org/wiki/Wikimedia_APIs/Access_policy).
+- **[Openverse](https://api.openverse.org/v1/)** has free, rate-limited anonymous access and restricted pagination. It indexes multiple hosts, so thumbnail availability and browser permissions for importing files vary. Its license information still requires checking the source. Wikimedia also provides a way to look up dated biographies.
+- **[Google Custom Search JSON API](https://developers.google.com/custom-search/v1/overview)** is closed to new customers. Google lists 100 free searches per day for existing customers, then $5 per 1,000 up to 10,000 per day, with service ending January 1, 2027. It requires a key and configured search engine. Search inclusion does not grant reuse rights. OP Studio uses a normal outbound link only.
+
+## Implementation and limits
+
+Wikipedia and Commons receive the search name. Wikidata receives the matching entity ID for birth-date lookup. The browser requests candidate thumbnails from Wikimedia. No notes, selections or existing photos are submitted. No facial recognition, age estimation from pixels, personality inference or paid model runs. A future provider requiring a secret needs an approved server endpoint and server-side credential storage.
+
+The search compares normalized names, photo dates, dimensions, orientation and descriptive metadata. If a single matching biography is available, the age filter compares the latest plausible birthday with the earliest plausible capture date. An upload timestamp is never treated as a capture date. Unknown dates, ambiguous names and incorrect source metadata can leave uncertain results. The first few thumbnails also receive a small ranking adjustment for edge detail, clipped brightness and uneven illumination in the central image region. Poses and expressions depend on tags and descriptions. These are ranking signals only.
+
+The importer appends compressed JPEG copies up to 900 pixels on the longest edge using the existing save path. Existing storage limits apply. New images have optional `portrait` metadata containing `source`, `title`, `author` and `license`. Existing uploads need no migration. The image information link opens the Commons source. Retain credits and modification notices and follow the file-specific license and applicable rights when publishing. See [Commons reuse guidance](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia).

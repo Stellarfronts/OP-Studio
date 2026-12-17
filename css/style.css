@@ -367,15 +367,30 @@ button:hover {
     box-shadow: none;
 }
 
+.center-top-stats {
+    --hud-label: #146482;
+    --hud-track: #94adba;
+    --hud-cyan: #008bb4;
+    --hud-ice: #35bce2;
+    --hud-halo: #26cfff;
+}
+
+.dark .center-top-stats {
+    --hud-label: #9de8fa;
+    --hud-track: #344755;
+    --hud-cyan: #32dcff;
+    --hud-ice: #e0fbff;
+    --hud-halo: #62dbff;
+}
+
 .count-pill {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 11px;
-    line-height: 1.1;
-    color: var(--accent-color);
-    font-weight: 700;
-    margin-bottom: 0;
+    font: 600 11px/1.1 var(--studio-font, ui-monospace, Consolas, monospace);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .025em;
+    color: var(--hud-label);
     padding: 0 1px;
     order: 0;
 }
@@ -383,19 +398,50 @@ button:hover {
 .progress-bar {
     width: 100%;
     height: 4px;
-    background: var(--border-color);
-    border-radius: 999px;
-    overflow: hidden;
     margin-top: 2px;
     position: relative;
     top: 2px;
     order: 2;
+    pointer-events: none;
 }
 
-.progress-bar > span {
-    display: block;
-    height: 100%;
-    background: var(--control-bg);
+/* Keep the original flow height. The bends extend into the existing gaps. */
+.progress-bar svg {
+    position: absolute;
+    top: -6px;
+    width: 100%;
+    height: 22px;
+    overflow: visible;
+    stroke: var(--hud-track);
+    stroke-width: 1;
+}
+
+#progressFill {
+    clip-path: inset(0 var(--remaining, 100%) 0 0) view-box;
+    transition: clip-path 380ms cubic-bezier(.22,.7,.32,1);
+}
+
+#progressFill use[href="#hudPrimary"] { stroke-width: 1.35; }
+
+.hud-glare {
+    stroke: var(--hud-halo);
+    filter: blur(2px) drop-shadow(0 0 2px var(--hud-halo));
+    opacity: .85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #progressFill.hud-complete {
+        animation: hud-lock 650ms ease-out 260ms;
+    }
+}
+
+@keyframes hud-lock {
+    0%, 100% { filter: none; }
+    28% { filter: brightness(1.35) drop-shadow(0 0 3px var(--hud-halo)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #progressFill { transition: none; }
 }
 
 .template-list {
@@ -698,8 +744,26 @@ button:hover {
     left: 50%;
     transform: translateX(-50%);
     z-index: 1;
-    pointer-events: none;
+    white-space: nowrap;
 }
+
+#typingPreview {
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+#typingPreview span {
+    color: color-mix(in srgb, var(--result-ink) 65%, var(--text-color));
+}
+body:not(.dark) #typingPreview .result-letter {
+    color: color-mix(in srgb, var(--result-ink) 45%, var(--text-color));
+}
+
+#notesArea.all-selected .note-entry:has(textarea:not(:placeholder-shown)) {
+    background: color-mix(in srgb, var(--accent-color) 24%, var(--soft-bg));
+}
+#notesArea.all-selected textarea::selection { background: transparent; }
 
 .coin-container {
     width: 100%;
@@ -1093,6 +1157,19 @@ mask-image: linear-gradient(
 .coin-option-row .option-card:last-child {
     border-top-right-radius: 6px;
     border-bottom-right-radius: 6px;
+}
+
+/* Round the center-facing edge of both solid and rainbow highlights. */
+.coin-option-row .option-card:first-child,
+.coin-option-row .option-card:first-child::before {
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.coin-option-row .option-card:nth-child(2),
+.coin-option-row .option-card:nth-child(2)::before {
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
 }
 
 .coin-option-grid > .option-card {
@@ -3146,9 +3223,18 @@ body.youtube-expanded .center-panel #youtubePlayer {
 }
 
 /* Hide empty YouTube search-results overlay */
-.youtube-browse-results:not(:has(.youtube-result-item)) {
+.youtube-browse-results:not(:has(.youtube-result-item, .youtube-search-status)) {
     display: none !important;
 }
+
+.youtube-search-status {
+    padding: 8px;
+    color: #f3f4f6;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.youtube-search-status a { color: #b9dcff; text-decoration: underline; }
 
 /* Fine-tune expanded YouTube vertical position */
 body.youtube-expanded .center-panel {
@@ -3668,7 +3754,14 @@ background: var(--surface-bg);
     color: var(--muted-text);
 }
 
-#coinSelectionMode {
+.result-setting {
+    font-size: 12px;
+    min-height: 40px;
+    cursor: pointer;
+}
+
+#resultColors { accent-color: var(--accent-color); cursor: pointer; }
+#coinSelectionMode, #resultFormat {
     flex-shrink: 0;
     border: 1px solid var(--border-color);
     border-radius: 8px;

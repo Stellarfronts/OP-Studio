@@ -298,115 +298,6 @@ function escapeHtml(value) {
         .replace(/'/g, "&#039;");
 }
 
-function normalizeSpecialLetterDatabase(special) {
-    if (!special) return "";
-
-    return String(special)
-        .replace(/[()]/g, "")
-        .trim();
-}
-
-function buildDatabaseFirstPair(selections) {
-    const { od, fSmS, fDeMDe } = selections;
-
-    if (!od || !fSmS || !fDeMDe) return "";
-
-    const left = fSmS === "mS" ? "M" : "F";
-    const right = fDeMDe === "mDe" ? "M" : "F";
-
-    return od === "D" ? `${right}${left}` : `${left}${right}`;
-}
-
-function buildDatabaseStyleSegment(selections) {
-    const {
-        ft,
-        diDe,
-        ns,
-        oiOe = "Oi",
-        od = "O"
-    } = selections;
-
-    if (!ft || !diDe || !ns || !oiOe || !od) {
-        return "";
-    }
-
-    const base =
-        ft === "F" && diDe === "Di" ? "Fi" :
-        ft === "F" && diDe === "De" ? "Fe" :
-        ft === "T" && diDe === "Di" ? "Ti" :
-        ft === "T" && diDe === "De" ? "Te" :
-        "Fi";
-
-    const second =
-        oiOe === "Oe"
-            ? (ns === "N" ? "Ne" : "Se")
-            : (oiOe === "Oi"
-                ? (ns === "N" ? "Ni" : "Si")
-                : (ns === "N" ? "Ni" : "Se"));
-
-    return od === "D"
-        ? `${second}/${base}`
-        : `${base}/${second}`;
-}
-
-function buildDatabaseAxisSegment(selections) {
-    const {
-        cb,
-        sp,
-        special
-    } = selections;
-
-    const specialLetter = normalizeSpecialLetterDatabase(special);
-
-    if (!cb || !sp || !specialLetter) {
-        return "";
-    }
-
-    if (!["C", "B"].includes(cb) || !["S", "P"].includes(sp)) {
-        return "";
-    }
-
-    const remaining = ["C", "B", "S", "P"].filter(letter => letter !== cb && letter !== sp);
-    if (!remaining.includes(specialLetter)) return "";
-    const third = remaining.find(letter => letter !== specialLetter);
-    const spFirst = (selections.oiOe === "Oi" && selections.diDe === "Di") ||
-        (selections.oiOe === "Oe" && selections.diDe === "De");
-    return `${spFirst ? sp + cb : cb + sp}/${third}(${specialLetter})`;
-}
-
-function buildDatabaseNumberCode(selections) {
-    const {
-        numOneFour,
-        numTwoThree
-    } = selections;
-
-    if (!numOneFour || !numTwoThree) {
-        return "";
-    }
-
-    const values = [numOneFour, numTwoThree];
-
-    if (values.includes("#1") && values.includes("#2")) return "#1";
-    if (values.includes("#1") && values.includes("#3")) return "#3";
-    if (values.includes("#2") && values.includes("#4")) return "#2";
-    if (values.includes("#3") && values.includes("#4")) return "#4";
-
-    return "#1";
-}
-
-function buildDatabaseTypeLabel(selections = {}) {
-    const firstPair = buildDatabaseFirstPair(selections);
-    const styleSegment = buildDatabaseStyleSegment(selections);
-    const axisSegment = buildDatabaseAxisSegment(selections);
-    const numberCode = buildDatabaseNumberCode(selections);
-
-    if (!firstPair || !styleSegment || !axisSegment || !numberCode) {
-        return "";
-    }
-
-    return `${firstPair} ${styleSegment} ${axisSegment} ${numberCode}`.trim();
-}
-
 function getPossibilityCount(typing) {
     const value = typing.possibilities;
 
@@ -439,11 +330,7 @@ function getPossibilityCount(typing) {
 }
 
 function getTypingType(typing) {
-    return (
-        typing.revealed_type ||
-        typing.data?.revealed_type ||
-        ""
-    ).trim();
+    return personalityResult.published(typing);
 }
 
 function matchesPossibilitiesFilter(typing) {
@@ -656,14 +543,7 @@ const title =
 const username =
     (typing.username || "").toLowerCase();
 
-const type =
-    (
-        getTypingType(typing) ||
-        buildDatabaseTypeLabel(
-            typing.data?.selections || {}
-        ) ||
-        ""
-    ).toLowerCase();
+const type = getTypingType(typing).toLowerCase();
 
 // Search
 if (search) {
@@ -926,6 +806,7 @@ ${
 }
         `;
 
+        portraitThumbs.decorate(card, typing);
         databaseEntries.appendChild(card);
 
         // Username
@@ -947,14 +828,7 @@ ${
 const revealBtn =
     card.querySelector(".reveal-type-btn");
 
-const selections =
-    typing.data?.selections || {};
-
-const finalType =
-    typing.revealed_type ||
-    typing.data?.revealed_type ||
-    buildDatabaseTypeLabel(selections) ||
-    "";
+const finalType = getTypingType(typing);
 
 revealBtn.dataset.type = finalType;
 

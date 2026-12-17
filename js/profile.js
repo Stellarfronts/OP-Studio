@@ -1164,14 +1164,8 @@ function getProfilePossibilityCount(
 }
 
 function getProfileTypingType(typing) {
-
-    return (
-        typing.revealed_type ||
-        typing.data?.revealed_type ||
-        ""
-    ).trim();
+    return personalityResult.published(typing);
 }
-
 
 function updateProfileTypeFilter() {
 
@@ -1494,6 +1488,7 @@ ${
 }
     `;
 
+    portraitThumbs.decorate(card, typing);
     const revealButton =
     card.querySelector(
         ".reveal-type-btn"

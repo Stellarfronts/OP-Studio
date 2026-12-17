@@ -1,0 +1,98 @@
+/* Keep the result centered and the information control outside the text. */
+.studio .typing-preview { padding-inline: 8px; }
+#openInsights {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    color: var(--secondary-text);
+    opacity: .75;
+    user-select: none;
+}
+#openInsights:hover, #openInsights:focus-visible { opacity: 1; color: var(--accent-color); }
+@media (hover:hover) {
+    #typingPreview [data-topic]:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: var(--muted-text);
+    }
+}
+@media (max-width:1200px) {
+    .studio #typingPanel .center-top-stats .typing-preview { position: relative; left: auto; }
+    #openInsights { height: 34px; width: 38px; }
+}
+#resultHint, #typingInsights {
+    box-sizing: border-box;
+    position: fixed;
+    color: var(--text-color);
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / .16);
+    font: 14px/1.5 Inter, sans-serif;
+    text-align: left;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+}
+#resultHint {
+    z-index: 45;
+    width: min(312px, 100vw - 16px);
+    max-height: min(360px, 100dvh - 16px);
+    overflow-y: auto;
+    padding: 14px;
+}
+#resultHint p, .insight-body p {
+    margin: 6px 0 10px;
+    color: var(--secondary-text);
+    white-space: pre-wrap;
+}
+.hint-actions { display: flex; gap: 6px; }
+#resultHint button, #typingInsights button {
+    background: var(--control-bg);
+    color: var(--text-color);
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+#resultHint button:hover, #typingInsights button:hover { background: var(--control-hover-bg); }
+#resultHint button:last-child { margin-left: auto; padding-inline: 12px; }
+#resultHint button:not(:last-child), #typingInsights header button { font-size: 20px; }
+#typingInsights {
+    padding: 0;
+    width: min(550px, 100vw - 16px);
+    max-width: none;
+    max-height: min(780px, 100dvh - 24px);
+    margin: auto;
+    overflow: hidden;
+}
+#typingInsights[open] { display: flex; flex-direction: column; }
+#typingInsights::backdrop { background: rgb(12 16 27 / .36); }
+#typingInsights header {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
+}
+#typingInsights h2 { font-size: 17px; margin: 0; }
+.insight-body { overflow-y: auto; padding: 8px 18px 20px; overscroll-behavior: contain; }
+.insight-body summary { padding: 13px 0; cursor: pointer; font-weight: 600; }
+.insight-body summary::marker { color: var(--muted-text); }
+.insight-body details { border-bottom: 1px solid var(--border-color); }
+.insight-body details[open] { padding-bottom: 12px; }
+.insight-line { padding-block: 5px; display: grid; grid-template-columns: 34% 1fr; gap: 10px; }
+.insight-line span { white-space: pre-wrap; }
+.insight-body h3 { font-size: 14px; margin: 12px 0 4px; }
+.insight-body small, .insight-caption, .insight-body a { font-size: 13px; color: var(--secondary-text); }
+.insight-body a { display: inline-block; margin-top: 15px; text-decoration: underline; }
+@media (max-width: 460px) {
+    .insight-line { grid-template-columns: 1fr; gap: 2px; }
+    #typingInsights h2 { font-size: 15px; }
+}

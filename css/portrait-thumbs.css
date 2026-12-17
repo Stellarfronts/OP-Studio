@@ -1,0 +1,57 @@
+.portrait-frame {
+    position: relative;
+    display: block;
+    width: 38px;
+    height: 42px;
+    color: inherit;
+    --portrait-radius: 7px;
+}
+op-portrait {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--portrait-radius);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+}
+op-portrait svg { width: 20px; opacity: .55; }
+op-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--portrait-position, 50% 32%);
+}
+#projectsMenu .lib-thumb.portrait-frame { width: 32px; }
+.portrait-summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 10px;
+    overflow-wrap: anywhere;
+}
+.portrait-summary .portrait-frame { grid-row: 1 / 3; align-self: center; }
+.portrait-summary .typing-card-header { flex-wrap: wrap; gap: 3px 7px; }
+.portrait-summary .typing-card-user { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.image-preview-card .primary-photo {
+    position: absolute;
+    z-index: 2;
+    top: 3px;
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface-bg) 90%, transparent);
+    color: var(--text-color);
+    cursor: pointer;
+}
+.primary-photo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linejoin: round; }
+.primary-photo[aria-pressed=true] svg { fill: currentColor; }
+@media (hover:hover) and (pointer:fine) {
+    .image-preview-card:not(:hover) .primary-photo[aria-pressed=false]:not(:focus) { opacity: 0; }
+}
+#popupMessage .portrait-frame { margin: 10px auto 0; }

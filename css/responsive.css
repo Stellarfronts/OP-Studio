@@ -45,14 +45,26 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
 .popup-buttons button, .typing-access-actions button { white-space: normal; }
 .password-wrapper input, .message-form input, .typing-access-header > div { min-width: 0; }
 .studio .center-panel { min-width: 0; }
-.studio #coinContainer { box-sizing: border-box; }
+.studio #typingPanel #coinContainer {
+    box-sizing: border-box;
+    padding-inline: 0;
+    scrollbar-gutter: stable both-edges;
+}
 .studio:not(.youtube-expanded) #coinContainer {
     overflow-y: auto;
     overflow-x: hidden;
     min-height: 0;
     overscroll-behavior: contain;
 }
-.studio .coin-row { min-width: 0; }
+/* Keep the definitions on the panel centerline, independent of the star. */
+.studio .coin-row {
+    --star-width: 28px;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: var(--star-width) minmax(0, 1fr) var(--star-width);
+}
+.studio .coin-option-grid { grid-column: 2; }
+.studio .coin-note { grid-column: 3; }
 #coinContainer .option-definition { overflow-y: auto; }
 #coinContainer .state-definition-input { overflow-y: auto; }
 .studio .image-preview-card { max-width: 100%; }
@@ -214,7 +226,7 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio .state-definition-card { min-width: 0; }
     .studio .state-definition-input { font-size: 14px; }
     .studio #coinContainer { padding: 4px 0 16px; align-content: start; }
-    .studio .coin-row { gap: 0; }
+    .studio .coin-row { gap: 0; --star-width: 40px; }
     .studio .coin-option-pair { min-width: 0; }
     .studio .coin-option-row .option-card {
         padding: 0 20px 0 2px;
@@ -244,7 +256,7 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
         align-content: center;
     }
     .studio .coin-certainty-btn { width: 32px; height: 36px; font-size: 14px; }
-    .studio .coin-note { flex-basis: 40px; height: 44px; }
+    .studio .coin-note { height: 44px; }
     .studio .star-light { width: 32px; height: 32px; }
     .studio .sidebar .notes-bullet-btn { width: 42px; height: 42px; }
     .studio .notes-bullet-btn::before, .studio .notes-bullet-btn::after { top: 15px; }
@@ -291,9 +303,59 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio #notesPanel { padding-inline: 7px; }
     .studio .note-entry textarea { font-size: 16px; }
     .studio .note-entry { font-size: 12px; }
-    .studio .state-definition-input { font-size: 16px; }
-    .studio #coinContainer .option-definition:focus { font-size: 16px; }
-    .studio #coinContainer .option-definition::placeholder { font-size: 12px; }
+    .studio #typingPanel {
+        min-height: 0;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+    .studio #typingPanel .typing-preview { font-size: 14px; }
+    .studio #typingPanel .count-pill { font-size: 11px; }
+    .studio #typingPanel #coinContainer {
+        flex: 1 1 0;
+        min-height: 0;
+        grid-auto-rows: max-content;
+        gap: 3px;
+        padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+        touch-action: pan-y pinch-zoom;
+    }
+    .studio .coin-row { --star-width: 34px; }
+    .studio .coin-option-row .option-card {
+        min-height: 46px;
+        padding: 2px 17px 2px 0;
+        gap: 4px;
+    }
+    .studio .coin-option-row .option-card:nth-child(2) { padding: 2px 0 2px 17px; }
+    .studio #coinContainer .option-button {
+        font-size: 12px;
+        min-width: 32px;
+        padding-inline: 4px;
+        margin-inline: -4px;
+    }
+    .studio .coin-certainty-btn { width: 28px; height: 32px; font-size: 12px; }
+    .studio .state-definition-label { font-size: 12px; }
+    .studio #coinContainer .state-definition-input,
+    .studio #coinContainer .option-definition {
+        min-width: 0;
+        font-size: 11px;
+        line-height: 1.35;
+        text-align: center !important;
+        overflow-wrap: anywhere;
+        max-height: none;
+        scroll-margin-block: 12px;
+    }
+    @supports (field-sizing: content) {
+        .studio #coinContainer :is(.option-definition, .state-definition-input) {
+            field-sizing: content;
+            height: auto !important;
+            overflow: hidden;
+        }
+    }
+    @supports not (field-sizing: content) {
+        .studio #coinContainer :is(.option-definition, .state-definition-input) {
+            height: var(--definition-height, auto) !important;
+        }
+    }
+    .studio #coinContainer .option-definition::placeholder { font-size: 11px; }
     .studio #coinContainer .option-definition:focus::placeholder { color: transparent; }
     /* On compact screens expansion stays in Media, never over another panel. */
     body.studio.youtube-expanded #typingPanel { padding-top: 6px !important; }

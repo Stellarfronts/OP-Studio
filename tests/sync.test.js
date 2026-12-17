@@ -74,18 +74,47 @@ test("returning phone picks up desktop edits and clean logout cannot overwrite",
     assert.equal(phone.templates[0].title, "Recent");
 });
 
-test("concurrent edits preserve the cloud and survive a local reload as a conflict", async () => {
+test("concurrent edits sync both versions once without a prompt, even after reload", async () => {
     const server = cloud(), desktop = await device(server), phone = await device(server);
     desktop.edit("Desktop");
     phone.edit("Mobile");
     await desktop.flushCloudSave();
-    assert.equal(await phone.flushCloudSave(), false);
+    assert.ok(await phone.flushCloudSave());
     const resumed = await device(server, phone.cache);
-    assert.equal(resumed.templates[0].title, "Mobile");
-    assert.ok(resumed.popup);
-    resumed.edit("Still local");
-    assert.equal(await (await device(server, phone.cache)).flushCloudSave(), false);
+    assert.equal(resumed.templates.length, 2);
+    assert.equal(resumed.templates[0].title, "Desktop");
+    assert.equal(resumed.templates[1].title, "Mobile");
+    assert.equal(resumed.popup, undefined);
+    assert.ok(await resumed.flushCloudSave());
+    assert.equal(server.data.templates.length, 2);
+});
+
+test("independent edits to one typing merge automatically after offline reload", async () => {
+    const server = cloud(), desktop = await device(server), phone = await device(server);
+    desktop.edit("Desktop");
+    phone.templates[0].notes = "Mobile";
+    phone.saveTypingEdit(phone.templates[0]);
+    await desktop.flushCloudSave();
+    const resumed = await device(server, phone.cache);
+    assert.ok(await resumed.flushCloudSave());
+    assert.equal(server.data.templates.length, 1);
+    assert.equal(server.data.templates[0].notes, "Mobile");
     assert.equal(server.data.templates[0].title, "Desktop");
+    assert.equal(resumed.popup, undefined);
+});
+
+test("moving to trash and updating another typing sync together", async () => {
+    const server = cloud();
+    server.data.templates.push({id:"second", title:"Original"});
+    const desktop = await device(server), phone = await device(server);
+    desktop.edit("Desktop");
+    phone.trash.push({id:"second", template:phone.templates.pop(), removedAt: Date.now()});
+    phone.saveAll();
+    await desktop.flushCloudSave();
+    assert.ok(await phone.flushCloudSave());
+    assert.equal(server.data.templates.length, 1);
+    assert.equal(server.data.templates[0].title, "Desktop");
+    assert.equal(server.data.trash[0].id, "second");
 });
 
 test("offline changes retry after reload and a lost acknowledgement is safe", async () => {
@@ -114,24 +143,22 @@ test("editing during upload sends the latest version before flush resolves", asy
     assert.equal(server.data.templates[0].title, "Second");
 });
 
-test("a newer legacy edit prompts for review without uploading", async () => {
+test("a legacy edit is preserved automatically without overwriting newer data", async () => {
     const server = cloud();
     const local = {templates: [{id: "typing", editedAt: 100, title: "Recovered"}]};
     const app = await device(server, new Map([["opsTypingTemplatesAccount:account", JSON.stringify(local)]]));
-    assert.ok(app.popup);
-    assert.equal(app.templates[0].title, "Recovered");
-    assert.equal(await app.flushCloudSave(), false);
+    assert.equal(app.popup, undefined);
+    assert.ok(await app.flushCloudSave());
     assert.equal(server.data.templates[0].title, "Original");
+    assert.equal(server.data.templates[1].title, "Recovered");
 });
 
-test("explicit recovery adds private copies without replacing the cloud typing", async () => {
+test("automatic recovery adds private copies without replacing the cloud typing", async () => {
     const server = cloud(), desktop = await device(server), phone = await device(server);
     desktop.edit("Desktop");
     phone.templates[0].publicTypingId = "published";
     phone.edit("Phone");
     await desktop.flushCloudSave();
-    await phone.flushCloudSave();
-    await phone.openCloudVersion(vm.runInContext("accountSync", phone), true);
     assert.ok(await phone.flushCloudSave());
     const [original, copy] = server.data.templates;
     assert.equal(original.title, "Desktop");
@@ -139,6 +166,37 @@ test("explicit recovery adds private copies without replacing the cloud typing",
     assert.notEqual(copy.id, original.id);
     assert.equal(copy.publicTypingId, null);
     assert.equal(copy.folderId, "recovered");
+});
+
+test("previously paused workspaces resume without a prompt or repeated copies", async () => {
+    const server = cloud();
+    server.data.templates[0].notes = "Computer";
+    const cache = new Map([["opsTypingTemplatesAccount:account", JSON.stringify({
+        templates: [{id:"typing", title:"Original", notes:"Phone"}], folders: [], trash: [],
+        sync: { conflict:true, pending:"old-pending", base:server.updated_at }
+    })]]);
+    const phone = await device(server, cache);
+    assert.equal(phone.popup, undefined);
+    assert.ok(await phone.flushCloudSave());
+    assert.equal(server.data.templates[0].notes, "Computer");
+    assert.equal(server.data.templates[1].notes, "Phone");
+    const again = await device(server, cache);
+    assert.ok(await again.flushCloudSave());
+    assert.equal(server.data.templates.length, 2);
+});
+
+test("two devices can edit separate typings without any recovered copies", async () => {
+    const server = cloud();
+    server.data.templates.push({id:"other", title:"Second"});
+    const desktop = await device(server), phone = await device(server);
+    desktop.edit("Desktop");
+    phone.templates[1].notes = "Phone";
+    phone.saveTypingEdit(phone.templates[1]);
+    await desktop.flushCloudSave();
+    assert.ok(await phone.flushCloudSave());
+    assert.equal(server.data.templates.length, 2);
+    assert.equal(server.data.templates[0].title, "Desktop");
+    assert.equal(server.data.templates[1].notes, "Phone");
 });
 
 test("a switched account cannot finish a queued upload to the previous account", async () => {
@@ -158,5 +216,6 @@ test("a phone edit while fetching a remote version is never replaced", async () 
     app.edit("Phone");
     await refresh;
     assert.equal(app.templates[0].title, "Phone");
-    assert.equal(await app.flushCloudSave(), false);
+    assert.ok(await app.flushCloudSave());
+    assert.equal(server.data.templates[1].title, "Phone");
 });

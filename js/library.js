@@ -244,17 +244,8 @@ const savedLibrary = (() => {
         const title = titleOf(template);
         const preview = getTemplatePreview(template);
         const main = node(deleted ? "div" : "button", "lib-main");
-        const thumb = node("span", "lib-thumb");
-        const src = template.images?.[0]?.src;
-        if (src) {
-            const img = node("img");
-            img.alt = "";
-            img.draggable = false;
-            img.loading = "lazy";
-            img.onerror = () => thumb.replaceChildren(icon("file"));
-            img.src = src;
-            thumb.append(img);
-        } else thumb.append(icon("file"));
+        const thumb = portraitThumbs.thumb(template.images);
+        thumb.classList.add("lib-thumb");
         const info = node("span", "lib-info");
         const percent = progress(template);
         const track = node("span", "lib-progress");
@@ -546,7 +537,7 @@ const savedLibrary = (() => {
         }
     });
     function reposition() {
-        if (showProjectsMenu) {
+        if (menu.classList.contains("open")) {
             position();
             if (anchor) positionPopup();
         }

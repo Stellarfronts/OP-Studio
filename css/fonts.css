@@ -1,0 +1,64 @@
+@font-face {
+    font-family: VT323;
+    src: url("../assets/fonts/vt323/vt323.ttf") format("truetype");
+    size-adjust: 124%;
+    font-display: swap;
+}
+@font-face {
+    font-family: Caveat;
+    src: url("../assets/fonts/caveat/caveat.ttf") format("truetype");
+    font-weight: 400 700;
+    size-adjust: 111%;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Pinyon Script";
+    src: url("../assets/fonts/pinyonscript/pinyonscript.ttf") format("truetype");
+    size-adjust: 108%;
+    font-display: swap;
+}
+
+[data-font="default"] { --studio-font: Inter, sans-serif; }
+[data-font="pixel"] { --studio-font: VT323, monospace; }
+[data-font="times"] { --studio-font: "Times New Roman", Times, "Liberation Serif", serif; }
+[data-font="hand"] { --studio-font: Caveat, cursive; }
+[data-font="script"] { --studio-font: "Pinyon Script", cursive; }
+
+/* Leave the original cascade untouched when the preference is unset. */
+html[data-font] body,
+html[data-font] :is(input, textarea, select, option, button:not(.photo-touch), #resultHint, #typingInsights),
+#fontChoices [data-font] {
+    font-family: var(--studio-font);
+}
+html[data-font] input::file-selector-button { font-family: inherit; }
+html[data-font] :is(.photo-touch, .image-resize-handle, .bookmark-typing-btn, .portrait-source) {
+    font-family: system-ui, sans-serif;
+}
+html[data-font] :is(.database-entry-card h2, .popup-box, .settings-row, .account-menu) {
+    overflow-wrap: anywhere;
+}
+#fontChoices {
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    margin: 12px 0 0;
+    padding: 6px 0 0;
+    min-inline-size: 0;
+}
+#fontChoices legend { padding: 0 8px 0 0; font-size: 13px; font-weight: 700; }
+#fontChoices label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding-inline: 6px;
+    cursor: pointer;
+    border-radius: 7px;
+}
+#fontChoices label:is(:hover, :focus-within, :has(:checked)) {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+#fontChoices input { margin: 0; width: 16px; height: 16px; flex: none; }
+#fontChoices span { font-size: 17px; line-height: 1.55; }
+@media (pointer: coarse) {
+    #fontChoices label { min-height: 44px; }
+}

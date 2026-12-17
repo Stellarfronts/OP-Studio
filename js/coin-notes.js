@@ -28,6 +28,39 @@ const coinNotes = (() => {
     let area, template, locked, save, entries, order, editor;
     let selected = null;
     let grouped = false;
+    let undoAll = null;
+
+    function clearSelection() {
+        area.classList.remove("all-selected");
+    }
+
+    function selectNotes(event) {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
+            event.key.toLowerCase() !== "a") return;
+        const fields = [...area.querySelectorAll("textarea")].filter(field => field.value);
+        if (!fields.length) return;
+        event.preventDefault();
+        const field = event.target.value ? event.target : fields[0];
+        field.focus({preventScroll: true});
+        field.select();
+        if (fields.length > 1) area.classList.add("all-selected");
+    }
+
+    function copyNotes(event) {
+        if (!area.classList.contains("all-selected") || !event.clipboardData) return;
+        event.preventDefault();
+        // DOM order follows Chronological / By coin. Exclude labels and empty drafts.
+        const text = [...area.querySelectorAll("textarea")].map(field => field.value)
+            .filter(Boolean).join("\n");
+        event.clipboardData.setData("text/plain", text);
+        if (event.type === "cut" && !locked) replaceText(editor, 0, editor.value.length, "");
+    }
+
+    function persistNotes() {
+        template.noteEntries = entries.filter(e => e.text).map(e => ({...e}));
+        template.notes = template.noteEntries.map(e => e.text).join("\n");
+        save();
+    }
 
     function mount(root, current, readonly, persist) {
         if (template === current && locked === readonly) return;
@@ -36,12 +69,19 @@ const coinNotes = (() => {
         locked = readonly;
         save = persist;
         selected = null;
+        undoAll = null;
         entries = Array.isArray(current.noteEntries)
             ? current.noteEntries.filter(e => e && Number.isInteger(e.group) &&
                 groups[e.group] && typeof e.text === "string").map(e => ({...e}))
             : [];
         if (entries.map(e => e.text).join("\n") !== (current.notes || "")) {
             entries = [{group: general, text: current.notes}];
+        }
+        // Consolidate older General blocks in reading order, without saving on load.
+        const generalNotes = entries.filter(e => e.group === general);
+        if (generalNotes.length > 1) {
+            generalNotes[0].text = generalNotes.map(e => e.text).filter(Boolean).join("\n");
+            entries = entries.filter(e => e.group !== general || e === generalNotes[0]);
         }
         const bullet = document.getElementById("bulletBtn");
         bullet.hidden = locked;
@@ -55,17 +95,18 @@ const coinNotes = (() => {
                 area.scrollTop = 0;
             };
             bullet.before(order);
+            area.addEventListener("keydown", selectNotes);
+            area.addEventListener("copy", copyNotes);
+            area.addEventListener("cut", copyNotes);
+            area.addEventListener("pointerdown", clearSelection);
+            area.addEventListener("focusout", clearSelection);
             area.addEventListener("click", event => {
                 if (locked || event.target !== area) return;
-                if (selected || entries.at(-1)?.text) {
-                    start(null);
-                    return;
-                }
-                const field = area.lastElementChild.querySelector("textarea");
-                field.focus();
-                field.setSelectionRange(field.value.length, field.value.length);
+                start(null);
             });
-            new ResizeObserver(() => area.querySelectorAll("textarea").forEach(fit)).observe(area);
+            const refitNotes = () => area.querySelectorAll("textarea").forEach(fit);
+            new ResizeObserver(refitNotes).observe(area);
+            document.addEventListener("studiofontchange", refitNotes);
         }
         render();
         area.scrollTop = 0;
@@ -85,9 +126,14 @@ const coinNotes = (() => {
                 <defs>
                     <radialGradient id="glow-${id}" gradientUnits="userSpaceOnUse" cx="14" cy="14" r="11">
                         <stop stop-color="#fffefa"/>
-                        <stop offset=".24" stop-color="${color}"/>
+                        <stop offset=".36" stop-color="${color}"/>
                         <stop offset=".58" stop-color="${color}" stop-opacity=".75"/>
                         <stop offset="1" stop-color="${color}" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="diagonal-${id}" href="#glow-${id}" r="7.78" style="color:color-mix(in srgb, ${color} 75%, white)">
+                        <stop stop-color="#fffefa"/>
+                        <stop offset=".46" stop-color="currentColor" stop-opacity=".95"/>
+                        <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
                     </radialGradient>
                     <radialGradient id="haze-${id}">
                         <stop stop-color="#fffefa" stop-opacity=".94"/>
@@ -96,10 +142,10 @@ const coinNotes = (() => {
                         <stop offset="1" stop-color="${color}" stop-opacity="0"/>
                     </radialGradient>
                 </defs>
-                <circle cx="14" cy="14" r="8" fill="url(#haze-${id})"/>
-                <g fill="url(#glow-${id})">
-                    <path d="M14 3 L14.55 13.45 L25 14 L14.55 14.55 L14 25 L13.45 14.55 L3 14 L13.45 13.45Z"/>
-                    <path d="M9.5 9.5 L14 13.45 L18.5 9.5 L14.55 14 L18.5 18.5 L14 14.55 L9.5 18.5 L13.45 14Z"/>
+                <circle cx="14" cy="14" r="6.5" fill="url(#haze-${id})"/>
+                <g fill="none" stroke-width=".4" stroke-linecap="butt">
+                    <path stroke="url(#glow-${id})" d="M14 3V25 M3 14H25"/>
+                    <path stroke="url(#diagonal-${id})" d="M8.5 8.5L19.5 19.5 M19.5 8.5L8.5 19.5"/>
                 </g>
             </svg>`;
         button.title = (locked ? "Highlight notes for " : "Highlight and add notes for ") + titles[id];
@@ -110,13 +156,21 @@ const coinNotes = (() => {
     }
 
     function start(id) {
+        const reuseGeneral = !id && !selected && area.querySelector(".general-note textarea");
         selected = locked && selected === id ? null : id;
         document.querySelectorAll(".coin-note").forEach(button =>
             button.setAttribute("aria-pressed", button.dataset.coin === selected));
-        render(true);
+        if (reuseGeneral) {
+            editor = reuseGeneral;
+        } else {
+            render(true);
+        }
         const target = locked ? area.querySelector(".is-highlighted") : editor;
         target?.scrollIntoView({block: "nearest"});
-        if (!locked) editor.focus();
+        if (!locked) {
+            editor.focus();
+            editor.setSelectionRange(editor.value.length, editor.value.length);
+        }
     }
 
     function fit(field) {
@@ -127,11 +181,13 @@ const coinNotes = (() => {
     }
 
     function render(addDraft = false) {
+        clearSelection();
         order.textContent = grouped ? "Chronological" : "By coin";
         area.replaceChildren();
         editor = null;
         entries = entries.filter(e => e.text !== "");
-        if (!locked && (addDraft || !entries.length)) {
+        const needsDraft = addDraft && (selected || !entries.some(e => e.group === general));
+        if (!locked && (needsDraft || !entries.length)) {
             const group = selected ? groups.findIndex(g => g.slice(2).includes(selected)) : general;
             entries.push({group, coin: selected, text: ""});
         }
@@ -144,6 +200,7 @@ const coinNotes = (() => {
             const title = titles[coin] || legacyTitle;
             const card = document.createElement("label");
             card.className = "note-entry";
+            card.classList.toggle("general-note", entry.group === general);
             if (entry.group !== general) card.style.setProperty("--ink", color);
             card.classList.toggle("is-highlighted", selected !== null && coin === selected);
             if (entry.group !== general) card.textContent = title;
@@ -153,15 +210,32 @@ const coinNotes = (() => {
             field.value = entry.text;
             field.readOnly = locked;
             field.placeholder = "Type your notes here…";
-            if (!entry.text || entry === entries.at(-1)) editor = field;
+            if (addDraft && !selected ? entry.group === general : entry === entries.at(-1)) editor = field;
             field.onfocus = () => { editor = field; };
-            field.oninput = () => {
+            field.oninput = event => {
                 if (locked) return;
+                if (event.inputType === "historyUndo" || event.inputType === "historyRedo") clearSelection();
+                if (undoAll && event.inputType === "historyUndo" && field === undoAll.field &&
+                    field.value === undoAll.original) {
+                    entries = undoAll.entries;
+                    undoAll = null;
+                    render();
+                    persistNotes();
+                    return;
+                }
+                if (area.classList.contains("all-selected")) {
+                    // The browser edits the focused field. Apply that replacement to
+                    // the whole selection, keeping the other categories for Undo.
+                    undoAll = {field, original: entry.text, entries: entries.map(e => ({...e}))};
+                    clearSelection();
+                    entries = [entry];
+                    for (const sibling of [...area.children]) {
+                        if (sibling !== card) sibling.remove();
+                    }
+                }
                 entry.text = field.value;
                 fit(field);
-                template.noteEntries = entries.filter(e => e.text).map(e => ({...e}));
-                template.notes = template.noteEntries.map(e => e.text).join("\n");
-                save();
+                persistNotes();
             };
             field.onkeydown = listKey;
             field.onbeforeinput = event => {
@@ -212,6 +286,13 @@ const coinNotes = (() => {
     }
 
     function listKey(event) {
+        if (area.classList.contains("all-selected")) {
+            if (event.key === "Escape" || /^(Arrow|Home|End|Page|Tab)/.test(event.key || "")) {
+                clearSelection();
+                if (event.key === "Escape") event.currentTarget.setSelectionRange(0, 0);
+            }
+            return;
+        }
         if (locked || event.isComposing || event.defaultPrevented) return;
         const field = event.currentTarget;
         const key = event.key || "Enter";
@@ -279,5 +360,6 @@ const coinNotes = (() => {
         formatLines(editor, "toggle");
     }
 
-    return {mount, addButton, bullet};
+    const colorFor = id => groups.find(group => group.includes(id))?.[1];
+    return {mount, addButton, bullet, colorFor};
 })();

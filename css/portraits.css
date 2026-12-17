@@ -1,0 +1,120 @@
+#findPortraits:not([hidden]) {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 38px;
+    padding: 0;
+    color: var(--secondary-text);
+    background: transparent;
+    border-radius: 50%;
+}
+#findPortraits:is(:hover,:focus-visible) {
+    color: var(--accent-color);
+    background: var(--control-bg);
+}
+@media (min-width:1201px) {
+    .studio .header-main:has(#findPortraits:not([hidden])) {
+        justify-content: center;
+        gap: 2px !important;
+    }
+    .studio .header-main:has(#findPortraits:not([hidden])) .title-input { margin-inline: 0; }
+    .studio .header-main:has(#findPortraits:not([hidden]))::before {
+        content: "";
+        flex: 0 0 36px;
+    }
+}
+#portraitFinder {
+    width: min(680px, 100vw - 20px);
+    max-width: none;
+    max-height: min(780px, var(--visible-height, 100dvh) - 24px);
+    box-sizing: border-box;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--surface-bg);
+    color: var(--text-color);
+    box-shadow: 0 18px 52px rgb(0 0 0 / .18);
+    font-size: 14px;
+    overflow: hidden;
+    text-align: left;
+}
+#portraitFinder[open] { display: flex; flex-direction: column; }
+#portraitFinder::backdrop { background: rgb(12 16 27 / .36); }
+#portraitFinder [hidden] { display: none; }
+#portraitFinder header, #portraitFinder .portrait-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+#portraitFinder header { padding: 10px 16px 4px; }
+#portraitHeading { font-size: 17px; margin: 0; }
+#portraitFinder :is(button, input, select) {
+    min-height: 38px;
+    min-width: 0;
+    border: 0;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: var(--soft-bg);
+    color: var(--text-color);
+    font: inherit;
+}
+#portraitFinder #portraitClose { font-size: 20px; background: transparent; }
+#portraitSearch { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; padding: 0 16px; }
+#portraitFinder :is(.portrait-choice[aria-pressed=true], button[type=submit], #portraitAdd) {
+    background: var(--control-bg);
+    color: var(--accent-color);
+    font-weight: 600;
+}
+#portraitFinder button:disabled { opacity: .55; cursor: default; }
+#portraitFinder button:enabled:hover { background: var(--control-hover-bg); }
+#portraitFinder a { color: var(--secondary-text); font-size: 12px; text-decoration: underline; }
+#portraitFinder p { font-size: 13px; line-height: 1.45; color: var(--secondary-text); margin: 10px 0; }
+#portraitBody { padding: 0 16px 12px; overflow-y: auto; overscroll-behavior: contain; min-height: 60px; }
+#portraitGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(130px,1fr));
+    gap: 16px 10px;
+}
+#portraitGrid article { display: grid; align-content: start; gap: 4px; min-width: 0; }
+#portraitGrid .portrait-thumbnail { width: 100%; aspect-ratio: 4/5; padding: 0; overflow: hidden; cursor: zoom-in; }
+#portraitGrid img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
+#portraitGrid article:has([aria-pressed=true]) img { outline: 3px solid var(--accent-color); outline-offset: -3px; border-radius: 9px; }
+#portraitGrid a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 2px; }
+#portraitFinder footer { border-top: 1px solid var(--border-color); padding: 0 16px 12px; }
+#portraitAdd { margin-left: auto; }
+#portraitPreview .portrait-actions { margin: 10px 0; }
+#portraitPreview img { display: block; margin: auto; max-width: 100%; max-height: 43dvh; border-radius: 8px; }
+.portrait-credit { overflow-wrap: anywhere; padding-top: 10px; }
+#portraitFinder .portrait-credit a { font-size: 14px; color: var(--accent-color); }
+.portrait-source {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / .62);
+    color: white;
+    text-decoration: none;
+    z-index: 2;
+}
+@media (max-width: 520px) {
+    #portraitSearch { grid-template-columns: 1fr auto; }
+    #portraitName { grid-column: 1 / -1; }
+    #portraitFinder :is(input,select) { font-size: 16px; }
+    #portraitFinder :is(button,input,select) { min-height: 42px; }
+    #portraitGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #portraitBody, #portraitFinder header, #portraitFinder footer, #portraitSearch { padding-inline: 10px; }
+    #portraitFinder p { font-size: 12px; }
+}
+@media (max-height: 510px) {
+    #portraitFinder { overflow-y: auto; }
+    #portraitBody { overflow: visible; min-height: auto; }
+    #portraitFinder > * { flex: none; }
+    #portraitFinder footer { background: var(--surface-bg); }
+    #portraitFinder #portraitNotice { margin: 4px 0; font-size: 11px; }
+}

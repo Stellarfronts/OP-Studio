@@ -520,6 +520,9 @@ youtube: {
 images: Array.isArray(template?.images)
             ? template.images.map(image => ({
                 src: image?.src || "",
+                ...(image?.portrait ? {portrait: image.portrait} : {}),
+                ...(image?.primary === true ? {primary: true} : {}),
+                ...(Number.isSafeInteger(image?.uploadOrder) ? {uploadOrder: image.uploadOrder} : {}),
                 size: Number.isFinite(Number(image?.size)) ? Number(image.size) : 120,
                 height: Number.isFinite(Number(image?.height)) ? Number(image.height) : 180,
                 aspectRatio: Number.isFinite(Number(image?.aspectRatio)) && Number(image?.aspectRatio) > 0
@@ -592,7 +595,7 @@ function saveTemplates() {
         templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
         savedAt: Date.now()
     };
-    if (state) snapshot.sync = { base: state.base, pending: state.pending, sent: state.sent, conflict: state.conflict };
+    if (state) snapshot.sync = { base: state.base, pending: state.pending, sent: state.sent, index: state.index, needsMerge: state.needsMerge };
     try {
         localStorage.setItem(activeWorkspaceKey, JSON.stringify(snapshot));
     } catch (error) {
@@ -628,7 +631,6 @@ async function saveTemplatesToCloud() {
     const state = accountSync;
     if (!canSync(state)) return false;
     if (state.running) return state.running;
-    if (state.conflict) return false;
     if (!state.pending && state.base !== undefined) return true;
     if (!state.pending) {
         markAccountEdit();
@@ -642,11 +644,19 @@ async function saveTemplatesToCloud() {
 async function uploadChanges(state) {
     const userId = activeWorkspaceUserId;
     try {
+        let retries = 0;
         while (state.pending && canSync(state)) {
             const { data, error } = await supabaseClient.auth.getUser();
             if (error || data?.user?.id !== userId) throw error || new Error("Account changed");
             if (!canSync(state)) return false;
             const table = () => supabaseClient.from("user_data");
+            if (state.needsMerge) {
+                if (++retries > 3) throw new Error("Account still changing");
+                const latest = await fetchWorkspace(userId);
+                if (!canSync(state)) return false;
+                if (!latest) throw new Error("Account workspace unavailable");
+                mergeWorkspace(state, latest);
+            }
             // A lost response can mean the server already committed this upload.
             if (state.sent) {
                 const row = await readAccountData(() => table().select("updated_at,data->>syncId")
@@ -654,6 +664,7 @@ async function uploadChanges(state) {
                 if (!canSync(state)) return false;
                 if (row?.syncId === state.sent) {
                     state.base = row.updated_at;
+                    state.index = state.sentIndex;
                     if (state.pending === state.sent) state.pending = null;
                 }
                 state.sent = null;
@@ -665,6 +676,7 @@ async function uploadChanges(state) {
                 templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
                 savedAt: Date.now(), syncId: state.sent
             });
+            state.sentIndex = workspaceIndex(snapshot);
             // Compare the precise server version, never the two devices' clocks.
             const values = { data: snapshot, updated_at: new Date(Math.max(Date.now(),
                 (Date.parse(state.base) || 0) + 1)).toISOString() };
@@ -679,11 +691,11 @@ async function uploadChanges(state) {
             if (!canSync(state)) return false;
             if (result.error && result.error.code !== "23505") throw result.error;
             if (!result.data) {
-                state.conflict = true;
+                state.needsMerge = true;
                 saveTemplates();
-                showSyncConflict();
-                return false;
+                continue;
             }
+            state.index = state.sentIndex;
             state.base = result.data.updated_at;
             if (state.pending === state.sent) state.pending = null;
             state.sent = null;
@@ -706,7 +718,7 @@ async function uploadChanges(state) {
 
 function scheduleCloudSave(delay = 350) {
     const state = accountSync;
-    if (!canSync(state) || state.conflict) return;
+    if (!canSync(state)) return;
     clearTimeout(state.timer);
     state.timer = setTimeout(() => {
         if (canSync(state)) saveTemplatesToCloud();
@@ -836,75 +848,182 @@ function cacheAccount() {
     try {
         localStorage.setItem(activeWorkspaceKey, JSON.stringify({
             templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
-            savedAt: Date.now(), sync: { base: accountSync.base }
+            savedAt: Date.now(), sync: { base: accountSync.base, index: accountSync.index }
         }));
     } catch (error) {
         console.warn("Cloud data loaded but browser storage is unavailable", error);
     }
 }
 
-async function openCloudVersion(state, recover) {
-    if (!canSync(state) || !state.conflict) return;
-    const pending = state.pending;
-    try {
-        const row = await fetchWorkspace(activeWorkspaceUserId);
-        if (!canSync(state) || pending !== state.pending || !state.conflict) return;
-        if (!row) throw new Error("Account workspace unavailable");
-        const copies = recover ? templates.filter(local => {
-            const remote = row.data.templates.find(t => t.id === local.id);
-            return !remote || local.editedAt !== remote.editedAt ||
-                local.title !== remote.title || local.notes !== remote.notes;
-        }).map(t => ({
-            ...structuredClone(t), id: syncId(), editedAt: Date.now(),
-            publicTypingId: null, publicVisibility: null
-        })) : [];
-        if (recover && !copies.length) {
-            showInfo("No different typing edit times found. Your local workspace is still open.");
-            return;
-        }
-        applyAccount(row);
-        if (copies.length) {
-            const folder = createFolder("Recovered typings");
-            for (const copy of copies) {
-                copy.folderId = folder.id;
-                copy.folder = folder.title;
-                templates.push(copy);
-            }
-            activeTemplateId = copies[0].id;
-            saveAll();
-        }
-        render();
-        loadYouTubeForActiveTemplate();
-    } catch (error) {
-        console.warn("Could not open cloud workspace", error);
-        if (canSync(state)) showError("Could not open the cloud version. Please try again.");
+// Keep a compact record of the last shared version. Never duplicate images in
+// browser storage. Sort object keys because JSONB can return them reordered.
+function fingerprint(value) {
+    const text = JSON.stringify(value, (_, item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+        return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]));
+    });
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        a = Math.imul(a ^ code, 16777619);
+        b = Math.imul(b, 33) ^ code;
     }
+    return [text.length, a, b].join(".");
 }
 
-function showSyncConflict() {
-    const state = accountSync;
-    syncNotice("Two workspace versions. Tap to review.", showSyncConflict);
-    showPopup("Changes on two devices",
-        "Cloud saving is paused to protect both versions. You can download this device’s workspace as a JSON backup before opening the cloud version. The backup includes your private notes and images.", [
-        { text: "Keep working locally" },
-        { text: "Download local backup", action: () => {
-            if (!canSync(state)) return;
-            const link = document.createElement("a");
-            const backup = JSON.stringify({ templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash });
-            link.href = URL.createObjectURL(new Blob([backup], { type: "application/json" }));
-            link.download = "op-studio-local-backup.json";
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-        }},
-        { text: "Recover as copies", action: () => {
-            showConfirm("Use cloud folders and trash, and add local typings with different titles, notes or edit times and those missing from the cloud to Recovered typings? Back up first to keep local folder and trash changes.",
-                () => openCloudVersion(state, true));
-        }},
-        { text: "Open cloud version", action: () => {
-            showConfirm("Replace this device’s workspace with the cloud version? Any local changes you haven’t backed up will be lost.",
-                () => openCloudVersion(state, false));
-        }}
-    ]);
+// Keep fields that describe the same edit together.
+function typingParts(item) {
+    const { id, editedAt, notes, noteEntries, selections, sliderStates, folder, folderId,
+        youtube, publicTypingId, publicVisibility, ...other } = item;
+    return [
+        {notes, noteEntries}, {selections, sliderStates}, {folderId},
+        {youtube: youtube && {...youtube, currentTime: 0}},
+        {publicTypingId, publicVisibility},
+        ...["title", "images", "coins", "saviorState", "demonState"].map(key => {
+            const part = {[key]: other[key]};
+            delete other[key];
+            return part;
+        }), other
+    ];
+}
+
+function workspaceIndex(workspace) {
+    return {
+        folders: workspace.folders.map(folder => [folder.id, fingerprint(folder)]),
+        templates: workspace.templates.map(t => [t.id, typingParts(t).map(fingerprint)]),
+        trash: workspace.trash.map(entry => [entry.id, fingerprint(entry)]),
+        editingLocked: workspace.editingLocked
+    };
+}
+
+function mergeWorkspace(state, row) {
+    const remote = row.data;
+    const base = state.index;
+    const byId = list => new Map(list.map(item => [item.id, item]));
+    // Retain remote order unless this device actually rearranged the list.
+    function ordered(local, cloud, previous) {
+        const localIds = new Set(local.map(t => t.id));
+        const existing = (previous || []).map(([id]) => id).filter(id => localIds.has(id));
+        const changed = previous && local.some((item, i) => item.id !== existing[i]);
+        const first = changed ? local : cloud;
+        const second = changed ? cloud : local;
+        return [...new Set([...first, ...second].map(item => item.id))];
+    }
+    const previousFolders = new Map(base?.folders);
+    const here = byId(folders), there = byId(remote.folders || []);
+    const mergedFolders = [];
+    for (const id of ordered(folders, remote.folders || [], base?.folders)) {
+        const local = here.get(id), cloud = there.get(id), before = previousFolders.get(id);
+        if (!local || !cloud) {
+            const remaining = local || cloud;
+            if (fingerprint(remaining) !== before) mergedFolders.push(remaining);
+        } else {
+            mergedFolders.push(before && fingerprint(local) !== before ? local : cloud);
+        }
+    }
+    folders = mergedFolders;
+    ensureFolders();
+
+    const previous = new Map(base?.templates);
+    const previousTrash = new Map(base?.trash);
+    const localItems = byId(templates), cloudItems = byId(remote.templates);
+    const localTrash = byId(trash), cloudTrash = byId(remote.trash || []);
+    const merged = [], copies = [];
+    const oldActive = activeTemplateId;
+    const oldVideo = localItems.get(oldActive)?.youtube?.videoId;
+    function keepCopy(item) {
+        const copy = {...item, id: syncId(), publicTypingId: null, publicVisibility: null};
+        copies.push(copy);
+        if (oldActive === item.id && localItems.has(item.id)) activeTemplateId = copy.id;
+    }
+
+    for (const id of ordered(templates, remote.templates, base?.templates)) {
+        const local = localItems.get(id), cloud = cloudItems.get(id);
+        const before = previous.get(id);
+        if (!local || !cloud) {
+            const item = local || cloud;
+            const removed = (local ? cloudTrash : localTrash).get(id);
+            if (before) {
+                // Deletion wins over an unchanged item. Preserve concurrent edits separately.
+                if (typingParts(item).some((part, i) => fingerprint(part) !== before[i])) keepCopy(item);
+            } else if (removed && !previousTrash.has(id)) {
+                if (fingerprint(item) !== fingerprint(removed.template)) keepCopy(item);
+            } else {
+                merged.push(item);
+            }
+            continue;
+        }
+        const parts = typingParts(local);
+        const result = {...cloud};
+        let conflict = false;
+        typingParts(cloud).forEach((part, i) => {
+            const left = fingerprint(parts[i]), right = fingerprint(part);
+            if (left === right || left === before?.[i]) return;
+            if (right !== before?.[i]) conflict = true;
+            else {
+                if (i === 3) result.youtube = local.youtube;
+                else Object.assign(result, parts[i]);
+            }
+        });
+        if (conflict) {
+            merged.push(cloud);
+            keepCopy(local);
+        } else {
+            result.editedAt = Math.max(local.editedAt || 0, cloud.editedAt || 0);
+            merged.push(result);
+        }
+    }
+
+    const live = new Set(merged.map(t => t.id));
+    trash = [];
+    for (const id of new Set([...cloudTrash.keys(), ...localTrash.keys()])) {
+        if (live.has(id)) continue;
+        const local = localTrash.get(id), cloud = cloudTrash.get(id);
+        if ((!local || !cloud) && previousTrash.get(id) === fingerprint(local || cloud)) continue;
+        trash.push(cloud || local);
+        if (local && cloud && fingerprint(local.template) !== fingerprint(cloud.template)) {
+            const copyId = syncId();
+            trash.push({...local, id: copyId, template: {...local.template, id: copyId,
+                publicTypingId: null, publicVisibility: null}});
+        }
+    }
+    pruneTrash();
+    if (copies.length) {
+        const folder = folders.find(f => f.title === "Recovered typings") || createFolder("Recovered typings");
+        for (const copy of copies) {
+            copy.folderId = folder.id;
+            copy.folder = folder.title;
+            merged.push(copy);
+        }
+    }
+    templates = merged.map(normalizeTemplate);
+    if (!templates.length) templates.push(makeTemplate());
+    if (!templates.some(t => t.id === activeTemplateId)) activeTemplateId = templates[0].id;
+    if (!base || editingLocked === base.editingLocked) editingLocked = Boolean(remote.editingLocked);
+    state.index = workspaceIndex({templates: remote.templates, folders: remote.folders || [],
+        trash: remote.trash || [], editingLocked: Boolean(remote.editingLocked)});
+    state.base = row.updated_at ?? null;
+    state.sent = null;
+    state.needsMerge = false;
+    state.pending = syncId();
+    saveTemplates();
+    // Rendering recreates the note and definition textareas. Restore the caret
+    // when the field being edited is still present with the same content.
+    const field = document.activeElement;
+    const selector = "#templateTitle, #notesArea textarea, #coinContainer textarea";
+    const position = field?.matches(selector) ? [...document.querySelectorAll(selector)].indexOf(field) : -1;
+    const selection = position < 0 ? null : [field.selectionStart, field.selectionEnd];
+    render();
+    if (selection) {
+        const replacement = document.querySelectorAll(selector)[position];
+        if (replacement && replacement.value === field.value) {
+            replacement.focus({preventScroll: true});
+            replacement.setSelectionRange(...selection);
+        }
+    }
+    if (oldVideo !== templates.find(t => t.id === activeTemplateId)?.youtube?.videoId) {
+        loadYouTubeForActiveTemplate();
+    }
 }
 
 async function fetchWorkspace(userId) {
@@ -914,9 +1033,9 @@ async function fetchWorkspace(userId) {
     return row;
 }
 
-async function refreshAccount() {
+async function refreshAccount(background = false) {
     const state = accountSync;
-    if (!canSync(state) || state.refreshing || state.conflict) return;
+    if (!canSync(state) || state.refreshing) return;
     if (state.pending) return flushCloudSave();
     const base = state.base;
     state.refreshing = true;
@@ -930,9 +1049,17 @@ async function refreshAccount() {
             const row = await fetchWorkspace(userId);
             if (!canSync(state) || state.pending || state.base !== base) return;
             if (!row) throw new Error("Account workspace unavailable");
+            if (background === true && !idleForSync()) return;
+            const current = templates.find(t => t.id === activeTemplateId);
+            const oldVideo = current?.youtube?.videoId;
+            if (current && row.data.templates.some(t => t.id === current.id)) {
+                row.data.activeTemplateId = current.id;
+            }
             applyAccount(row);
             render();
-            loadYouTubeForActiveTemplate();
+            if (oldVideo !== templates.find(t => t.id === activeTemplateId)?.youtube?.videoId) {
+                loadYouTubeForActiveTemplate();
+            }
         }
         syncNotice("");
     } catch (error) {
@@ -978,13 +1105,12 @@ async function loadTemplatesFromCloud() {
             state.base = row.updated_at ?? null;
             state.pending = sync?.pending;
             if (legacyEdit) markAccountEdit();
-            if (!legacyEdit && !sync.conflict && (sync.base === state.base || (sync.sent && sync.sent === row.data.syncId))) {
-                scheduleCloudSave(0);
-            } else {
-                state.conflict = true;
-                saveTemplates();
-                showSyncConflict();
+            state.index = sync?.index;
+            if (legacyEdit || sync.conflict || sync.needsMerge ||
+                (sync.base !== state.base && !(sync.sent && sync.sent === row.data.syncId))) {
+                mergeWorkspace(state, row);
             }
+            scheduleCloudSave(0);
             return true;
         }
     }
@@ -1019,7 +1145,8 @@ function applyAccount(row) {
 
     ensureFolders();
     pruneTrash();
-    accountSync = { base: row.updated_at ?? null };
+    accountSync = { base: row.updated_at ?? null,
+        index: workspaceIndex({ templates, folders, trash, editingLocked }) };
     accountWorkspaceReady = true;
     workspaceLoading = false;
     cacheAccount();
@@ -1224,41 +1351,6 @@ function generateTypeLibrary() {
     const keys =
         Object.keys(binaryChoices);
 
-    function getFirstAnimal(
-        oiOe,
-        diDe
-    ) {
-        if (
-            oiOe === "Oe" &&
-            diDe === "Di"
-        ) {
-            return "C";
-        }
-
-        if (
-            oiOe === "Oe" &&
-            diDe === "De"
-        ) {
-            return "P";
-        }
-
-        if (
-            oiOe === "Oi" &&
-            diDe === "De"
-        ) {
-            return "B";
-        }
-
-        if (
-            oiOe === "Oi" &&
-            diDe === "Di"
-        ) {
-            return "S";
-        }
-
-        return null;
-    }
-
     function recurse(
         index,
         selections
@@ -1282,7 +1374,7 @@ function generateTypeLibrary() {
         }
 
         const firstAnimal =
-            getFirstAnimal(
+            personalityResult.firstAnimal(
                 selections.oiOe,
                 selections.diDe
             );
@@ -1390,329 +1482,42 @@ function generateTypeLibrary() {
     return library;
 }
 
+// Published labels stay canonical regardless of the viewer's preferences.
 function buildTypeLabel(selections) {
-    const firstPair =
-        buildPreviewFirstPair(
-            selections.od,
-            selections.fSmS,
-            selections.fDeMDe
-        );
-
-    const styleSegment =
-        buildPreviewStyleSegment(
-            selections.ft,
-            selections.diDe,
-            selections.ns,
-            selections.oiOe,
-            selections.od
-        );
-
-    const axisSegment =
-        buildPreviewAxisSegment(
-            selections.oiOe,
-            selections.diDe,
-            selections.cb,
-            selections.sp,
-            selections.special
-        );
-
-    const numberCode =
-        buildPreviewNumberCode(
-            selections.numOneFour,
-            selections.numTwoThree
-        );
-
-    return `${firstPair} ${styleSegment} ${axisSegment} ${numberCode}`.trim();
+    return personalityResult.text(selections, "standard");
 }
 
-function buildSavedTypingPreviewLabel(selections) {
-    const firstPair = buildPreviewFirstPair(selections.od, selections.fSmS, selections.fDeMDe);
-    const styleSegment = buildPreviewStyleSegment(selections.ft, selections.diDe, selections.ns, selections.oiOe, selections.od);
-const axisSegment = buildPreviewAxisSegment(
-    selections.oiOe,
-    selections.diDe,
-    selections.cb,
-    selections.sp,
-    selections.special
-);
-    const numberCode = buildPreviewNumberCode(selections.numOneFour, selections.numTwoThree);
-    return `${firstPair || "XX"} ${styleSegment || "Xx/Xx"} ${axisSegment || "XX/X(X)"} ${numberCode || "#x"}`.trim();
-}
-
-function buildPreviewFirstPair(
-    od,
-    fSmS,
-    fDeMDe
-) {
-    const left =
-        fSmS === "mS"
-            ? "M"
-            : fSmS === "fS"
-                ? "F"
-                : "X";
-
-    const right =
-        fDeMDe === "mDe"
-            ? "M"
-            : fDeMDe === "fDe"
-                ? "F"
-                : "X";
-
-    return `${left}${right}`;
-}
-
-function buildPreviewStyleSegment(
-    ft,
-    diDe,
-    ns,
-    oiOe,
-    od
-) {
-    // =========================
-    // Decider function
-    // F/T + Di/De
-    // =========================
-
-    const deciderLetter =
-        ft === "F"
-            ? "F"
-            : ft === "T"
-                ? "T"
-                : "X";
-
-    const deciderDirection =
-        diDe === "Di"
-            ? "i"
-            : diDe === "De"
-                ? "e"
-                : "x";
-
-    const decider =
-        deciderLetter === "X" && deciderDirection !== "x"
-            ? diDe
-            : `${deciderLetter}${deciderDirection}`;
-
-
-    // =========================
-    // Observer function
-    // S/N + Oi/Oe
-    // =========================
-
-    const observerLetter =
-        ns === "S"
-            ? "S"
-            : ns === "N"
-                ? "N"
-                : "X";
-
-    const observerDirection =
-        oiOe === "Oi"
-            ? "i"
-            : oiOe === "Oe"
-                ? "e"
-                : "x";
-
-    const observer =
-        observerLetter === "X" && observerDirection !== "x"
-            ? oiOe
-            : `${observerLetter}${observerDirection}`;
-
-
-    // =========================
-    // O / D determines order
-    // =========================
-
-    if (od === "O") {
-        return `${observer}/${decider}`;
-    }
-
-    if (od === "D") {
-        return `${decider}/${observer}`;
-    }
-
-    /*
-        O/D is unknown.
-
-        We know the functions themselves,
-        but we DON'T know their order yet.
-
-        ↔ means "order unresolved".
-    */
-    return `${observer}↔${decider}`;
-}
-
-function buildPreviewAxisSegment(
-    oiOe,
-    diDe,
-    cb,
-    sp,
-    special
-) {
-    // =========================
-    // First animal
-    // Oi/Oe + Di/De
-    // =========================
-
-    let first = "X";
-
-    if (oiOe === "Oe" && diDe === "Di") {
-        first = "C";
-    } else if (oiOe === "Oe" && diDe === "De") {
-        first = "P";
-    } else if (oiOe === "Oi" && diDe === "De") {
-        first = "B";
-    } else if (oiOe === "Oi" && diDe === "Di") {
-        first = "S";
-    }
-
-    // =========================
-    // Second animal
-    //
-    // Must come from the OTHER
-    // animal axis from the first.
-    // =========================
-
-    let second = "X";
-
-    if (first === "C" || first === "B") {
-        // First animal is on C/B axis,
-        // so second must come from S/P.
-        if (sp === "S" || sp === "P") {
-            second = sp;
+function renderPersonality(selections) {
+    resultInfo.hide();
+    const dialog = document.getElementById("typingInsights");
+    if (dialog.open) dialog.close();
+    const output = document.getElementById("typingPreview");
+    const parts = personalityResult.parts(selections);
+    output.replaceChildren(...parts.map(({text, coin, topic}) => {
+        if (!topic) return text;
+        const span = document.createElement("span");
+        span.dataset.topic = topic;
+        if (coin && personalityResult.colors) {
+            if (coin === "ns" || coin === "ft") span.className = "result-letter";
+            span.style.setProperty("--result-ink", coinNotes.colorFor(coin));
         }
-    } else if (first === "S" || first === "P") {
-        // First animal is on S/P axis,
-        // so second must come from C/B.
-        if (cb === "C" || cb === "B") {
-            second = cb;
-        }
-    }
-
-    // =========================
-    // Last animal in parentheses
-    // =========================
-
-    const last =
-        special
-            ? special.replace(/[()]/g, "")
-            : "X";
-
-    // =========================
-    // Third animal
-    //
-    // Once first, second and last
-    // are known, the remaining
-    // animal is forced.
-    // =========================
-
-    const remaining = remainingAnimals(cb, sp);
-    if (remaining.includes(last)) {
-        const third = remaining.find(animal => animal !== last);
-        return `${first}${second}/${third}(${last})`;
-    }
-    let third = "X";
-
-    if (
-        first !== "X" &&
-        second !== "X" &&
-        last !== "X"
-    ) {
-        const allAnimals = [
-            "C",
-            "S",
-            "P",
-            "B"
-        ];
-
-        const usedAnimals =
-            new Set([
-                first,
-                second,
-                last
-            ]);
-
-        const remaining =
-            allAnimals.filter(
-                animal =>
-                    !usedAnimals.has(animal)
-            );
-
-        if (remaining.length === 1) {
-            third = remaining[0];
-        }
-    }
-
-    return `${first}${second}/${third}(${last})`;
+        span.textContent = text;
+        return span;
+    }));
 }
 
-function buildPreviewNumberCode(oneFour, twoThree) {
-    if (!oneFour && !twoThree) {
-        return "#x";
+function wireResultSettings() {
+    const format = document.getElementById("resultFormat");
+    const colors = document.getElementById("resultColors");
+    format.value = personalityResult.format;
+    colors.checked = personalityResult.colors;
+    function update() {
+        personalityResult.configure(format.value, colors.checked);
+        renderPersonality(getActiveTemplate()?.selections);
+        if (showProjectsMenu) renderProjectsMenu();
     }
+    format.onchange = colors.onchange = update;
 
-    if (!oneFour) {
-        return twoThree;
-    }
-
-    if (!twoThree) {
-        return oneFour;
-    }
-
-    if (oneFour === "#1" && twoThree === "#2") {
-        return "#1";
-    }
-
-    if (oneFour === "#1" && twoThree === "#3") {
-        return "#3";
-    }
-
-    if (oneFour === "#4" && twoThree === "#2") {
-        return "#2";
-    }
-
-    if (oneFour === "#4" && twoThree === "#3") {
-        return "#4";
-    }
-
-    return "#x";
-}
-
-function buildFirstPair(od, fSmS, fDeMDe) {
-    if (!od || !fSmS || !fDeMDe) return "";
-    const left = fSmS === "mS" ? "M" : "F";
-    const right = fDeMDe === "mDe" ? "M" : "F";
-    return od === "D" ? `${right}${left}` : `${left}${right}`;
-}
-
-function buildStyleSegment(ft, diDe, ns, oiOe = "Oi", od = "O") {
-    if (!ft || !diDe || !ns || !oiOe || !od) return "";
-    const base = (ft === "F" && diDe === "Di") ? "Fi" :
-        (ft === "F" && diDe === "De") ? "Fe" :
-        (ft === "T" && diDe === "Di") ? "Ti" :
-        (ft === "T" && diDe === "De") ? "Te" : "Fi";
-    const second = oiOe === "Oe"
-        ? (ns === "N" ? "Ne" : "Se")
-        : (oiOe === "Oi" ? (ns === "N" ? "Ni" : "Si") : (ns === "N" ? "Ni" : "Se"));
-    return od === "D" ? `${second}/${base}` : `${base}/${second}`;
-}
-
-function buildAxisSegment(cb, sp, special) {
-    const specialLetter = normalizeSpecialLetter(special);
-    if (!cb || !sp || !specialLetter) return "";
-    if (!['C', 'B'].includes(cb) || !['S', 'P'].includes(sp)) return "";
-
-    const oppositeSp = sp === "S" ? "P" : "S";
-    return `${cb}${sp}/${oppositeSp}(${specialLetter})`;
-}
-
-function buildNumberCode(oneFour, twoThree) {
-    if (!oneFour || !twoThree) return "";
-    const values = [oneFour, twoThree];
-    if (values.includes("#1") && values.includes("#2")) return "#1";
-    if (values.includes("#1") && values.includes("#3")) return "#3";
-    if (values.includes("#2") && values.includes("#4")) return "#2";
-    if (values.includes("#3") && values.includes("#4")) return "#4";
-    return "#1";
 }
 
 function applyTheme() {
@@ -1721,11 +1526,7 @@ function applyTheme() {
 }
 
 function getTemplatePreview(template) {
-    const previewType = buildSavedTypingPreviewLabel({
-        ...template?.selections,
-        ...(template?.selections?.special ? { special: template.selections.special } : {})
-    });
-    return previewType || "Select coins to build a type";
+    return personalityResult.text(template?.selections);
 }
 
 
@@ -2269,10 +2070,27 @@ let baseHeight = baseWidth * baseRatio;
         remove.textContent = "×";
         remove.setAttribute("aria-label", "Delete image");
         remove.onclick = () => card.dispatchEvent(new MouseEvent("contextmenu", {cancelable: true}));
-        if (!viewMode && !readOnlyMode) card.append(grip, remove);
+        if (!viewMode && !readOnlyMode) {
+            const star = document.createElement("button");
+            star.className = "primary-photo";
+            star.type = "button";
+            star.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.7"><path d="M12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9Z"/></svg>';
+            star.title = image.primary ? "Clear primary photo" : "Set as primary photo";
+            star.setAttribute("aria-label", star.title);
+            star.setAttribute("aria-pressed", String(!!image.primary));
+            star.onclick = () => {
+                if (readOnlyMode || viewMode || getActiveTemplate() !== activeTemplate || activeTemplate.images !== images) return;
+                portraitThumbs.toggle(images, image);
+                saveTypingEdit(activeTemplate);
+                renderImageGallery(activeTemplate);
+                renderProjectsMenu();
+            };
+            card.append(grip, remove, star);
+        }
 
         let gesture;
         card.onpointerdown = event => {
+            if (event.target.closest(".portrait-source, .primary-photo")) return;
             if (viewMode || readOnlyMode || event.button !== 0 || gesture || event.target === remove) return;
             const resize = event.target === resizeHandle;
             if (event.pointerType !== "mouse" && !resize && event.target !== grip) return;
@@ -2327,6 +2145,7 @@ let baseHeight = baseWidth * baseRatio;
                 if (!target || target === card || !imagePreviewContainer.contains(target)) return;
                 const dest = Number(target.dataset.imageIndex);
                 const photos = activeTemplate.images;
+                portraitThumbs.rememberOrder(photos);
                 [photos[index], photos[dest]] = [photos[dest], photos[index]];
             }
             saveTypingEdit(activeTemplate);
@@ -2353,12 +2172,16 @@ let baseHeight = baseWidth * baseRatio;
         });
 
         card.appendChild(img);
+        const credit = portraitGallery.credit(image);
+        if (credit) card.append(credit);
         card.appendChild(resizeHandle);
         imagePreviewContainer.appendChild(card);
     });
 }
 
+let animalLinkObserver;
 function connectAnimals(container, template) {
+    animalLinkObserver?.disconnect();
     const {cb, sp, special} = template.selections;
     const remaining = remainingAnimals(cb, sp);
     if (!remaining.length) return;
@@ -2387,23 +2210,36 @@ function connectAnimals(container, template) {
         };
     });
 
-    // Connect opposite sides directly. On the same side, bend inwards
-    // through the midpoint so the original coin labels never swap places.
     const row = buttons[0].closest(".coin-option-row");
-    const origin = row.getBoundingClientRect();
-    const [a, b] = buttons.map(button => {
-        const r = button.getBoundingClientRect();
-        return {x: r.left + r.width / 2 - origin.left - origin.width / 2,
-                y: r.top + r.height / 2 - origin.top};
-    });
-    const mid = (a.y + b.y) / 2;
     const link = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const line = document.createElementNS(link.namespaceURI, "line");
     link.setAttribute("class", "animal-link");
     link.setAttribute("aria-hidden", "true");
-    link.setAttribute("viewBox", "-40 0 80 100");
-    link.innerHTML = `
-        <path d="M${a.x * .57} ${a.y + 13} L0 ${mid} L${b.x * .57} ${b.y - 13}"
-              fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`;
+    line.setAttribute("stroke", "currentColor");
+    line.setAttribute("stroke-width", "1.4");
+    line.setAttribute("stroke-linecap", "round");
+    link.append(line);
+    function positionLink() {
+        const origin = row.getBoundingClientRect();
+        const [a, b] = buttons.map(button => {
+            const r = button.getBoundingClientRect();
+            return {x: r.left + r.width / 2 - origin.left - origin.width / 2,
+                    y: r.top + r.height / 2 - origin.top};
+        });
+        // Same-side pairs share one vertical line. Opposite sides stay diagonal.
+        const sameSide = a.x * b.x > 0;
+        const center = (a.x + b.x) / 2;
+        const height = Math.ceil(b.y);
+        link.style.height = height + "px";
+        link.setAttribute("viewBox", "-40 0 80 " + height);
+        line.setAttribute("x1", sameSide ? center : a.x * .57);
+        line.setAttribute("x2", sameSide ? center : b.x * .57);
+        line.setAttribute("y1", a.y + 13);
+        line.setAttribute("y2", b.y - 13);
+    }
+    animalLinkObserver = new ResizeObserver(positionLink);
+    buttons.forEach(button => animalLinkObserver.observe(button.closest(".coin-option-row")));
+    positionLink();
     row.append(link);
 }
 
@@ -2435,6 +2271,7 @@ if (viewMode && viewedTemplate) {
 }
 
 templateTitleInput.disabled = viewMode;
+    document.getElementById("findPortraits").hidden = viewMode || readOnlyMode;
 
 templateTitleInput.disabled = readOnlyMode;
 
@@ -2705,21 +2542,7 @@ input.addEventListener(
 
                 input.placeholder = `Define ${option.label}`;
                 input.value = option.definition || "";
-const resizeDefinition = () => {
-    input.style.height = "14px";
-
-    if (input.scrollHeight > 14) {
-        input.style.height = "28px";
-    }
-
-if (input.scrollHeight > 28) {
-    input.style.height = "42px";
-}
-
-if (input.scrollHeight > 42) {
-    input.style.height = "56px";
-}
-};
+const resizeDefinition = () => fitCoinDefinition(input);
 
 requestAnimationFrame(() => {
     resizeDefinition();
@@ -3162,20 +2985,16 @@ document.getElementById("typesRemaining").textContent =
     `${filtered.length} ${filtered.length === 1 ? "Type" : "Types"}`;
 
     document.getElementById("typesEliminated").textContent = `${eliminated}% Eliminated`;
-    progressFill.style.width = `${Math.min(100, Math.max(0, eliminated))}%`;
-    const typingPreview = document.getElementById("typingPreview");
-    if (typingPreview) {
-        typingPreview.textContent = buildSavedTypingPreviewLabel(activeTemplate.selections);
-    }
+    progressFill.style.setProperty("--remaining", `${100 - eliminated}%`);
+    progressFill.classList.toggle("hud-complete", filtered.length === 1);
+    renderPersonality(activeTemplate.selections);
+    const showSocial = Boolean(personalityResult.social(activeTemplate.selections));
     resultsList.innerHTML = "";
 
     filtered.forEach(type => {
         const chip = document.createElement("div");
         chip.className = "result-chip";
-        chip.textContent = buildTypeLabel({
-            ...type.selections,
-            ...(activeTemplate.selections.special ? { special: activeTemplate.selections.special } : {})
-        }) || "";
+        chip.textContent = showSocial ? type.label : type.label.replace(/#[1-4]$/, "#x");
         if (chip.textContent) {
             resultsList.appendChild(chip);
         }
@@ -3184,7 +3003,28 @@ document.getElementById("typesRemaining").textContent =
 applyTheme();
 }
 
+function fitCoinDefinition(input) {
+    input.style.height = "14px";
+
+    if (input.scrollHeight > 14) {
+        input.style.height = "28px";
+    }
+
+if (input.scrollHeight > 28) {
+    input.style.height = "42px";
+}
+
+if (input.scrollHeight > 42) {
+    input.style.height = "56px";
+}
+}
+
+document.addEventListener("studiofontchange", () => {
+    document.querySelectorAll("#coinContainer .option-definition").forEach(fitCoinDefinition);
+});
+
 function wireEvents() {
+    wireResultSettings();
     const templateTitleInput = document.getElementById("templateTitle");
     templateTitleInput.addEventListener(
     "keydown",
@@ -3748,12 +3588,27 @@ document.addEventListener("click", (event) => {
     }
 });
 
-async function publishTyping(publishVisibility) {
-    const activeTemplate = getActiveTemplate();
+function choosePublishedPhotos(template, visibility) {
+    if (readOnlyMode || viewMode || getActiveTemplate() !== template) return;
+    const photos = [...(template.images || [])];
+    const portrait = portraitThumbs.choose(photos);
+    const publish = images => publishTyping(visibility, template, images);
+    if (!portrait && !template.publicTypingId) return publish([]);
 
-    if (!activeTemplate) {
-        return;
-    }
+    const buttons = [{text: "Cancel"}, {text: "No photos", action: () => publish([])}];
+    if (portrait) buttons.push({text: "Share portrait", action: () => publish([portrait])});
+    if (photos.length > 1) buttons.push({text: "Share all " + photos.length, action: () => publish(photos)});
+    showPopup("Photos for " + visibility + " typing",
+        "Only share photos you have permission to distribute. Sharing includes the full image." +
+        (template.publicTypingId ? " This replaces previously shared photos. No photos removes them from the publication." : ""),
+        buttons);
+    if (portrait) document.getElementById("popupMessage").append(portraitThumbs.thumb([portrait], true));
+}
+
+async function publishTyping(publishVisibility, activeTemplate, approvedPhotos = []) {
+    const stillEditing = () => activeTemplate && !readOnlyMode && !viewMode && getActiveTemplate() === activeTemplate;
+    if (!stillEditing() || approvedPhotos.some(photo => !activeTemplate.images.includes(photo))) return;
+    const sharedPhotos = structuredClone(approvedPhotos);
 
     const title = (
         document.getElementById("templateTitle")?.value ||
@@ -3796,6 +3651,7 @@ async function publishTyping(publishVisibility) {
         return;
     }
 
+    if (!stillEditing() || user.id !== activeWorkspaceUserId) return;
 const typingData = structuredClone({
     notes: activeTemplate.notes || "",
     noteEntries: activeTemplate.noteEntries || [],
@@ -3803,7 +3659,7 @@ const typingData = structuredClone({
     sliderStates: activeTemplate.sliderStates || {},
     saviorState: activeTemplate.saviorState || "",
     demonState: activeTemplate.demonState || "",
-    images: activeTemplate.images || [],
+    images: sharedPhotos,
     coins: activeTemplate.coins || []
 });
 
@@ -3851,6 +3707,7 @@ const typingData = structuredClone({
         }
     }
 
+    if (!stillEditing() || user.id !== activeWorkspaceUserId) return;
     let createdNewPublication = false;
 
     if (publishedId) {
@@ -4116,9 +3973,7 @@ showPopup(
                 : "Unlisted",
 
             action: async () => {
-                await publishTyping(
-                    "unlisted"
-                );
+                await choosePublishedPhotos(activeTemplate, "unlisted");
             }
         },
         {
@@ -4127,9 +3982,7 @@ showPopup(
                 : "Public",
 
             action: async () => {
-                await publishTyping(
-                    "public"
-                );
+                await choosePublishedPhotos(activeTemplate, "public");
             }
         },
         {
@@ -5893,7 +5746,24 @@ item.addEventListener(
     }
 }
 
+let youtubeSearchRequest;
+
+function showYouTubeFallback(container, query, message) {
+    const status = document.createElement("div");
+    status.className = "youtube-search-status";
+    status.setAttribute("role", "status");
+    const link = document.createElement("a");
+    link.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(query);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Search on YouTube";
+    status.append(message + " ", link, " and paste a video link here.");
+    container.replaceChildren(status);
+}
+
 async function searchYouTube(query) {
+    const request = new AbortController();
+    youtubeSearchRequest = request;
     const resultsContainer =
         document.querySelector(
             ".youtube-browse-results"
@@ -5924,23 +5794,20 @@ async function searchYouTube(query) {
             `&q=${encodeURIComponent(query)}` +
             `&key=${encodeURIComponent(YOUTUBE_API_KEY)}`;
 
-        const response =
-            await fetch(url);
-
-        const data =
-            await response.json();
+        const response = await fetch(url, {
+            signal: request.signal,
+            referrerPolicy: "origin"
+        });
+        const data = await response.json();
+        if (request.signal.aborted) return;
 
         if (!response.ok) {
-            console.error(
-                "YouTube search failed:",
-                data
-            );
-
-            resultsContainer.innerHTML =
-                `<div class="youtube-search-status">
-                    YouTube search failed.
-                </div>`;
-
+            const reason = data.error?.errors?.[0]?.reason;
+            console.warn("YouTube search failed", response.status, reason);
+            const message = reason === "quotaExceeded" || response.status === 429
+                ? "YouTube search limit reached."
+                : response.status === 403 ? "YouTube denied this search." : "YouTube search is unavailable.";
+            showYouTubeFallback(resultsContainer, query, message);
             return;
         }
 
@@ -6048,17 +5915,13 @@ item.addEventListener(
                 );
             }
         );
-
+        if (!resultsContainer.childElementCount) {
+            showYouTubeFallback(resultsContainer, query, "No playable results found.");
+        }
     } catch (error) {
-        console.error(
-            "YouTube search request failed:",
-            error
-        );
-
-        resultsContainer.innerHTML =
-            `<div class="youtube-search-status">
-                Unable to search YouTube.
-            </div>`;
+        if (!request.signal.aborted) {
+            showYouTubeFallback(resultsContainer, query, "Couldn’t reach YouTube.");
+        }
     }
 }
 
@@ -6066,6 +5929,8 @@ if (youtubeSearchInput) {
     youtubeSearchInput.addEventListener(
         "input",
         () => {
+            youtubeSearchRequest?.abort();
+            document.querySelector(".youtube-browse-results")?.replaceChildren();
             const query =
                 youtubeSearchInput
                     .value
@@ -6332,6 +6197,16 @@ document.addEventListener("visibilitychange", () => {
         else if (!activeWorkspaceUserId) saveTemplates();
     } else refreshAccount();
 });
+function idleForSync() {
+    return !document.hidden && navigator.onLine !== false &&
+        !document.activeElement?.matches("input,textarea,[contenteditable=true]") &&
+        !document.querySelector(".popup-overlay.open, .projects-menu.open");
+}
+
+setInterval(() => {
+    if (canSync(accountSync) && !accountSync.pending && idleForSync()) refreshAccount(true);
+}, 30000);
+
 window.addEventListener("online", refreshAccount);
 window.addEventListener("focus", refreshAccount);
 window.addEventListener("pageshow", event => {
