@@ -1,0 +1,210 @@
+/* Keep these rules local to Saved Typings. Notifications share projects-menu. */
+#projectsMenu {
+    --lib-hover: color-mix(in srgb, var(--text-color) 5%, transparent);
+    --lib-active: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    --lib-line: color-mix(in srgb, var(--text-color) 11%, transparent);
+    --lib-accent: color-mix(in srgb, var(--accent-color) 76%, var(--text-color));
+    width: min(372px, calc(100vw - 16px));
+    height: min(492px, calc(100dvh - 24px));
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    box-shadow: 0 10px 32px rgb(0 0 0 / .13), 0 2px 6px rgb(0 0 0 / .05);
+    font-size: 13px;
+    color: var(--text-color);
+    flex-direction: column;
+}
+#projectsMenu, #projectsMenu * { box-sizing: border-box; }
+#projectsMenu.open { display: flex; }
+#projectsMenu [hidden] { display: none; }
+#projectsMenu button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: none;
+    padding: 6px;
+    min-width: 28px;
+    min-height: 28px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    border-radius: 7px;
+    cursor: pointer;
+}
+#projectsMenu button:hover, #projectsMenu button[aria-expanded="true"]:not(.lib-main) {
+    background: var(--lib-hover);
+}
+#projectsMenu button:disabled { cursor: default; opacity: .5; }
+#projectsMenu button:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: -2px; }
+#projectsMenu svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    flex: none;
+}
+#projectsMenu .lib-more-icon { stroke-width: 3; color: var(--secondary-text); }
+#projectsMenu .library-heading, #projectsMenu .library-tools, #projectsMenu .library-tools label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#projectsMenu .library-heading { justify-content: space-between; padding: 12px 14px 8px 18px; }
+#projectsMenu h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.35px; }
+#projectsMenu .library-heading svg, #projectsMenu .lib-sort-icon { width: 19px; height: 19px; }
+#projectsMenu .library-tools { padding: 0 14px 10px; }
+#projectsMenu .library-tools label {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--secondary-text);
+    background: var(--lib-hover);
+}
+#projectsMenu .library-tools label:focus-within { box-shadow: inset 0 0 0 1px var(--lib-accent); }
+#projectsMenu input {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    outline: none;
+    height: 33px;
+    min-width: 0;
+    width: 100%;
+    color: var(--text-color);
+    font: inherit;
+    font-size: 12px;
+}
+#projectsMenu input::placeholder { color: var(--secondary-text); }
+#projectsMenu .is-sorted { color: var(--lib-accent); background: var(--lib-active); }
+#projectsMenu .library-list, #projectsMenu .library-pop {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+#projectsMenu .library-list {
+    min-height: 0;
+    flex: 1;
+    padding: 0 10px 10px;
+}
+#projectsMenu .lib-row, #projectsMenu .lib-main {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border-radius: 8px;
+}
+#projectsMenu .lib-row { padding: 2px 4px 2px 0; position: relative; }
+#projectsMenu .lib-row:hover { background: var(--lib-hover); }
+#projectsMenu .lib-row.is-current { background: var(--lib-active); }
+#projectsMenu .is-current .lib-title { color: var(--lib-accent); font-weight: 600; }
+#projectsMenu .lib-main {
+    text-align: left;
+    justify-content: flex-start;
+    gap: 8px;
+    flex: 1;
+    padding: 4px 7px;
+}
+#projectsMenu .lib-main:hover { background: transparent; }
+#projectsMenu .lib-title, #projectsMenu .lib-preview, #projectsMenu .lib-ghost {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#projectsMenu .lib-folder .lib-title { font-weight: 600; }
+#projectsMenu .lib-chevron-icon { width: 13px; color: var(--secondary-text); }
+#projectsMenu [aria-expanded=true] .lib-chevron-icon { transform: rotate(90deg); }
+#projectsMenu .lib-folder-icon, #projectsMenu .lib-open-icon {
+    fill: color-mix(in srgb, currentColor 18%, transparent);
+    width: 18px;
+    height: 18px;
+}
+#projectsMenu .lib-count {
+    margin-left: auto;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary-text);
+}
+#projectsMenu .lib-children { padding-left: 21px; margin-bottom: 4px; }
+#projectsMenu .lib-thumb {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    height: 34px;
+    color: var(--secondary-text);
+}
+#projectsMenu .lib-thumb img { width: 32px; height: 34px; object-fit: cover; border-radius: 7px; }
+#projectsMenu .lib-thumb svg { width: 19px; height: 19px; }
+#projectsMenu .lib-info { display: grid; gap: 3px; min-width: 0; flex: 1; }
+#projectsMenu .lib-preview { color: var(--secondary-text); font-size: 11px; }
+#projectsMenu .lib-progress { width: 100%; height: 2px; background: var(--lib-line); border-radius: 2px; }
+#projectsMenu .lib-progress span { display: block; background: var(--lib-accent); height: 100%; border-radius: inherit; opacity: .65; }
+#projectsMenu .library-footer { padding: 6px 12px; border-top: 1px solid var(--lib-line); }
+#projectsMenu .library-footer button { width: 100%; justify-content: flex-start; color: var(--secondary-text); }
+#projectsMenu .lib-empty, #projectsMenu .lib-hint {
+    color: var(--secondary-text);
+    font-size: 12px;
+    padding: 8px 10px;
+    margin: 0;
+}
+#projectsMenu .library-pop {
+    position: absolute;
+    right: 9px;
+    z-index: 2;
+    width: min(212px, calc(100% - 18px));
+    max-height: calc(100% - 12px);
+    padding: 5px;
+    border: 1px solid var(--lib-line);
+    background: var(--surface-bg);
+    box-shadow: 0 5px 22px rgb(0 0 0 / .16);
+    border-radius: 10px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+#projectsMenu .library-pop > button { width: 100%; justify-content: flex-start; text-align: left; padding: 8px; }
+#projectsMenu .library-pop .lib-check-icon { margin-left: auto; }
+#projectsMenu .library-pop small, #projectsMenu .library-pop p { display: block; margin: 7px 8px; line-height: 1.45; }
+#projectsMenu .library-pop small { color: var(--secondary-text); font-size: 11px; }
+#projectsMenu .lib-colors { display: flex; padding: 0 3px 4px; justify-content: space-between; }
+#projectsMenu .lib-colors button { background: var(--swatch); border: 4px solid var(--surface-bg); border-radius: 50%; padding: 0; color: white; }
+#projectsMenu .lib-colors .lib-check-icon { margin: 0; width: 13px; }
+#projectsMenu .lib-danger { color: color-mix(in srgb, #cd4545 78%, var(--text-color)); }
+#projectsMenu .library-pop form { padding: 6px; }
+#projectsMenu .library-pop form input { margin: 8px 0; padding: 5px; background: var(--lib-hover); border-radius: 5px; border: 1px solid var(--lib-line); }
+#projectsMenu .lib-save { margin-left: auto; background: var(--lib-active); color: var(--lib-accent); padding-inline: 14px; }
+#projectsMenu .is-dragging { opacity: .45; }
+#projectsMenu [data-drop="inside"] { background: var(--lib-active); outline: 1px dashed var(--lib-accent); outline-offset: -1px; }
+#projectsMenu .library-footer [data-drop="inside"] { color: #c45c5c; outline-color: currentColor; }
+#projectsMenu [data-drop="before"] { box-shadow: inset 0 2px var(--lib-accent); }
+#projectsMenu [data-drop="after"] { box-shadow: inset 0 -2px var(--lib-accent); }
+#projectsMenu .lib-ghost {
+    position: fixed;
+    left: -1000px;
+    top: 0;
+    background: var(--surface-bg);
+    border: 1px solid var(--lib-line);
+    border-radius: 7px;
+    padding: 6px 12px;
+    max-width: 190px;
+    font-size: 12px;
+}
+/* On narrow editor headers the normal action row extends past the viewport. */
+@media (max-width: 560px) {
+    body:not(.viewing-typing) #projectsBtn {
+        position: absolute;
+        z-index: 1;
+        left: 16px;
+        top: 42px;
+        padding: 3px 4px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+}
+@media (max-height: 410px) {
+    #projectsMenu .library-heading { padding-block: 4px; }
+    #projectsMenu .library-footer { padding-block: 2px; }
+    #projectsMenu .library-tools { padding-bottom: 4px; }
+}

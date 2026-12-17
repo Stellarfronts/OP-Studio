@@ -75,6 +75,7 @@ const server = http.createServer((req, res) => {
           id: Date.now().toString(36),
           title: payload.title || 'Untitled typing',
           notes: payload.notes || '',
+          noteEntries: Array.isArray(payload.noteEntries) ? payload.noteEntries : [],
           selections: payload.selections || {},
           sliderStates: payload.sliderStates || {},
           saviorState: payload.saviorState || '',

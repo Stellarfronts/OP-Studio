@@ -1,0 +1,110 @@
+(() => {
+    const body = document.body;
+    const viewport = window.visualViewport;
+    const byId = id => document.getElementById(id);
+
+    if (!body.classList.contains("studio")) {
+        if (localStorage.getItem("opsDarkMode") === "true") {
+            body.classList.add("dark");
+            document.documentElement.style.colorScheme = "dark";
+        }
+        return;
+    }
+
+    const actions = byId("studioActions");
+    const toggle = byId("openActions");
+    const library = byId("openLibrary");
+    const tabs = document.querySelectorAll("[data-show]");
+    const split = matchMedia("(min-width: 740px) and (max-width: 959px) and (min-height: 541px)");
+
+    function panel(name) {
+        body.dataset.panel = name;
+        const active = split.matches && name === "typing" ? "notes" : name;
+        tabs.forEach(tab => tab.setAttribute("aria-pressed", tab.dataset.show === active));
+    }
+
+    function setMenu(open) {
+        actions.classList.toggle("open", open);
+        toggle.setAttribute("aria-expanded", open);
+    }
+
+    function closeDropdowns() {
+        showProjectsMenu = false;
+        showNotificationsMenu = false;
+        renderProjectsMenu();
+        document.querySelectorAll(".account-menu.open,.settings-menu.open,#notificationsMenu.open")
+            .forEach(el => el.classList.remove("open"));
+    }
+
+    toggle.onclick = event => {
+        event.stopPropagation();
+        closeDropdowns();
+        setMenu(!actions.classList.contains("open"));
+    };
+    library.onclick = event => {
+        event.stopPropagation();
+        byId("projectsBtn").click();
+    };
+    tabs.forEach(tab => tab.onclick = event => {
+        event.stopPropagation();
+        closeDropdowns();
+        panel(tab.dataset.show);
+    });
+    document.addEventListener("click", event => {
+        if (!toggle.contains(event.target)) setMenu(false);
+        if (event.target.closest(".coin-note") && innerWidth < 960) {
+            panel("notes");
+        }
+        if (event.target.closest("#newTemplateBtn") && innerWidth < 960) panel("typing");
+    }, true);
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && actions.classList.contains("open")) {
+            setMenu(false);
+            toggle.focus();
+        }
+    });
+    panel(body.dataset.panel);
+    split.addEventListener("change", () => panel(body.dataset.panel));
+
+    // A note can be taller than the viewport. Measure the line at the caret,
+    // rather than scrolling the entire textarea into view on keyboard resize.
+    function revealCaret() {
+        const field = document.activeElement;
+        if (!field?.matches("#notesArea textarea")) return;
+        const area = byId("notesArea");
+        const bounds = area.getBoundingClientRect();
+        const rect = field.getBoundingClientRect();
+        const style = getComputedStyle(field);
+        const mirror = document.createElement("div");
+        Object.assign(mirror.style, {
+            position: "fixed", top: "0", left: "0", visibility: "hidden",
+            width: rect.width + "px", boxSizing: "border-box", padding: style.padding,
+            font: style.font, lineHeight: style.lineHeight, whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere", tabSize: style.tabSize
+        });
+        mirror.textContent = field.value.slice(0, field.selectionEnd);
+        const marker = document.createElement("span");
+        marker.textContent = "\u200b";
+        mirror.append(marker);
+        body.append(mirror);
+        const y = rect.top + marker.offsetTop;
+        mirror.remove();
+        const bottom = y + parseFloat(style.lineHeight) + 12;
+        if (bottom > bounds.bottom) area.scrollTop += bottom - bounds.bottom;
+        else if (y < bounds.top) area.scrollTop += y - bounds.top - 8;
+    }
+
+    function resizeWorkspace() {
+        const height = Math.round(viewport?.height || innerHeight);
+        body.style.setProperty("--visible-height", height + "px");
+        if (innerWidth <= 1200 && (!viewport || viewport.scale === 1)) {
+            requestAnimationFrame(revealCaret);
+        }
+    }
+    viewport?.addEventListener("resize", resizeWorkspace);
+    byId("notesArea").addEventListener("input", () => {
+        if (innerWidth <= 1200) requestAnimationFrame(revealCaret);
+    });
+    window.addEventListener("resize", resizeWorkspace);
+    resizeWorkspace();
+})();

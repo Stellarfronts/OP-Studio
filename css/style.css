@@ -714,9 +714,96 @@ button:hover {
     margin: 2px auto 0;
 }
 
+.notes-header { flex-wrap: wrap; }
+#notesArea {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 3px 9px 8px 2px;
+}
+.notes-header .note-order {
+    appearance: none;
+    background: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+}
+.notes-header .note-order:focus-visible {
+    color: var(--accent-color);
+    font-weight: 600;
+}
+.note-control {
+    background: var(--control-bg);
+    color: var(--secondary-text);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 4px 7px;
+    font-size: 11px;
+    cursor: pointer;
+}
+.coin-note {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+}
+.star-light {
+    display: block;
+    pointer-events: none;
+    transition: transform .18s ease;
+}
+.coin-note:hover {
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+}
+.coin-note:is(:hover, :focus-visible, [aria-pressed="true"]) .star-light {
+    transform: scale(1.15);
+}
+.note-entry {
+    display: block;
+    border-radius: 8px;
+    margin-bottom: 7px;
+    background: linear-gradient(to right, color-mix(in srgb, var(--ink, transparent) 11%, transparent), transparent);
+    padding: 5px 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.note-entry.is-highlighted {
+    background: linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent), transparent);
+}
+#notesArea:has(textarea:not([readonly])) {
+    cursor: text;
+    padding-bottom: 42px;
+}
+.note-entry textarea:focus {
+    outline: none;
+    box-shadow: none;
+}
+.note-entry textarea {
+    display: block;
+    background: transparent;
+    padding: 4px 0;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    font-family: inherit;
+}
 .coin-row {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     gap: 4px;
     padding: 0;
@@ -761,6 +848,7 @@ color: var(--secondary-text);
 }
 
 .coin-option-grid {
+    min-width: 0;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -768,6 +856,45 @@ color: var(--secondary-text);
     margin: 0 auto;
 }
 
+.animal-link {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 100px;
+    z-index: 3;
+    pointer-events: none;
+    color: var(--accent-color);
+    filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 40%, transparent));
+}
+.option-card .option-button.animal-choice {
+    position: relative;
+    color: var(--accent-color);
+}
+.animal-choice::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+}
+.animal-choice:is(:hover, :focus-visible, [aria-pressed="true"])::before {
+    background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+.option-card .option-button.animal-last { color: var(--secondary-text); }
+.animal-last:not(:hover, :focus-visible)::before { background: none; }
+.animal-last::after {
+    content: "(\00a0\00a0\00a0)";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
 .coin-option-pair {
     display: flex;
     flex-direction: column;
@@ -777,6 +904,9 @@ color: var(--secondary-text);
     margin: 0 auto;
 }
 
+.coin-option-row > .option-card {
+    min-width: 0;
+}
 .coin-option-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1049,6 +1179,14 @@ max-height: 53px;
     -webkit-tap-highlight-color: transparent;
     appearance: none;
     -webkit-appearance: none;
+}
+
+/* Trim the hit area toward the definition without shifting the label or center edge. */
+#coinContainer .option-card:first-child .option-button {
+    clip-path: inset(0 0 0 6px);
+}
+#coinContainer .option-card:nth-child(2) .option-button {
+    clip-path: inset(0 6px 0 0);
 }
 
 .option-button:hover,
@@ -1441,7 +1579,36 @@ color: var(--text-color);
 }
 
 
-/* Center title when viewing a published typing */
+.viewing-typing #settingsBtn,
+.viewing-typing #notificationsPageBtn {
+    display: none;
+}
+
+.viewing-typing .app-header,
+.viewing-typing .header-actions {
+    flex-wrap: wrap;
+}
+
+.viewing-typing .header-main {
+    position: static;
+    transform: none;
+    flex: 1 1 340px;
+    flex-wrap: wrap;
+}
+
+.viewing-typing #backToDatabaseBtn,
+.viewing-typing #viewModeLabel {
+    position: static;
+    transform: none;
+}
+
+.viewing-typing .header-main .title-input {
+    flex: 1 1 120px;
+}
+
+.viewing-typing .header-actions {
+    margin-left: auto;
+}
 
 /* Public Database results */
 .database-entry-list {
@@ -2103,18 +2270,18 @@ color: var(--text-color);
     border-color: transparent !important;
 }
 
-/* Three circular bullets */
+/* Dash list marker */
 .notes-bullet-btn::before {
     content: "";
     position: absolute;
 
-    left: 10px;
+    left: 8px;
     top: 9px;
 
-    width: 3px;
-    height: 3px;
+    width: 5px;
+    height: 2px;
 
-    border-radius: 50%;
+    border-radius: 1px;
     background: var(--secondary-text);
 
 box-shadow:
@@ -2140,40 +2307,41 @@ box-shadow:
     0 10px 0 var(--secondary-text);
 }
 
-/* =========================
-   Lighter panel scrollbars
-   ========================= */
-
-#notesArea,
-.results-list,
-.image-preview-container {
-    scrollbar-color: #cbd0d6 transparent;
-    scrollbar-width: thin;
+/* Match the custom Notes indicator without replacing native scrolling. */
+:root {
+    --scroll-thumb: rgba(156, 163, 175, 0.08);
 }
 
-#notesArea::-webkit-scrollbar,
-.results-list::-webkit-scrollbar,
-.image-preview-container::-webkit-scrollbar {
-    width: 8px;
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
 }
 
-#notesArea::-webkit-scrollbar-track,
-.results-list::-webkit-scrollbar-track,
-.image-preview-container::-webkit-scrollbar-track {
-    background: transparent;
-}
+*::-webkit-scrollbar-button { display: none; }
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner { background: transparent; }
 
-#notesArea::-webkit-scrollbar-thumb,
-.results-list::-webkit-scrollbar-thumb,
-.image-preview-container::-webkit-scrollbar-thumb {
-    background: #cbd0d6;
+*::-webkit-scrollbar-thumb {
+    min-height: 20px;
     border-radius: 999px;
+    background: var(--scroll-thumb);
 }
 
-#notesArea::-webkit-scrollbar-thumb:hover,
-.results-list::-webkit-scrollbar-thumb:hover,
-.image-preview-container::-webkit-scrollbar-thumb:hover {
-    background: #b8bec6;
+@media (hover: hover) {
+    *:not(:hover):not(:focus-within)::-webkit-scrollbar-thumb {
+        background: transparent;
+    }
+}
+
+/* Firefox uses standard scrollbar properties instead of pseudo-elements. */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) transparent;
+    }
+    @media (hover: hover) {
+        *:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
+    }
 }
 
 /* =========================
@@ -2193,41 +2361,7 @@ box-shadow:
     box-sizing: border-box;
 }
 
-/* =========================
-   Lighter scrollbars
-   ========================= */
 
-#notesArea,
-.results-list,
-.image-preview-container {
-    scrollbar-color: #cbd0d6 transparent;
-    scrollbar-width: thin;
-}
-
-#notesArea::-webkit-scrollbar,
-.results-list::-webkit-scrollbar,
-.image-preview-container::-webkit-scrollbar {
-    width: 8px;
-}
-
-#notesArea::-webkit-scrollbar-track,
-.results-list::-webkit-scrollbar-track,
-.image-preview-container::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-#notesArea::-webkit-scrollbar-thumb,
-.results-list::-webkit-scrollbar-thumb,
-.image-preview-container::-webkit-scrollbar-thumb {
-    background: #cbd0d6;
-    border-radius: 999px;
-}
-
-#notesArea::-webkit-scrollbar-thumb:hover,
-.results-list::-webkit-scrollbar-thumb:hover,
-.image-preview-container::-webkit-scrollbar-thumb:hover {
-    background: #b8bec6;
-}
 
 
 /* =========================
@@ -2274,8 +2408,7 @@ box-shadow:
     /* Title text follows the shared theme palette */
 color: var(--text-color);
 
-    /* Give the text much more room */
-    width: min(520px, 48vw);
+    width: min(300px, 27vw);
     max-width: 100%;
 
     box-sizing: border-box;
@@ -3594,13 +3727,17 @@ background: var(--surface-bg);
    Published Definitions Preview
 ========================= */
 
+.definition-preview-modal::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+.definition-preview-modal:not([open]) { display: none; }
 .definition-preview-modal {
-    width: min(1040px, calc(100vw - 48px));
-    max-width: 1040px;
-    height: auto;
-    max-height: none;
-
-    padding: 18px 28px;
+    width: min(820px, calc(100vw - 24px));
+    max-height: 90dvh;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 16px;
+    overflow-wrap: anywhere;
 
     overflow: hidden;
 
@@ -3623,8 +3760,9 @@ color: var(--text-color);
 .definition-preview-coins {
     width: 100%;
     max-width: 955px;
-
-    overflow: visible;
+    overflow-y: auto;
+    min-height: 0;
+    box-sizing: border-box;
 
     margin: 0 auto;
     padding: 10px 2px 16px 0;
@@ -3632,6 +3770,20 @@ color: var(--text-color);
     box-sizing: border-box;
 }
 
+.definition-preview-coins dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+}
+.definition-preview-coins dt { font-weight: 600; }
+.definition-preview-coins dd {
+    white-space: pre-wrap;
+    line-height: 1.5;
+    margin: 4px 0 0;
+}
 .definition-preview-modal .typing-access-actions {
     flex: 0 0 auto;
     width: 100%;
@@ -3727,7 +3879,7 @@ color: var(--text-color);
     opacity: 1;
 }
 
-.option-card textarea.option-definition:not(.special-option-definition) {
+.option-card textarea.option-definition {
     border-radius: 0;
 }
 
@@ -3787,44 +3939,7 @@ color: var(--text-color);
         );
 }
 
-/* Notes — extremely subtle scrollbar */
-#notesArea {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(156, 163, 175, 0.08) transparent;
-}
 
-/* Scrollbar width */
-#notesArea::-webkit-scrollbar {
-    width: 5px;
-}
-
-/* Completely remove arrow buttons */
-#notesArea::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-}
-
-/* No visible track */
-#notesArea::-webkit-scrollbar-track {
-    background: transparent !important;
-}
-
-/* Invisible until Notes is hovered */
-#notesArea::-webkit-scrollbar-thumb {
-    background: transparent !important;
-    border-radius: 999px;
-}
-
-/* Very faint when Notes is hovered */
-#notesArea:hover::-webkit-scrollbar-thumb {
-    background: rgba(156, 163, 175, 0.08) !important;
-}
-
-/* Still faint when mouse is directly over the bar */
-#notesArea:hover::-webkit-scrollbar-thumb:hover {
-    background: rgba(156, 163, 175, 0.08) !important;
-}
 
 /* Notes — hide native scrollbar completely */
 #notesArea {
@@ -3850,7 +3965,7 @@ color: var(--text-color);
     min-height: 20px;
 
     border-radius: 999px;
-    background: rgba(156, 163, 175, 0.08);
+    background: var(--scroll-thumb);
 
     opacity: 0;
     pointer-events: auto;

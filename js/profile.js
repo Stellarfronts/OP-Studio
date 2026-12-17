@@ -1874,9 +1874,7 @@ async function loadProfileDefinitions() {
                 </h2>
 
                 <div class="typing-card-info">
-                    ${coins.length} coin${
-                        coins.length === 1 ? "" : "s"
-                    }
+                    ${definitionCoinCount(coins)}
                 </div>
 
                 <button
@@ -1886,6 +1884,8 @@ async function loadProfileDefinitions() {
                 </button>
             `;
 
+            card.querySelector(".profile-view-definitions-btn").onclick = () =>
+                showDefinitionPreview(definitionSet);
             container.appendChild(card);
         }
     );

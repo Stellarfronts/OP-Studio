@@ -48,12 +48,12 @@ const DEFAULT_COIN_DEFS = [
     { id: "oiOe", label: "Oi / Oe", options: [{ value: "Oi", label: "Oi" }, { value: "Oe", label: "Oe" }] },
     { id: "ns", label: "N / S", options: [{ value: "N", label: "N" }, { value: "S", label: "S" }] },
     { id: "ft", label: "F / T", options: [{ value: "F", label: "F" }, { value: "T", label: "T" }] },
-    { id: "fDeMDe", label: "fDe / mDe", options: [{ value: "fDe", label: "fDe" }, { value: "mDe", label: "mDe" }] },
-    { id: "fSmS", label: "fS / mS", options: [{ value: "fS", label: "fS" }, { value: "mS", label: "mS" }] },
-    { id: "numOneFour", label: "#1 / #4", options: [{ value: "#1", label: "#1" }, { value: "#4", label: "#4" }] },
-    { id: "numTwoThree", label: "#2 / #3", options: [{ value: "#2", label: "#2" }, { value: "#3", label: "#3" }] },
     { id: "cb", label: "C / B", options: [{ value: "C", label: "C" }, { value: "B", label: "B" }] },
     { id: "sp", label: "S / P", options: [{ value: "S", label: "S" }, { value: "P", label: "P" }] },
+    { id: "fDeMDe", label: "fDe / mDe", options: [{ value: "fDe", label: "fDe" }, { value: "mDe", label: "mDe" }] },
+    { id: "fSmS", label: "fS / mS", options: [{ value: "fS", label: "fS" }, { value: "mS", label: "mS" }] },
+    { id: "numOneFour", label: "Int / Ext", options: [{ value: "#1", label: "Int" }, { value: "#4", label: "Ext" }] },
+    { id: "numTwoThree", label: "Gen / Spec", options: [{ value: "#2", label: "Gen" }, { value: "#3", label: "Spec" }] },
     { id: "special", label: "(C) / (S) / (P) / (B)", options: [{ value: "(C)", label: "(C)" }, { value: "(S)", label: "(S)" }, { value: "(P)", label: "(P)" }, { value: "(B)", label: "(B)" }] }
 ];
 
@@ -78,8 +78,13 @@ let activeWorkspaceUserId = null;
 // that account's workspace has been
 // deliberately loaded or created.
 let accountWorkspaceReady = false;
+let workspaceLoading = true;
 
 function setWorkspaceForUser(user) {
+    if (accountSync?.timer) clearTimeout(accountSync.timer);
+    accountSync = {};
+    if (typeof document !== "undefined") syncNotice("");
+    workspaceLoading = true;
     // Switching users/workspaces immediately
     // locks cloud writes until the new
     // workspace has been safely resolved.
@@ -100,6 +105,8 @@ function setWorkspaceForUser(user) {
             GUEST_WORKSPACE_KEY;
     }
 }
+
+let accountSync = {};
 
 function resetWorkspaceMemory() {
     templates = [];
@@ -127,13 +134,7 @@ let showTrash = false;
 let showNotificationsMenu = false;
 let folders = [];
 let trash = [];
-let draggingTemplateId = null;
-let cloudSaveTimer = null;
-let cloudSavePending = false;
-let cloudSaveRunning = false;
-let cloudSaveNeedsAnotherPass = false;
-let cloudSaveLastSucceeded = false;
-let cloudSavePromise = null;
+
 let youtubeAccessToken =
     sessionStorage.getItem(
         "opsYouTubeAccessToken"
@@ -330,7 +331,7 @@ function ensureFolders() {
         ];
     }
 
-    folders = folders.map(folder => ({ ...folder, open: folder.open !== false }));
+    for (const folder of folders) folder.open = folder.open !== false;
 
     if (!folders.some(folder => folder.id === "personal")) {
         folders.unshift({ id: "personal", title: "Personal", removable: false, open: true });
@@ -350,14 +351,41 @@ function getFolderTitle(folderId) {
     return folder ? folder.title : "Personal";
 }
 
+// Public definition sets store an array. The preview renders this extra
+// pair, while normalizeCoins keeps it out of selectable typing coins.
+function publishedDefinitions(template) {
+    return [
+        ...structuredClone(template.coins),
+        {
+            id: "stateDefinitions",
+            options: [
+                { value: "saviorState", label: "Savior state", definition: template.saviorState || "" },
+                { value: "demonState", label: "Demon state", definition: template.demonState || "" }
+            ]
+        }
+    ];
+}
+
+function applyDefinitions(template, definitions) {
+    template.coins = normalizeCoins(definitions);
+    const states = definitions.find(item => item.id === "stateDefinitions");
+    if (!Array.isArray(states?.options)) return;
+    for (const key of ["saviorState", "demonState"]) {
+        const text = states.options.find(option => option?.value === key)?.definition;
+        if (typeof text === "string") template[key] = text;
+    }
+}
+
 function normalizeCoins(coins = DEFAULT_COIN_DEFS) {
     return DEFAULT_COIN_DEFS.map(defaultCoin => {
         const existingCoin = (coins || []).find(coin => coin.id === defaultCoin.id);
+        const numbered = defaultCoin.id === "numOneFour" || defaultCoin.id === "numTwoThree";
         const options = (defaultCoin.options || []).map(defaultOption => {
             const existingOption = (existingCoin?.options || []).find(option => option.value === defaultOption.value);
             return {
                 ...defaultOption,
                 ...(existingOption || {}),
+                label: numbered ? defaultOption.label : existingOption?.label || defaultOption.label,
                 definition: existingOption?.definition || defaultOption.definition || ""
             };
         });
@@ -365,6 +393,7 @@ function normalizeCoins(coins = DEFAULT_COIN_DEFS) {
         return {
             ...defaultCoin,
             ...(existingCoin || {}),
+            label: numbered ? defaultCoin.label : existingCoin?.label || defaultCoin.label,
             options
         };
     });
@@ -412,6 +441,17 @@ function getSliderValueFromSelection(coin, selectedValue) {
     return 2;
 }
 
+function remainingAnimals(cb, sp) {
+    if (!["C", "B"].includes(cb) || !["S", "P"].includes(sp)) return [];
+    return [cb === "C" ? "B" : "C", sp === "S" ? "P" : "S"];
+}
+
+function clearAnimalOrder(template) {
+    delete template.selections.special;
+    delete template.sliderStates?.special;
+    delete template.specialStates;
+}
+
 function setTemplateSelection(activeTemplate, coin, selectedValue) {
 
     if (readOnlyMode) {
@@ -422,6 +462,10 @@ function setTemplateSelection(activeTemplate, coin, selectedValue) {
         return;
     }
 
+    if ((coin.id === "cb" || coin.id === "sp") &&
+        activeTemplate.selections[coin.id] !== selectedValue) {
+        clearAnimalOrder(activeTemplate);
+    }
     if (selectedValue === undefined) {
         delete activeTemplate.selections[coin.id];
     } else {
@@ -454,7 +498,8 @@ function normalizeTemplate(template) {
 
     const legacyFolderName = template?.folder || "Personal";
     const legacyFolderId = template?.folderId || normalizeFolderId(legacyFolderName);
-    const matchingFolder = folders.find(folder => folder.id === legacyFolderId || folder.title === legacyFolderName);
+    const matchingFolder = folders.find(folder => folder.id === legacyFolderId) ||
+        folders.find(folder => folder.title === legacyFolderName);
     const folderId = matchingFolder ? matchingFolder.id : (legacyFolderName === "Personal" ? "personal" : createFolder(legacyFolderName).id);
 
     return {
@@ -486,12 +531,12 @@ images: Array.isArray(template?.images)
     };
 }
 
-function createTemplate() {
+function makeTemplate(sourceTemplate) {
     ensureFolders();
-    const sourceTemplate = getActiveTemplate();
     const folderId = sourceTemplate?.folderId || "personal";
     const template = {
         id: Date.now().toString(36),
+        editedAt: Date.now(),
         title: "",
         folderId,
         folder: getFolderTitle(folderId),
@@ -511,9 +556,14 @@ images: [],
         coins: normalizeCoins(sourceTemplate ? sourceTemplate.coins : DEFAULT_COIN_DEFS)
     };
 
+    return template;
+}
+
+function createTemplate() {
+    const template = makeTemplate(getActiveTemplate());
     templates.push(template);
     activeTemplateId = template.id;
-saveAll();
+    saveAll();
     render();
     return template;
 }
@@ -534,216 +584,142 @@ function pruneTrash() {
 }
 
 function saveTemplates() {
-
-    if (readOnlyMode) {
-        return;
+    if (workspaceLoading || readOnlyMode || viewMode) return;
+    const state = typeof accountSync !== "undefined" && activeWorkspaceUserId ? accountSync : null;
+    // Playback checkpoints and unload events must never replace another tab's account cache.
+    if (state && !state.pending) return;
+    const snapshot = {
+        templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
+        savedAt: Date.now()
+    };
+    if (state) snapshot.sync = { base: state.base, pending: state.pending, sent: state.sent, conflict: state.conflict };
+    try {
+        localStorage.setItem(activeWorkspaceKey, JSON.stringify(snapshot));
+    } catch (error) {
+        if (!state) throw error;
+        console.warn("Account cache could not be saved", error);
+        syncNotice("Browser storage is full. Keep this tab open until cloud saving succeeds.");
     }
+}
 
-    if (
-        typeof localStorage ===
-        "undefined"
-    ) {
-        return;
-    }
+function syncNotice(message, action) {
+    const button = document.getElementById("syncNotice");
+    if (!button) return;
+    button.hidden = !message;
+    button.textContent = message || "";
+    button.onclick = action || refreshAccount;
+}
 
-    const localSavedAt =
-        Date.now();
+function canSync(state) {
+    return state === accountSync && activeWorkspaceUserId && accountWorkspaceReady &&
+        !workspaceLoading && !viewMode && !readOnlyMode;
+}
 
-    localStorage.setItem(
-        activeWorkspaceKey,
-        JSON.stringify({
-            templates,
-            folders,
-            trash,
-            editingLocked,
-            darkMode,
-            activeTemplateId,
-            showTrash,
-            savedAt:
-                localSavedAt
-        })
-    );
+function syncId() {
+    return crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+}
+
+function markAccountEdit() {
+    if (typeof accountSync !== "undefined" && activeWorkspaceUserId && !workspaceLoading &&
+        !readOnlyMode && !viewMode) accountSync.pending = syncId();
 }
 
 async function saveTemplatesToCloud() {
-    if (readOnlyMode || viewMode) {
-        return;
+    const state = accountSync;
+    if (!canSync(state)) return false;
+    if (state.running) return state.running;
+    if (state.conflict) return false;
+    if (!state.pending && state.base !== undefined) return true;
+    if (!state.pending) {
+        markAccountEdit();
+        saveTemplates();
     }
-
-    if (typeof supabaseClient === "undefined") {
-        return;
-    }
-
-    // Never allow an authenticated account workspace
-    // to write to Supabase until that workspace has
-    // been deliberately loaded or safely initialized.
-    if (
-        activeWorkspaceUserId &&
-        !accountWorkspaceReady
-    ) {
-        console.warn(
-            "Cloud save blocked: account workspace is not ready."
-        );
-        return;
-    }
-
-    // If a cloud write is already happening,
-    // don't queue an old snapshot behind it.
-    // Just remember that we need one newest-state save afterward.
-    if (cloudSaveRunning) {
-        cloudSaveNeedsAnotherPass = true;
-        return;
-    }
-
-cloudSaveRunning = true;
-
-// This save attempt must prove that it
-// successfully reached Supabase.
-cloudSaveLastSucceeded = false;
-
-// Create a promise that stays pending for
-// the entire lifetime of this cloud save.
-let resolveCloudSavePromise;
-
-cloudSavePromise =
-    new Promise(resolve => {
-        resolveCloudSavePromise = resolve;
-    });
-
-try {
-    // Capture the exact account/workspace this save
-    // belongs to before any asynchronous work begins.
-    const saveWorkspaceUserId =
-        activeWorkspaceUserId;
-
-    const saveWorkspaceKey =
-        activeWorkspaceKey;
-
-    do {
-        cloudSaveNeedsAnotherPass = false;
-
-
-const localSaved =
-    JSON.parse(
-        localStorage.getItem(
-            saveWorkspaceKey
-        ) || "{}"
-    );
-
-            // Snapshot is created immediately before THIS upload,
-            // so it is always the newest available state.
-            const cloudSnapshot =
-                structuredClone({
-                    templates,
-                    folders,
-                    trash,
-                    editingLocked,
-                    darkMode,
-                    activeTemplateId,
-                    showTrash,
-                    savedAt:
-                        Number(localSaved.savedAt) ||
-                        Date.now()
-                });
-
-const {
-    data: { user },
-    error: userError
-} =
-    await supabaseClient.auth.getUser();
-
-if (
-    userError ||
-    !user ||
-    !saveWorkspaceUserId ||
-    saveWorkspaceUserId !== user.id ||
-activeWorkspaceUserId !== saveWorkspaceUserId ||
-activeWorkspaceKey !== saveWorkspaceKey ||
-!accountWorkspaceReady
-) {
-    console.warn(
-        "Cloud save cancelled: workspace changed while save was running."
-    );
-    return;
+    clearTimeout(state.timer);
+    state.running = uploadChanges(state).finally(() => { state.running = null; });
+    return state.running;
 }
 
-            const { error } =
-                await supabaseClient
-                    .from("user_data")
-                    .upsert(
-                        {
-                            user_id: user.id,
-                            data: cloudSnapshot,
-                            updated_at:
-                                new Date().toISOString()
-                        },
-                        {
-                            onConflict: "user_id"
-                        }
-                    );
-
-            if (error) {
-                console.error(
-                    "Cloud save failed:",
-                    error
-                );
-
-                return;
+async function uploadChanges(state) {
+    const userId = activeWorkspaceUserId;
+    try {
+        while (state.pending && canSync(state)) {
+            const { data, error } = await supabaseClient.auth.getUser();
+            if (error || data?.user?.id !== userId) throw error || new Error("Account changed");
+            if (!canSync(state)) return false;
+            const table = () => supabaseClient.from("user_data");
+            // A lost response can mean the server already committed this upload.
+            if (state.sent) {
+                const row = await readAccountData(() => table().select("updated_at,data->>syncId")
+                    .eq("user_id", userId).maybeSingle());
+                if (!canSync(state)) return false;
+                if (row?.syncId === state.sent) {
+                    state.base = row.updated_at;
+                    if (state.pending === state.sent) state.pending = null;
+                }
+                state.sent = null;
+                if (!state.pending) break;
             }
-
-console.log(
-    "Cloud save successful!",
-    new Date().toISOString()
-);
-
-// Record that this save pass reached
-// Supabase successfully.
-cloudSaveLastSucceeded = true;
-
-            // If another edit happened while we were uploading,
-            // loop once more and upload the newest state.
-        } while (cloudSaveNeedsAnotherPass);
-
+            state.sent = state.pending;
+            saveTemplates();
+            const snapshot = structuredClone({
+                templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
+                savedAt: Date.now(), syncId: state.sent
+            });
+            // Compare the precise server version, never the two devices' clocks.
+            const values = { data: snapshot, updated_at: new Date(Math.max(Date.now(),
+                (Date.parse(state.base) || 0) + 1)).toISOString() };
+            let query;
+            if (state.base === undefined) {
+                query = table().insert({ user_id: userId, ...values });
+            } else {
+                query = table().update(values).eq("user_id", userId);
+                query = state.base === null ? query.is("updated_at", null) : query.eq("updated_at", state.base);
+            }
+            const result = await query.select("updated_at").maybeSingle();
+            if (!canSync(state)) return false;
+            if (result.error && result.error.code !== "23505") throw result.error;
+            if (!result.data) {
+                state.conflict = true;
+                saveTemplates();
+                showSyncConflict();
+                return false;
+            }
+            state.base = result.data.updated_at;
+            if (state.pending === state.sent) state.pending = null;
+            state.sent = null;
+        }
+        if (!canSync(state)) return false;
+        state.retry = 0;
+        syncNotice("");
+        cacheAccount();
+        return true;
     } catch (error) {
-        console.error(
-            "Cloud save failed:",
-            error
-        );
-} finally {
-    cloudSaveRunning = false;
-
-    if (resolveCloudSavePromise) {
-        resolveCloudSavePromise(
-            cloudSaveLastSucceeded
-        );
+        console.warn("Cloud save delayed", error);
+        if (canSync(state)) {
+            syncNotice("Changes not synced. Keep this tab open. Tap to retry.");
+            state.retry = Math.min(60000, (state.retry || 1500) * 2);
+            scheduleCloudSave(state.retry);
+        }
+        return false;
     }
 }
+
+function scheduleCloudSave(delay = 350) {
+    const state = accountSync;
+    if (!canSync(state) || state.conflict) return;
+    clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+        if (canSync(state)) saveTemplatesToCloud();
+    }, delay);
 }
 
-function scheduleCloudSave() {
-    if (readOnlyMode || viewMode) {
-        return;
-    }
-
-    cloudSavePending = true;
-
-    if (cloudSaveTimer) {
-        clearTimeout(cloudSaveTimer);
-    }
-
-    cloudSaveTimer = setTimeout(
-        async () => {
-            cloudSaveTimer = null;
-            cloudSavePending = false;
-
-            await saveTemplatesToCloud();
-        },
-        25
-    );
+function saveTypingEdit(template) {
+    if (template && !viewMode && !readOnlyMode) template.editedAt = Date.now();
+    saveAll();
 }
 
 function saveAll() {
-    // Browser storage updates immediately.
+    markAccountEdit();
     saveTemplates();
 
     // Supabase receives the newest state
@@ -752,32 +728,11 @@ function saveAll() {
 }
 
 async function flushCloudSave() {
-    if (cloudSaveTimer) {
-        clearTimeout(cloudSaveTimer);
-        cloudSaveTimer = null;
-    }
-
-    cloudSavePending = false;
-
-    // If a save is already running, request one
-    // final newest-state pass and wait for the
-    // entire running save cycle to finish.
-    if (cloudSaveRunning) {
-        cloudSaveNeedsAnotherPass = true;
-
-        if (cloudSavePromise) {
-            await cloudSavePromise;
-        }
-
-        return cloudSaveLastSucceeded;
-    }
-
-    await saveTemplatesToCloud();
-
-    return cloudSaveLastSucceeded;
+    return saveTemplatesToCloud();
 }
 
 function loadTemplates() {
+    workspaceLoading = false;
     const saved =
         localStorage.getItem(
             activeWorkspaceKey
@@ -805,10 +760,7 @@ function loadTemplates() {
 
     ensureFolders();
 
-    if (
-        parsed.templates &&
-        parsed.templates.length
-    ) {
+    if (Array.isArray(parsed.templates)) {
         folders =
             Array.isArray(
                 parsed.folders
@@ -838,9 +790,10 @@ function loadTemplates() {
                 parsed.editingLocked
             );
 
-        activeTemplateId =
-            parsed.activeTemplateId ||
-            templates[0].id;
+        // An older workspace can have every typing in Trash.
+        if (!templates.length) templates.push(makeTemplate());
+        activeTemplateId = templates.some(t => t.id === parsed.activeTemplateId)
+            ? parsed.activeTemplateId : templates[0].id;
 
         showTrash =
             Boolean(
@@ -851,77 +804,196 @@ function loadTemplates() {
     }
 }
 
+// Retry reads only. Never interpret an unsuccessful read as an empty account.
+async function readAccountData(request) {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            const { data, error } = await request();
+            if (error) throw error;
+            return data;
+        } catch (error) {
+            if (attempt >= 2 || (error?.status >= 400 && error.status < 500)) throw error;
+            await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+        }
+    }
+}
+
+function retryWorkspaceLoad() {
+    showPopup("Couldn’t restore your workspace",
+        "Check your connection and try again. Saving is paused until your workspace loads.",
+        [{ text: "Retry", action: () => window.location.reload() }]);
+}
+
+async function readAccountUser() {
+    const { session } = await readAccountData(() => supabaseClient.auth.getSession());
+    if (!session) return null;
+    const { user } = await readAccountData(() => supabaseClient.auth.getUser());
+    if (!user || user.id !== session.user.id) throw new Error("Session changed during account check");
+    return user;
+}
+
+function cacheAccount() {
+    try {
+        localStorage.setItem(activeWorkspaceKey, JSON.stringify({
+            templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
+            savedAt: Date.now(), sync: { base: accountSync.base }
+        }));
+    } catch (error) {
+        console.warn("Cloud data loaded but browser storage is unavailable", error);
+    }
+}
+
+async function openCloudVersion(state, recover) {
+    if (!canSync(state) || !state.conflict) return;
+    const pending = state.pending;
+    try {
+        const row = await fetchWorkspace(activeWorkspaceUserId);
+        if (!canSync(state) || pending !== state.pending || !state.conflict) return;
+        if (!row) throw new Error("Account workspace unavailable");
+        const copies = recover ? templates.filter(local => {
+            const remote = row.data.templates.find(t => t.id === local.id);
+            return !remote || local.editedAt !== remote.editedAt ||
+                local.title !== remote.title || local.notes !== remote.notes;
+        }).map(t => ({
+            ...structuredClone(t), id: syncId(), editedAt: Date.now(),
+            publicTypingId: null, publicVisibility: null
+        })) : [];
+        if (recover && !copies.length) {
+            showInfo("No different typing edit times found. Your local workspace is still open.");
+            return;
+        }
+        applyAccount(row);
+        if (copies.length) {
+            const folder = createFolder("Recovered typings");
+            for (const copy of copies) {
+                copy.folderId = folder.id;
+                copy.folder = folder.title;
+                templates.push(copy);
+            }
+            activeTemplateId = copies[0].id;
+            saveAll();
+        }
+        render();
+        loadYouTubeForActiveTemplate();
+    } catch (error) {
+        console.warn("Could not open cloud workspace", error);
+        if (canSync(state)) showError("Could not open the cloud version. Please try again.");
+    }
+}
+
+function showSyncConflict() {
+    const state = accountSync;
+    syncNotice("Two workspace versions. Tap to review.", showSyncConflict);
+    showPopup("Changes on two devices",
+        "Cloud saving is paused to protect both versions. You can download this device’s workspace as a JSON backup before opening the cloud version. The backup includes your private notes and images.", [
+        { text: "Keep working locally" },
+        { text: "Download local backup", action: () => {
+            if (!canSync(state)) return;
+            const link = document.createElement("a");
+            const backup = JSON.stringify({ templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash });
+            link.href = URL.createObjectURL(new Blob([backup], { type: "application/json" }));
+            link.download = "op-studio-local-backup.json";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        }},
+        { text: "Recover as copies", action: () => {
+            showConfirm("Use cloud folders and trash, and add local typings with different titles, notes or edit times and those missing from the cloud to Recovered typings? Back up first to keep local folder and trash changes.",
+                () => openCloudVersion(state, true));
+        }},
+        { text: "Open cloud version", action: () => {
+            showConfirm("Replace this device’s workspace with the cloud version? Any local changes you haven’t backed up will be lost.",
+                () => openCloudVersion(state, false));
+        }}
+    ]);
+}
+
+async function fetchWorkspace(userId) {
+    const row = await readAccountData(() => supabaseClient.from("user_data")
+        .select("data,updated_at").eq("user_id", userId).maybeSingle());
+    if (row !== null && !Array.isArray(row?.data?.templates)) throw new Error("Invalid workspace");
+    return row;
+}
+
+async function refreshAccount() {
+    const state = accountSync;
+    if (!canSync(state) || state.refreshing || state.conflict) return;
+    if (state.pending) return flushCloudSave();
+    const base = state.base;
+    state.refreshing = true;
+    try {
+        const userId = activeWorkspaceUserId;
+        const head = await readAccountData(() => supabaseClient.from("user_data")
+            .select("updated_at").eq("user_id", userId).maybeSingle());
+        if (!canSync(state) || state.pending || state.base !== base) return;
+        if (!head) throw new Error("Account workspace unavailable");
+        if (head.updated_at !== base) {
+            const row = await fetchWorkspace(userId);
+            if (!canSync(state) || state.pending || state.base !== base) return;
+            if (!row) throw new Error("Account workspace unavailable");
+            applyAccount(row);
+            render();
+            loadYouTubeForActiveTemplate();
+        }
+        syncNotice("");
+    } catch (error) {
+        console.warn("Workspace refresh failed", error);
+        if (canSync(state) && !state.pending) syncNotice("Couldn’t check for changes. Tap to retry.");
+    } finally {
+        state.refreshing = false;
+    }
+}
+
 async function loadTemplatesFromCloud() {
-    if (typeof supabaseClient === "undefined") {
-        return false;
+    const state = accountSync;
+    let row;
+    try {
+        if (!activeWorkspaceUserId) throw new Error("No active account");
+        row = await fetchWorkspace(activeWorkspaceUserId);
+    } catch (error) {
+        if (state !== accountSync) return "unavailable";
+        console.error("Cloud load failed:", error.message);
+        retryWorkspaceLoad();
+        return "unavailable";
     }
+    if (state !== accountSync) return "unavailable";
+    if (row === null) return false;
 
-    const {
-        data: { user },
-        error: userError
-    } = await supabaseClient.auth.getUser();
-
-    if (userError || !user) {
-        return false;
+    let local;
+    try {
+        local = JSON.parse(localStorage.getItem(activeWorkspaceKey));
+    } catch (error) {
+        console.warn("Unable to read account cache", error);
     }
-
-    const { data, error } = await supabaseClient
-        .from("user_data")
-        .select("data")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-    if (error) {
-        console.error("Cloud load failed:", error);
-        return false;
+    if (Array.isArray(local?.templates)) {
+        const sync = local.sync;
+        // Older builds refreshed savedAt on unload, even when nothing changed.
+        // A newer edit deserves review, never an automatic whole-account overwrite.
+        const legacyEdit = !sync && local.templates.some(item => {
+            const remote = row.data.templates.find(t => t.id === item.id);
+            return Number(item.editedAt) > Number(remote ? remote.editedAt || 0 : row.data.savedAt || 0);
+        });
+        if (legacyEdit || (sync?.pending && sync.pending !== row.data.syncId)) {
+            loadTemplates();
+            accountWorkspaceReady = true;
+            state.base = row.updated_at ?? null;
+            state.pending = sync?.pending;
+            if (legacyEdit) markAccountEdit();
+            if (!legacyEdit && !sync.conflict && (sync.base === state.base || (sync.sent && sync.sent === row.data.syncId))) {
+                scheduleCloudSave(0);
+            } else {
+                state.conflict = true;
+                saveTemplates();
+                showSyncConflict();
+            }
+            return true;
+        }
     }
-
-    if (!data || !data.data) {
-        console.log("No cloud data found for this account.");
-        return false;
-    }
-
-    const cloudData = data.data;
-
-/*
-    Protect newer browser work from being
-    overwritten by an older cloud copy.
-*/
-let localData = {};
-
-try {
-localData = JSON.parse(
-    localStorage.getItem(
-        activeWorkspaceKey
-    ) || "{}"
-);
-} catch (error) {
-    console.warn(
-        "Could not read local save timestamp:",
-        error
-    );
+    applyAccount(row);
+    return true;
 }
 
-const localSavedAt =
-    Number(localData.savedAt) || 0;
-
-const cloudSavedAt =
-    Number(cloudData.savedAt) || 0;
-
-console.log("Save comparison:", {
-    localSavedAt,
-    cloudSavedAt
-});
-
-if (
-    localSavedAt > 0 &&
-    localSavedAt > cloudSavedAt
-) {
-    console.log(
-        "Local account cache is newer, but cloud account data takes priority on login."
-    );
-}
-
+function applyAccount(row) {
+    const cloudData = row.data;
     if (Array.isArray(cloudData.folders)) {
         folders = cloudData.folders;
     }
@@ -930,8 +1002,9 @@ if (
         trash = cloudData.trash;
     }
 
-    if (Array.isArray(cloudData.templates) && cloudData.templates.length) {
+    if (Array.isArray(cloudData.templates)) {
         templates = cloudData.templates.map(normalizeTemplate);
+        if (!templates.length) templates.push(makeTemplate());
     }
 
     editingLocked = Boolean(cloudData.editingLocked);
@@ -946,31 +1019,11 @@ if (
 
     ensureFolders();
     pruneTrash();
-
-localStorage.setItem(
-    activeWorkspaceKey,
-    JSON.stringify({
-        templates,
-        folders,
-        trash,
-        editingLocked,
-        darkMode,
-        activeTemplateId,
-        showTrash,
-        savedAt:
-            Number(
-                cloudData.savedAt
-            ) || Date.now()
-    })
-);
-
-// This account's real workspace has now
-// been successfully resolved from Supabase.
-// Cloud writes are safe from this point on.
-accountWorkspaceReady = true;
-
-console.log("Cloud load successful!");
-return true;
+    accountSync = { base: row.updated_at ?? null };
+    accountWorkspaceReady = true;
+    workspaceLoading = false;
+    cacheAccount();
+    if (typeof document !== "undefined") syncNotice("");
 }
 
 function moveTemplateToTrash(templateId) {
@@ -1000,8 +1053,12 @@ function moveTemplateToTrash(templateId) {
             templates[0]?.id || null;
     }
 
-    saveAll();
-    render();
+    if (!templates.length) {
+        createTemplate();
+    } else {
+        saveAll();
+        render();
+    }
 
     if (activeTemplateId) {
         loadYouTubeForActiveTemplate();
@@ -1018,9 +1075,16 @@ function restoreTemplateFromTrash(trashId) {
     if (!entry) return;
 
     const restored = {
-        ...entry.template
+        ...entry.template,
+        coins: normalizeCoins(entry.template.coins)
     };
 
+    const folder = getFolderById(restored.folderId) ||
+        (!restored.folderId && folders.find(f => f.title === restored.folder)) ||
+        getFolderById("unfiled");
+    restored.folderId = folder.id;
+    restored.folder = folder.title;
+    folder.open = true;
     templates.push(restored);
 
     trash = trash.filter(
@@ -1036,69 +1100,55 @@ function restoreTemplateFromTrash(trashId) {
     loadYouTubeForActiveTemplate();
 }
 
-function addFolder() {
-    const folder = createFolder("New folder", true);
-    saveAll();
-    render();
-    return folder;
+function canRemoveFolder(folder) {
+    return folder?.removable && !["personal", "unfiled"].includes(folder.id);
 }
 
 function renameFolder(folderId, title) {
     const folder = getFolderById(folderId);
-    if (!folder) return;
-    folder.title = title || "Untitled folder";
-   saveAll();
-    render();
+    if (!canRemoveFolder(folder)) return;
+    folder.title = title;
+    for (const template of templates) {
+        if (template.folderId === folderId) template.folder = title;
+    }
 }
 
 function removeFolder(folderId) {
-    const folder = getFolderById(folderId);
-    if (!folder || !folder.removable) return;
-    templates.forEach(template => {
+    if (!canRemoveFolder(getFolderById(folderId))) return;
+    const fallback = getFolderById("unfiled");
+    for (const template of templates) {
         if (template.folderId === folderId) {
-            template.folderId = "unfiled";
-            template.folder = getFolderTitle("unfiled");
+            template.folderId = fallback.id;
+            template.folder = fallback.title;
+            fallback.open = true;
         }
-    });
+    }
     folders = folders.filter(item => item.id !== folderId);
-    if (!folders.some(folder => folder.id === "unfiled")) {
-        folders.push({ id: "unfiled", title: "Unfiled", removable: false });
-    }
-    saveAll();
-    render();
 }
 
-function moveTemplateToFolder(templateId, folderId, targetTemplateId = null) {
+// Array order is the persisted manual order, even when the UI is sorted.
+function reorderLibraryItem(items, id, targetId, after) {
+    const source = items.findIndex(item => item.id === id);
+    if (source < 0 || id === targetId || !items.some(item => item.id === targetId)) return;
+    const [item] = items.splice(source, 1);
+    const target = items.findIndex(item => item.id === targetId);
+    items.splice(target + (after ? 1 : 0), 0, item);
+}
+
+function moveTemplateToFolder(templateId, folderId, targetId = null, after = false) {
     const template = templates.find(item => item.id === templateId);
-    if (!template) return;
-
-    template.folderId = folderId;
-    template.folder = getFolderTitle(folderId);
-
-    const fromIndex = templates.findIndex(item => item.id === templateId);
-    if (fromIndex < 0) return;
-
-    if (targetTemplateId) {
-        const targetIndex = templates.findIndex(item => item.id === targetTemplateId);
-        if (targetIndex >= 0 && targetIndex !== fromIndex) {
-            const [moved] = templates.splice(fromIndex, 1);
-            const insertIndex = targetIndex > fromIndex ? targetIndex - 1 : targetIndex;
-            templates.splice(Math.max(0, insertIndex), 0, moved);
-        }
+    const folder = getFolderById(folderId);
+    if (!template || !folder || templateId === targetId) return;
+    const changed = template.folderId !== folderId;
+    template.folderId = folder.id;
+    template.folder = folder.title;
+    folder.open = true;
+    if (targetId) {
+        reorderLibraryItem(templates, templateId, targetId, after);
+    } else if (changed) {
+        templates.splice(templates.indexOf(template), 1);
+        templates.push(template);
     }
-
-    saveAll();
-    render();
-}
-
-function handleTemplateDragStart(templateId) {
-    draggingTemplateId = templateId;
-}
-
-function handleTemplateDrop(folderId, targetTemplateId = null) {
-    if (!draggingTemplateId) return;
-    moveTemplateToFolder(draggingTemplateId, folderId, targetTemplateId);
-    draggingTemplateId = null;
 }
 
 function filterTypesBySelections(
@@ -1438,7 +1488,9 @@ function buildPreviewStyleSegment(
                 : "x";
 
     const decider =
-        `${deciderLetter}${deciderDirection}`;
+        deciderLetter === "X" && deciderDirection !== "x"
+            ? diDe
+            : `${deciderLetter}${deciderDirection}`;
 
 
     // =========================
@@ -1461,7 +1513,9 @@ function buildPreviewStyleSegment(
                 : "x";
 
     const observer =
-        `${observerLetter}${observerDirection}`;
+        observerLetter === "X" && observerDirection !== "x"
+            ? oiOe
+            : `${observerLetter}${observerDirection}`;
 
 
     // =========================
@@ -1551,6 +1605,11 @@ function buildPreviewAxisSegment(
     // animal is forced.
     // =========================
 
+    const remaining = remainingAnimals(cb, sp);
+    if (remaining.includes(last)) {
+        const third = remaining.find(animal => animal !== last);
+        return `${first}${second}/${third}(${last})`;
+    }
     let third = "X";
 
     if (
@@ -1670,447 +1729,8 @@ function getTemplatePreview(template) {
 }
 
 
-function toggleFolder(folderId) {
-    const folder = getFolderById(folderId);
-    if (!folder) return;
-    folder.open = !folder.open;
-    saveTemplates();
-    render();
-}
-
 function renderProjectsMenu() {
-    const menu = document.getElementById("projectsMenu");
-
-    if (!menu) {
-        return;
-    }
-
-    menu.innerHTML = "";
-
-    if (!showProjectsMenu) {
-        menu.classList.remove("open");
-        return;
-    }
-
-    menu.classList.add("open");
-
-    const header =
-        document.createElement("div");
-
-    header.className =
-        "projects-menu-header";
-
-    const trashBtn =
-        document.createElement("button");
-
-    trashBtn.className =
-        "projects-toolbar-btn";
-
-    trashBtn.textContent =
-        showTrash
-            ? "← Back"
-            : "Trash";
-
-    trashBtn.onclick = () => {
-        showTrash = !showTrash;
-        render();
-    };
-
-    const addFolderBtn =
-        document.createElement("button");
-
-    addFolderBtn.className =
-        "projects-toolbar-btn";
-
-    addFolderBtn.textContent =
-        "+ Folder";
-
-    addFolderBtn.onclick = () => {
-        addFolder();
-    };
-
-    header.appendChild(trashBtn);
-    header.appendChild(addFolderBtn);
-
-    menu.appendChild(header);
-
-    if (showTrash) {
-        const trashList =
-            document.createElement("div");
-
-        trashList.className =
-            "project-group";
-
-        trash.forEach(entry => {
-            const item =
-                document.createElement("div");
-
-            item.className =
-                "project-item project-trash-item";
-
-            item.draggable = true;
-
-            item.ondragstart = () =>
-                handleTemplateDragStart(
-                    entry.template.id
-                );
-
-            item.onclick = () => {
-                activeTemplateId =
-                    entry.template.id;
-
-                showProjectsMenu = false;
-
-                saveTemplates();
-                render();
-            };
-
-            const labelContent =
-                document.createElement("div");
-
-            labelContent.className =
-                "project-item-content";
-
-            const label =
-                document.createElement("span");
-
-            label.textContent =
-                entry.template.title ||
-                "Untitled";
-
-            const preview =
-                document.createElement("div");
-
-            preview.className =
-                "project-item-preview";
-
-            preview.textContent =
-                getTemplatePreview(
-                    entry.template
-                );
-
-            labelContent.appendChild(label);
-            labelContent.appendChild(preview);
-
-            const restoreBtn =
-                document.createElement("button");
-
-            restoreBtn.className =
-                "project-action-btn";
-
-            restoreBtn.textContent =
-                "Restore";
-
-            restoreBtn.onclick = event => {
-                event.stopPropagation();
-
-                restoreTemplateFromTrash(
-                    entry.id
-                );
-            };
-
-            item.appendChild(labelContent);
-            item.appendChild(restoreBtn);
-
-            trashList.appendChild(item);
-        });
-
-        menu.appendChild(trashList);
-
-        return;
-    }
-
-    ensureFolders();
-
-    folders.forEach(folder => {
-        const group =
-            document.createElement("div");
-
-        group.className =
-            "project-group";
-
-        group.ondragover =
-            event =>
-                event.preventDefault();
-
-        group.ondrop = () =>
-            handleTemplateDrop(
-                folder.id
-            );
-
-        const heading =
-            document.createElement("div");
-
-        heading.className =
-            "project-group-title";
-
-        heading.onclick = event => {
-            if (
-                event.target.closest(
-                    "button"
-                )
-            ) {
-                return;
-            }
-
-            toggleFolder(folder.id);
-        };
-
-        const toggleBtn =
-            document.createElement("button");
-
-        toggleBtn.className =
-            "project-action-btn project-folder-toggle";
-
-        toggleBtn.textContent =
-            folder.open
-                ? "▾"
-                : "▸";
-
-        toggleBtn.onclick = event => {
-            event.stopPropagation();
-            toggleFolder(folder.id);
-        };
-
-        const titleLabel =
-            document.createElement("span");
-
-        titleLabel.className =
-            "folder-title-label";
-
-        titleLabel.textContent =
-            folder.title;
-
-        if (folder.removable) {
-            const renameBtn =
-                document.createElement(
-                    "button"
-                );
-
-            renameBtn.className =
-                "project-action-btn";
-
-            renameBtn.textContent =
-                "✎";
-
-            renameBtn.onclick = () => {
-                const nextTitle =
-                    prompt(
-                        "Folder name",
-                        folder.title || ""
-                    );
-
-                if (nextTitle !== null) {
-                    renameFolder(
-                        folder.id,
-                        nextTitle
-                    );
-                }
-            };
-
-            const removeBtn =
-                document.createElement(
-                    "button"
-                );
-
-            removeBtn.className =
-                "project-action-btn";
-
-            removeBtn.textContent =
-                "×";
-
-            removeBtn.onclick = () =>
-                removeFolder(
-                    folder.id
-                );
-
-            heading.appendChild(
-                renameBtn
-            );
-
-            heading.appendChild(
-                removeBtn
-            );
-        }
-
-        heading.appendChild(toggleBtn);
-        heading.appendChild(titleLabel);
-
-        group.appendChild(heading);
-
-        const content =
-            document.createElement("div");
-
-        content.className =
-            "project-group-items";
-
-        if (!folder.open) {
-            content.style.display =
-                "none";
-        }
-
-        group.appendChild(content);
-
-        const folderTemplates =
-            templates.filter(
-                template =>
-                    template.folderId ===
-                    folder.id
-            );
-
-        folderTemplates.forEach(
-            template => {
-                const item =
-                    document.createElement(
-                        "div"
-                    );
-
-                item.className =
-                    "project-item";
-
-                item.draggable = true;
-
-                item.ondragstart = () =>
-                    handleTemplateDragStart(
-                        template.id
-                    );
-
-                item.ondragover =
-                    event =>
-                        event.preventDefault();
-
-                item.ondrop = () =>
-                    handleTemplateDrop(
-                        folder.id,
-                        template.id
-                    );
-
-item.onclick = () => {
-    const previousTemplate =
-        getActiveTemplate();
-
-    if (
-        previousTemplate?.youtube &&
-        youtubePlayer &&
-        typeof youtubePlayer.getCurrentTime === "function"
-    ) {
-        try {
-            const currentTime =
-                youtubePlayer.getCurrentTime();
-
-            if (Number.isFinite(currentTime)) {
-                previousTemplate.youtube.currentTime =
-                    Math.floor(currentTime);
-            }
-        } catch (error) {
-            console.warn(
-                "Unable to save previous YouTube position:",
-                error
-            );
-        }
-    }
-
-activeTemplateId =
-    template.id;
-
-showProjectsMenu =
-    false;
-
-saveAll();
-render();
-
-loadYouTubeForActiveTemplate();
-};
-
-                const labelContent =
-                    document.createElement(
-                        "div"
-                    );
-
-                labelContent.className =
-                    "project-item-content";
-
-                const label =
-                    document.createElement(
-                        "span"
-                    );
-
-                label.textContent =
-                    template.title ||
-                    "Untitled";
-
-                const preview =
-                    document.createElement(
-                        "div"
-                    );
-
-                preview.className =
-                    "project-item-preview";
-
-                preview.textContent =
-                    getTemplatePreview(
-                        template
-                    );
-
-                labelContent.appendChild(
-                    label
-                );
-
-                labelContent.appendChild(
-                    preview
-                );
-
-                const actions =
-                    document.createElement(
-                        "div"
-                    );
-
-                actions.className =
-                    "project-item-actions";
-
-                const trashBtn =
-                    document.createElement(
-                        "button"
-                    );
-
-                trashBtn.className =
-                    "project-action-btn";
-
-                trashBtn.textContent =
-                    "🗑";
-
-                trashBtn.onclick =
-                    event => {
-                        event.stopPropagation();
-
-                        moveTemplateToTrash(
-                            template.id
-                        );
-                    };
-
-                actions.appendChild(
-                    trashBtn
-                );
-
-                item.appendChild(
-                    labelContent
-                );
-
-                item.appendChild(
-                    actions
-                );
-
-                content.appendChild(item);
-            }
-        );
-
-        group.classList.toggle(
-            "collapsed",
-            !folder.open
-        );
-
-        menu.appendChild(group);
-    });
+    savedLibrary.render();
 }
 
 async function renderNotificationsMenu() {
@@ -2436,9 +2056,6 @@ function updateNotesScrollIndicator() {
     notesFadeTop.style.top =
         `${notesTop}px`;
 
-    notesFadeBottom.style.top =
-        `${notesBottom - 28}px`;
-
     const atTop =
         notesArea.scrollTop <= 1;
 
@@ -2640,162 +2257,154 @@ let baseHeight = baseWidth * baseRatio;
         const resizeHandle = document.createElement("div");
         resizeHandle.className = "image-resize-handle";
         resizeHandle.textContent = "↘";
+        img.draggable = false;
+        const grip = document.createElement("button");
+        grip.className = "photo-touch photo-grip";
+        grip.type = "button";
+        grip.textContent = "⠿";
+        grip.setAttribute("aria-label", "Drag to reorder image");
+        const remove = document.createElement("button");
+        remove.className = "photo-touch photo-delete";
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Delete image");
+        remove.onclick = () => card.dispatchEvent(new MouseEvent("contextmenu", {cancelable: true}));
+        if (!viewMode && !readOnlyMode) card.append(grip, remove);
 
-        let isDragging = false;
-let isResizing = false;
-let resizeDirty = false;
-let offsetY = 0;
-        let lastPointerX = 0;
-        let lastPointerY = 0;
-
-        const setPointer = (x, y) => {
-            lastPointerX = x;
-            lastPointerY = y;
+        let gesture;
+        card.onpointerdown = event => {
+            if (viewMode || readOnlyMode || event.button !== 0 || gesture || event.target === remove) return;
+            const resize = event.target === resizeHandle;
+            if (event.pointerType !== "mouse" && !resize && event.target !== grip) return;
+            event.preventDefault();
+            if (resize) suppressYouTubeExpandUntil = Date.now() + 500;
+            gesture = {
+                id: event.pointerId, resize, x: event.clientX, y: event.clientY,
+                startWidth: card.offsetWidth, heightLimit: Math.max(160, imageUploadArea.clientHeight - 24)
+            };
+            card.setPointerCapture(event.pointerId);
         };
-
-        const maybeSwapByDropPosition = () => {
-           
-            if (readOnlyMode) {
-    return false;
-}
-            const dropTarget = document.elementFromPoint(lastPointerX, lastPointerY)?.closest(".image-preview-card");
-            if (!dropTarget || dropTarget === card) {
-                return false;
+        card.onpointermove = event => {
+            if (gesture?.id !== event.pointerId) return;
+            const dx = event.clientX - gesture.x;
+            const dy = event.clientY - gesture.y;
+            if (!gesture.moved && Math.hypot(dx, dy) < 5) return;
+            gesture.moved = true;
+            if (gesture.resize) {
+                const max = Math.max(140, imagePreviewContainer.clientWidth);
+                const width = Math.min(max, Math.max(140, gesture.startWidth + dx));
+                gesture.width = Math.min(width, Math.max(140, gesture.heightLimit / baseRatio));
+                card.style.width = gesture.width + "px";
+                img.style.height = gesture.width * baseRatio + "px";
+            } else {
+                card.style.zIndex = "10";
+                card.style.translate = dx + "px " + dy + "px";
+                const scroller = matchMedia("(max-width: 1200px)").matches
+                    ? document.getElementById("mediaPanel") : imageUploadArea;
+                const bounds = scroller.getBoundingClientRect();
+                if (event.clientY > bounds.bottom - 32) scroller.scrollTop += 12;
+                if (event.clientY < bounds.top + 32) scroller.scrollTop -= 12;
             }
-
-            const targetIndex = Number(dropTarget.dataset.imageIndex);
-            if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= activeTemplate.images.length || targetIndex === index) {
-                return false;
-            }
-
-            const temp = activeTemplate.images[index];
-            activeTemplate.images[index] = activeTemplate.images[targetIndex];
-            activeTemplate.images[targetIndex] = temp;
-            saveAll();
-            render();
-            return true;
         };
-
-        const startDrag = (event) => {
-            if (isResizing) return;
-            isDragging = true;
-            setPointer(event.clientX, event.clientY);
-            const rect = card.getBoundingClientRect();
-            offsetY = event.clientY - rect.top;
-            card.style.position = "relative";
-            card.style.zIndex = "10";
-            card.style.left = "0px";
-        };
-
-        const onMove = (event) => {
-            if (!isDragging && !isResizing) return;
-            setPointer(event.clientX, event.clientY);
-            if (isResizing) {
-                const rect = card.getBoundingClientRect();
-                let nextWidth = Math.min(maxCardWidth, Math.max(140, event.clientX - rect.left + 10));
-                let nextHeight = nextWidth * baseRatio;
-                if (nextHeight > maxCardHeight) {
-                    nextHeight = maxCardHeight;
-                    nextWidth = Math.max(140, Math.min(maxCardWidth, nextHeight / baseRatio));
-                }
-                card.style.width = `${nextWidth}px`;
-                img.style.height = `${nextHeight}px`;
-                activeTemplate.images[index].size = nextWidth;
-                activeTemplate.images[index].height = nextHeight;
-                activeTemplate.images[index].aspectRatio = baseRatio;
-                resizeDirty = true;
+        card.onlostpointercapture = card.onpointercancel = card.onpointerup = event => {
+            if (gesture?.id !== event.pointerId) return;
+            const {moved, resize, width} = gesture;
+            gesture = null;
+            card.style.translate = "";
+            card.style.zIndex = "";
+            if (!moved) return;
+            if (event.type !== "pointerup") {
+                card.style.width = baseWidth + "px";
+                img.style.height = baseHeight + "px";
                 return;
             }
-            card.style.top = `${event.clientY - offsetY}px`;
-            card.style.left = "0px";
-        };
-
-        const endDrag = () => {
-    const wasDragging = isDragging;
-    const wasResizing = isResizing;
-
-    isDragging = false;
-    isResizing = false;
-
-    if (wasDragging && maybeSwapByDropPosition()) {
-        return;
-    }
-
-    card.style.position = "";
-    card.style.top = "";
-    card.style.left = "";
-    card.style.zIndex = "";
-
-    // Save resize only once after releasing the handle
-   if (wasResizing && resizeDirty) {
-    resizeDirty = false;
-    saveAll();
-}
-
-};
-
-        card.addEventListener("mousedown", startDrag);
-        resizeHandle.addEventListener("mousedown", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-
-    isResizing = true;
-
-    // Prevent the resize gesture from accidentally
-    // activating the YouTube expand button.
-    suppressYouTubeExpandUntil = Date.now() + 500;
-});
-
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", endDrag);
-        card.addEventListener("touchstart", (event) => {
-            const touch = event.touches[0];
-            startDrag(touch);
-        }, { passive: true });
-        window.addEventListener("touchmove", (event) => {
-            if (!isDragging && !isResizing) return;
-            const touch = event.touches[0];
-            setPointer(touch.clientX, touch.clientY);
-            if (isResizing) {
-                const rect = card.getBoundingClientRect();
-                let nextWidth = Math.min(maxCardWidth, Math.max(140, touch.clientX - rect.left + 10));
-                let nextHeight = nextWidth * baseRatio;
-                if (nextHeight > maxCardHeight) {
-                    nextHeight = maxCardHeight;
-                    nextWidth = Math.max(140, Math.min(maxCardWidth, nextHeight / baseRatio));
-                }
-                card.style.width = `${nextWidth}px`;
-                img.style.height = `${nextHeight}px`;
-                activeTemplate.images[index].size = nextWidth;
-                activeTemplate.images[index].height = nextHeight;
-                activeTemplate.images[index].aspectRatio = baseRatio;
-                resizeDirty = true;
-                return;
+            if (resize) {
+                baseWidth = width;
+                baseHeight = width * baseRatio;
+                Object.assign(image, {size: width, height: width * baseRatio, aspectRatio: baseRatio});
+            } else {
+                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".image-preview-card");
+                if (!target || target === card || !imagePreviewContainer.contains(target)) return;
+                const dest = Number(target.dataset.imageIndex);
+                const photos = activeTemplate.images;
+                [photos[index], photos[dest]] = [photos[dest], photos[index]];
             }
-            card.style.left = "0px";
-            card.style.top = `${touch.clientY - offsetY}px`;
-        }, { passive: true });
-        window.addEventListener("touchend", endDrag);
+            saveTypingEdit(activeTemplate);
+            if (!resize) render();
+        };
 
         card.addEventListener("contextmenu", (event) => {
-           
-            if (readOnlyMode) {
-    event.preventDefault();
-    return;
-}
             event.preventDefault();
-            const shouldDelete = window.confirm("Delete this image?");
-            if (shouldDelete) {
-                activeTemplate.images.splice(index, 1);
-                saveAll();
-                render();
-            }
+            if (readOnlyMode || viewMode) return;
+            showPopup("Delete this image?", "This removes the image from this typing.", [
+                { text: "Cancel" },
+                {
+                    text: "Delete image",
+                    action: () => {
+                        if (readOnlyMode || viewMode || getActiveTemplate() !== activeTemplate) return;
+                        const currentIndex = activeTemplate.images.indexOf(image);
+                        if (currentIndex < 0) return;
+                        activeTemplate.images.splice(currentIndex, 1);
+                        saveTypingEdit(activeTemplate);
+                        render();
+                    }
+                }
+            ]);
         });
 
         card.appendChild(img);
         card.appendChild(resizeHandle);
         imagePreviewContainer.appendChild(card);
     });
+}
+
+function connectAnimals(container, template) {
+    const {cb, sp, special} = template.selections;
+    const remaining = remainingAnimals(cb, sp);
+    if (!remaining.length) return;
+
+    const buttons = remaining.map(letter => container.querySelector(`[data-animal="${letter}"]`));
+    if (buttons.some(button => !button)) return;
+    const last = remaining.find(letter => special === `(${letter})`);
+    buttons.forEach((button, i) => {
+        const letter = remaining[i];
+        const other = remaining[1 - i];
+        const third = !!last && letter !== last;
+        button.classList.add("animal-choice");
+        button.classList.toggle("animal-last", letter === last);
+        button.setAttribute("aria-pressed", String(third));
+        button.title = third ? letter + " is third. Click to clear." :
+            "Choose " + letter + " third and " + other + " last";
+        button.setAttribute("aria-label", button.title);
+        button.onclick = event => {
+            event.stopPropagation();
+            if (viewMode || readOnlyMode) return;
+            clearAnimalOrder(template);
+            // Existing previews, filters and published typings store the LAST animal.
+            if (!third) template.selections.special = `(${other})`;
+            saveTypingEdit(template);
+            render();
+        };
+    });
+
+    // Connect opposite sides directly. On the same side, bend inwards
+    // through the midpoint so the original coin labels never swap places.
+    const row = buttons[0].closest(".coin-option-row");
+    const origin = row.getBoundingClientRect();
+    const [a, b] = buttons.map(button => {
+        const r = button.getBoundingClientRect();
+        return {x: r.left + r.width / 2 - origin.left - origin.width / 2,
+                y: r.top + r.height / 2 - origin.top};
+    });
+    const mid = (a.y + b.y) / 2;
+    const link = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    link.setAttribute("class", "animal-link");
+    link.setAttribute("aria-hidden", "true");
+    link.setAttribute("viewBox", "-40 0 80 100");
+    link.innerHTML = `
+        <path d="M${a.x * .57} ${a.y + 13} L0 ${mid} L${b.x * .57} ${b.y - 13}"
+              fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`;
+    row.append(link);
 }
 
 function render() {
@@ -2829,8 +2438,7 @@ templateTitleInput.disabled = viewMode;
 
 templateTitleInput.disabled = readOnlyMode;
 
-notesArea.value = activeTemplate.notes;
-notesArea.disabled = readOnlyMode || viewMode;
+coinNotes.mount(notesArea, activeTemplate, readOnlyMode || viewMode, () => saveTypingEdit(activeTemplate));
 
 if (viewModeControls) {
     viewModeControls.style.display = viewMode ? "flex" : "none";
@@ -2859,22 +2467,21 @@ if (notificationsMenu) {
     );
 }
 
+    const coinScroll = container.scrollTop;
     container.innerHTML = "";
     activeTemplate.coins.forEach(coin => {
+        // Keep the legacy four definitions in saved data without a separate row.
+        if (coin.id === "special") return;
         const row = document.createElement("div");
         row.className = "coin-row";
 
-        const selectedValue = activeTemplate.selections[coin.id];
-
         const optionGrid = document.createElement("div");
-
-optionGrid.className =
-    "coin-option-grid" +
-    (coin.id === "special"
-        ? " special-option-grid"
-        : "");
-
+        optionGrid.className = "coin-option-grid";
+        const animalAxis = coin.id === "cb" || coin.id === "sp";
         if (coin.options.length === 2) {
+            const selectedValue = activeTemplate.selections[coin.id];
+            const position = activeTemplate.sliderStates?.[coin.id] ??
+                (animalAxis ? getSliderValueFromSelection(coin, selectedValue) : undefined);
             const pair = document.createElement("div");
             pair.className = "coin-option-pair";
 
@@ -2882,14 +2489,13 @@ optionGrid.className =
             pairRow.className = "coin-option-row";
             let suppressClick = false;
             let isDragSelecting = false;
-            let hasDragMoved = false;
+            let labelPress = null;
             const pairCards = [];
 
 coin.options.forEach((option, index) => {
     const card = document.createElement("div");
 
-    const sliderState =
-        activeTemplate.sliderStates?.[coin.id];
+    const sliderState = position;
 
     const isLeftCard = index === 0;
     const isRightCard = index === 1;
@@ -2932,10 +2538,7 @@ const halfDirectionClass =
     pairCards.push(card);
 
 const cycleSimpleSelection = () => {
-    const currentState =
-        typeof activeTemplate.sliderStates?.[coin.id] === "number"
-            ? activeTemplate.sliderStates[coin.id]
-            : 2;
+    const currentState = position ?? 2;
 
     const uncertainState =
         index === 0 ? 1 : 3;
@@ -2967,13 +2570,14 @@ const cycleSimpleSelection = () => {
     activeTemplate.sliderStates[coin.id] =
         nextState;
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
     render();
 };
 
 const button = document.createElement("button");
 button.className = "option-button";
 button.textContent = option.label;
+if (animalAxis) button.dataset.animal = option.value;
 
 button.onclick = (event) => {
     event.stopPropagation();
@@ -3004,7 +2608,7 @@ button.onclick = (event) => {
         nextValue
     );
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
     render();
 };
 
@@ -3075,7 +2679,7 @@ input.addEventListener(
                 nextValue
             );
 
-            saveAll();
+            saveTypingEdit(activeTemplate);
             render();
             return;
         }
@@ -3126,7 +2730,7 @@ input.addEventListener("input", () => {
 
     resizeDefinition();
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
 });
 
 
@@ -3147,10 +2751,7 @@ input.addEventListener("input", () => {
 certaintyBtn.type = "button";
 certaintyBtn.className = "coin-certainty-btn";
 
-const currentCertaintyState =
-    typeof activeTemplate.sliderStates?.[coin.id] === "number"
-        ? activeTemplate.sliderStates[coin.id]
-        : 2;
+const currentCertaintyState = position ?? 2;
 
 const hasSelection =
     currentCertaintyState !== 2;
@@ -3218,10 +2819,7 @@ if (coinSelectionMode === "precise") {
     return;
 }
 
-    const state =
-        typeof activeTemplate.sliderStates?.[coin.id] === "number"
-            ? activeTemplate.sliderStates[coin.id]
-            : 2;
+    const state = currentCertaintyState;
 
     let nextState = state;
 
@@ -3255,29 +2853,11 @@ if (coinSelectionMode === "precise") {
     activeTemplate.sliderStates[coin.id] =
         nextState;
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
     render();
 };
 
 pairRow.appendChild(certaintyBtn);
-
-/*
-    In Precise mode, restore the exact
-    saved continuous position after render.
-*/
-if (
-    coinSelectionMode === "precise" &&
-    typeof activeTemplate.sliderStates?.[coin.id] === "number"
-) {
-    const savedPreciseState =
-        activeTemplate.sliderStates[coin.id];
-
-    requestAnimationFrame(() => {
-        applyPairVisualState(
-            savedPreciseState
-        );
-    });
-}
 
 const pairSelector =
     document.createElement("div");
@@ -3290,7 +2870,7 @@ const pairSelector =
             slider.max = "4";
             slider.step = "any";
             let initialSliderValue = "2";
-            const sliderState = activeTemplate.sliderStates?.[coin.id];
+            const sliderState = position;
             if (typeof sliderState === "number") {
                 initialSliderValue = String(sliderState);
             } else if (selectedValue === coin.options[0].value) {
@@ -3319,7 +2899,7 @@ slider.addEventListener("input", () => {
   activeTemplate.sliderStates[coin.id] =
     Number(slider.value);
 
-  saveAll();
+  saveTypingEdit(activeTemplate);
 });
             slider.addEventListener("change", () => {
                 render();
@@ -3379,6 +2959,10 @@ const applyPairVisualState = (stateValue) => {
     });
 };
 
+if (coinSelectionMode === "precise" && typeof position === "number") {
+    applyPairVisualState(position);
+}
+
 const getNearestMarker = (clientX) => {
     const rect = pairRow.getBoundingClientRect();
 
@@ -3412,13 +2996,15 @@ const finalizeDragSelection = (marker) => {
     activeTemplate.sliderStates[coin.id] =
     marker;
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
                 // Always suppress the trailing click fired after pointerup so selection does not get toggled off.
                 suppressClick = true;
                 render();
             };
 
 pairRow.addEventListener("pointerdown", (event) => {
+    if (viewMode || readOnlyMode) return;
+    if (event.target.closest(".animal-choice")) return;
     if (coinSelectionMode !== "precise") {
         return;
     }
@@ -3437,7 +3023,12 @@ pairRow.addEventListener("pointerdown", (event) => {
     }
 
     isDragSelecting = true;
-    hasDragMoved = false;
+    const label = event.target.closest(".option-button");
+    const tapLabel = animalAxis || event.pointerType !== "mouse";
+    labelPress = label && tapLabel ? {
+        value: coin.options[pairCards.indexOf(label.closest(".option-card"))].value,
+        x: event.clientX
+    } : null;
 
     pairRow.setPointerCapture(
         event.pointerId
@@ -3456,7 +3047,7 @@ pairRow.addEventListener("pointerdown", (event) => {
 
             pairRow.addEventListener("pointermove", (event) => {
                 if (!isDragSelecting) return;
-                hasDragMoved = true;
+                if (labelPress && Math.abs(event.clientX - labelPress.x) > 5) labelPress = null;
                 const marker = getNearestMarker(event.clientX);
                 slider.value = String(marker);
                 applyPairVisualState(marker);
@@ -3464,232 +3055,35 @@ pairRow.addEventListener("pointerdown", (event) => {
 
             pairRow.addEventListener("pointerup", (event) => {
                 if (!isDragSelecting) return;
+                if (labelPress && Math.abs(event.clientX - labelPress.x) <= 5) {
+                    const value = selectedValue === labelPress.value ? undefined : labelPress.value;
+                    finalizeDragSelection(getSliderValueFromSelection(coin, value));
+                    return;
+                }
                 const marker = getNearestMarker(event.clientX);
                 finalizeDragSelection(marker);
             });
 
             pairRow.addEventListener("pointercancel", () => {
                 if (!isDragSelecting) return;
-                finalizeDragSelection(Number(slider.value) || 2);
+                // A vertical touch scroll can cancel a pending horizontal gesture.
+                isDragSelecting = false;
+                slider.value = initialSliderValue;
+                applyPairVisualState(Number(initialSliderValue));
             });
 
             pairSelector.appendChild(slider);
             pair.appendChild(pairRow);
             optionGrid.appendChild(pair);
 
-                    } else {
-            activeTemplate.specialStates =
-                activeTemplate.specialStates || {};
 
-               
-
-            coin.options.forEach((option) => {
-                const card =
-                    document.createElement("div");
-
-                const currentState =
-                    activeTemplate.specialStates[
-                        option.value
-                    ] || 0;
-
-card.className = "option-card";
-
-if (
-    option.value === "(P)" ||
-    option.value === "(B)"
-) {
-    card.classList.add(
-        "special-rainbow-reversed"
-    );
-}
-
-if (currentState === 1) {
-    card.classList.add(
-        "special-half-selected"
-    );
-}
-
-                if (currentState === 2) {
-                    card.classList.add(
-                        "selected",
-                        "slider-full-selected"
-                    );
-                }
-
-const cycleSelection = () => {
-    if (
-        readOnlyMode ||
-        viewMode
-    ) {
-        return;
-    }
-
-    const oldState =
-        activeTemplate.specialStates[
-            option.value
-        ] || 0;
-
-    const newState =
-        (oldState + 1) % 3;
-
-    /*
-        Only ONE of the four animals
-        can be selected at a time.
-    */
-    Object.keys(
-        activeTemplate.specialStates
-    ).forEach((key) => {
-        activeTemplate.specialStates[key] = 0;
-    });
-
-    if (newState > 0) {
-        activeTemplate.specialStates[
-            option.value
-        ] = newState;
-
-        setTemplateSelection(
-            activeTemplate,
-            coin,
-            option.value
-        );
-    } else {
-        setTemplateSelection(
-            activeTemplate,
-            coin,
-            undefined
-        );
-    }
-
-    saveAll();
-    render();
-};
-
-                const button =
-                    document.createElement("button");
-
-                button.className =
-                    "option-button";
-
-                button.textContent =
-                    option.label;
-
-                button.disabled =
-                    readOnlyMode || viewMode;
-
-                button.addEventListener(
-                    "click",
-                    (event) => {
-                        event.stopPropagation();
-                        cycleSelection();
-                    }
-                );
-
-const input =
-    document.createElement("textarea");
-
-input.className =
-    "option-definition special-option-definition";
-
-                    input.rows = 1;
-
-                input.placeholder =
-                    `Define ${option.label}`;
-
-                input.value =
-                    option.definition || "";
-
-                input.disabled =
-    readOnlyMode ||
-    viewMode;
-
-input.readOnly =
-    editingLocked;
-
-input.style.direction = "ltr";
-
-const resizeSpecialDefinition = () => {
-    input.style.height = "14px";
-
-    if (input.scrollHeight > 14) {
-        input.style.height = "28px";
-    }
-
-    if (input.scrollHeight > 28) {
-        input.style.height = "42px";
-    }
-
-    if (input.scrollHeight > 42) {
-        input.style.height = "56px";
-    }
-};
-
-requestAnimationFrame(() => {
-    resizeSpecialDefinition();
-});
-
-input.addEventListener(
-    "input",
-    () => {
-        option.definition =
-            input.value;
-
-        resizeSpecialDefinition();
-
-        saveAll();
-    }
-);
-
-                input.addEventListener(
-    "click",
-    (event) => {
-        event.stopPropagation();
-
-        if (editingLocked) {
-            cycleSelection();
-        }
-    }
-);
-
-                input.addEventListener(
-                    "pointerdown",
-                    (event) => {
-                        event.stopPropagation();
-                    }
-                );
-
-                card.addEventListener(
-                    "click",
-                    cycleSelection
-                );
-
-                if (
-    option.value === "(C)" ||
-    option.value === "(S)"
-) {
-    input.classList.add(
-        "left-definition"
-    );
-
-    input.style.textAlign = "right";
-
-    card.appendChild(input);
-    card.appendChild(button);
-} else {
-    input.classList.add(
-        "right-definition"
-    );
-
-    card.appendChild(button);
-    card.appendChild(input);
-}
-
-optionGrid.appendChild(card);
-            });
         }
 
         row.appendChild(optionGrid);
+        coinNotes.addButton(row, coin.id);
         container.appendChild(row);
     });
+    connectAnimals(container, activeTemplate);
 
     const stateDefinitions = document.createElement("div");
     stateDefinitions.className = "state-definition-row";
@@ -3706,7 +3100,7 @@ optionGrid.appendChild(card);
     saviorInput.disabled = editingLocked;
     saviorInput.addEventListener("input", () => {
      activeTemplate.saviorState = saviorInput.value;
-saveAll();
+saveTypingEdit(activeTemplate);
     });
   saviorInput.addEventListener(
     "pointerdown",
@@ -3736,7 +3130,7 @@ saviorInput.addEventListener(
     demonInput.disabled = editingLocked;
     demonInput.addEventListener("input", () => {
         activeTemplate.demonState = demonInput.value;
-saveAll();
+saveTypingEdit(activeTemplate);
     });
 demonInput.addEventListener(
     "pointerdown",
@@ -3757,6 +3151,7 @@ demonInput.addEventListener(
     stateDefinitions.appendChild(saviorCard);
     stateDefinitions.appendChild(demonCard);
     container.appendChild(stateDefinitions);
+    container.scrollTop = coinScroll;
 
     renderImageGallery(activeTemplate);
 
@@ -3802,15 +3197,7 @@ function wireEvents() {
 );
     const notesArea = document.getElementById("notesArea");
     const bulletBtn = document.getElementById("bulletBtn");
-    if (bulletBtn) {
-    
-    bulletBtn.title = "Bulleted list";
-
-    bulletBtn.setAttribute(
-        "aria-label",
-        "Bulleted list"
-    );
-}
+    bulletBtn.addEventListener("mousedown", event => event.preventDefault());
     const newTemplateBtn = document.getElementById("newTemplateBtn");
     const clearBtn = document.getElementById("clearBtn");
 const projectsBtn = document.getElementById("projectsBtn");
@@ -4020,7 +3407,7 @@ templateTitleInput.addEventListener("input", () => {
         activeTemplate.title =
             templateTitleInput.value;
 
-        saveAll();
+        saveTypingEdit(activeTemplate);
         render();
     }
 });
@@ -4079,9 +3466,13 @@ accountBtn.addEventListener("click", async (event) => {
         return;
     }
 
-    const {
-        data: { user }
-    } = await supabaseClient.auth.getUser();
+    let user;
+    try {
+        user = await readAccountUser();
+    } catch {
+        showError("Couldn’t check your account", "Check your connection and try again.");
+        return;
+    }
 
     /*
         Logged in:
@@ -4238,95 +3629,9 @@ settingsMenu?.classList.remove("open");
     );
 }
 
-notesArea.addEventListener("input", () => {
-    if (viewMode) {
-        return;
-    }
 
-    const activeTemplate = getActiveTemplate();
-    if (activeTemplate) {
-        activeTemplate.notes = notesArea.value;
-        saveAll();
-    }
-});
 
-    notesArea.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter") return;
-
-        const start = notesArea.selectionStart;
-        const end = notesArea.selectionEnd;
-        const value = notesArea.value;
-        const lineStart = value.lastIndexOf("\n", start - 1) + 1;
-        const lineEnd = value.indexOf("\n", start);
-        const currentLine = value.slice(lineStart, lineEnd === -1 ? value.length : lineEnd);
-        const trimmedLine = currentLine.trim();
-
-        if (!trimmedLine.startsWith("•")) {
-            return;
-        }
-
-        event.preventDefault();
-        const before = value.slice(0, start);
-        const after = value.slice(end);
-        const newline = before.endsWith("\n") ? "" : "\n";
-        const nextValue = `${before}${newline}• ${after}`;
-        notesArea.value = nextValue;
-        const caretPosition = start + newline.length + 2;
-notesArea.setSelectionRange(caretPosition, caretPosition);
-notesArea.focus();
-
-requestAnimationFrame(() => {
-    notesArea.scrollTop = notesArea.scrollHeight;
-});
-
-        const activeTemplate = getActiveTemplate();
-        if (activeTemplate) {
-activeTemplate.notes = nextValue;
-saveAll();
-        }
-    });
-
-    notesArea.addEventListener("scroll", () => {
-    const style = getComputedStyle(notesArea);
-    const lineHeight = parseFloat(style.lineHeight);
-
-    if (!lineHeight) return;
-
-    const maxScroll =
-        notesArea.scrollHeight - notesArea.clientHeight;
-
-    const distanceFromBottom =
-        maxScroll - notesArea.scrollTop;
-
-    if (distanceFromBottom <= 1) {
-        const cleanScroll =
-            Math.floor(maxScroll / lineHeight) * lineHeight;
-
-        if (Math.abs(notesArea.scrollTop - cleanScroll) > 0.25) {
-            notesArea.scrollTop = cleanScroll;
-        }
-    }
-});
-
-    bulletBtn.addEventListener("click", () => {
-        const start = notesArea.selectionStart;
-        const end = notesArea.selectionEnd;
-        const value = notesArea.value;
-        const before = value.slice(0, start);
-        const after = value.slice(end);
-        const insertText = before.endsWith("\n") || before === "" ? "• " : "\n• ";
-        const nextValue = `${before}${insertText}${after}`;
-        notesArea.value = nextValue;
-        const nextPosition = start + insertText.length;
-        notesArea.setSelectionRange(nextPosition, nextPosition);
-        notesArea.focus();
-
-        const activeTemplate = getActiveTemplate();
-        if (activeTemplate) {
-            activeTemplate.notes = nextValue;
-saveAll();
-        }
-    });
+    bulletBtn.addEventListener("click", () => coinNotes.bullet());
 
 newTemplateBtn.addEventListener("click", () => {
     saveYouTubeProgress();
@@ -4341,7 +3646,7 @@ newTemplateBtn.addEventListener("click", () => {
         if (activeTemplate) {
 activeTemplate.selections = {};
 activeTemplate.sliderStates = {};
-saveAll();
+saveTypingEdit(activeTemplate);
 render();
         }
     });
@@ -4350,6 +3655,11 @@ projectsBtn.addEventListener(
     "click",
     (event) => {
         event.stopPropagation();
+
+        if (viewMode) {
+            window.location.href = "index.html?library=1";
+            return;
+        }
 
         const willOpen =
             !showProjectsMenu;
@@ -4381,11 +3691,13 @@ window.location.href = "database.html";
         const clickedInsideMenu = (menu.contains(event.target) || (accountMenu && accountMenu.contains(event.target)));
         const clickedButton = (button.contains(event.target) || (accountButton && accountButton.contains(event.target)));
         if (!clickedInsideMenu && !clickedButton) {
-            showProjectsMenu = false;
+            if (showProjectsMenu) {
+                showProjectsMenu = false;
+                renderProjectsMenu();
+            }
             if (accountMenu) {
                 accountMenu.classList.remove("open");
             }
-            render();
         }
     });
 
@@ -4486,6 +3798,7 @@ async function publishTyping(publishVisibility) {
 
 const typingData = structuredClone({
     notes: activeTemplate.notes || "",
+    noteEntries: activeTemplate.noteEntries || [],
     selections: activeTemplate.selections || {},
     sliderStates: activeTemplate.sliderStates || {},
     saviorState: activeTemplate.saviorState || "",
@@ -4731,8 +4044,8 @@ const typingData = structuredClone({
         activeTemplate.publicVisibility =
     publishVisibility;
 
-    saveTemplates();
-await flushCloudSave();
+    saveAll();
+    await flushCloudSave();
 
     console.log(
         "Publish successful:",
@@ -4877,10 +4190,7 @@ action: async () => {
                 title:
                     description.trim(),
 
-                coins:
-                    structuredClone(
-                        activeTemplate.coins
-                    )
+                coins: publishedDefinitions(activeTemplate)
             }]);
 
     if (error) {
@@ -5358,6 +4668,7 @@ async function handlePendingGuestImport(user) {
         const cloudResult =
             await loadTemplatesFromCloud();
 
+if (cloudResult === "unavailable") return;
 if (cloudResult === false) {
 
     /*
@@ -5467,19 +4778,17 @@ async function init() {
         window.location.search
     ).get("definitionsCopied");
     
-if (copiedFromDatabase === "1") {
+if (copiedFromDatabase === "1" || new URLSearchParams(window.location.search).get("library") === "1") {
     showProjectsMenu = true;
 }
 
-const {
-    data: {
-        session: initialSession
-    }
-} =
-    await supabaseClient.auth.getSession();
-
-const initialUser =
-    initialSession?.user || null;
+let initialUser;
+try {
+    initialUser = await readAccountUser();
+} catch {
+    retryWorkspaceLoad();
+    return;
+}
 
 setWorkspaceForUser(
     initialUser
@@ -5517,12 +4826,8 @@ await checkViewMode();
     Before the page becomes editable,
     resolve the logged-in cloud state.
 */
-if (!viewMode) {
-    const {
-        data: { user }
-    } = await supabaseClient.auth.getUser();
-
-    if (user) {
+if (!viewMode && !handledPendingGuestImport) {
+    if (initialUser) {
         console.log(
             "Logged-in user detected. Loading cloud data before editing..."
         );
@@ -5530,6 +4835,7 @@ if (!viewMode) {
         const cloudResult =
     await loadTemplatesFromCloud();
 
+if (cloudResult === "unavailable") return;
 if (cloudResult === false) {
     console.log(
         "No cloud workspace exists. Creating the account's first workspace..."
@@ -5543,14 +4849,6 @@ if (cloudResult === false) {
     accountWorkspaceReady = true;
 
     await flushCloudSave();
-}
-
-else if (cloudResult === "local-newer") {
-    console.log(
-        "Local data is newer. Syncing newest local data to cloud..."
-    );
-
-    await saveTemplatesToCloud();
 }
 
     }
@@ -5590,6 +4888,7 @@ if (
                 .toString(36)
                 .slice(2, 7)}`;
 
+        copiedTemplate.editedAt = Date.now();
         templates.push(
             copiedTemplate
         );
@@ -5625,7 +4924,7 @@ if (
     If a published definition set was copied,
     the real account workspace has now loaded.
 
-    Apply only its coin definitions to the
+    Apply its coin and state definitions to the
     currently active typing.
 */
 const pendingCopiedDefinitions =
@@ -5651,16 +4950,13 @@ if (
             activeTemplate &&
             Array.isArray(copiedCoins)
         ) {
-            activeTemplate.coins =
-                normalizeCoins(
-                    copiedCoins
-                );
+            applyDefinitions(activeTemplate, copiedCoins);
 
             sessionStorage.removeItem(
                 "opsPendingCopiedDefinitions"
             );
 
-            saveAll();
+            saveTypingEdit(activeTemplate);
 
             showSuccess(
                 "Definitions copied successfully!"
@@ -5682,6 +4978,13 @@ if (
 wireEvents();
 
 render();
+if (initialUser) {
+    createProfileIfMissing(initialUser).then(() => {
+        if (activeWorkspaceUserId === initialUser.id) loadAccountInfo(initialUser);
+    });
+} else {
+    loadAccountInfo(null);
+}
  
     const imageUploadArea = document.getElementById("imageUploadArea");
     const imageFileInput = document.getElementById("imageFileInput");
@@ -5752,7 +5055,7 @@ function setYouTubeEnabled(enabled, persist = true) {
             activeTemplate.youtube.enabled =
                 enabled;
 
-            saveAll();
+            saveTypingEdit(activeTemplate);
         }
     }
 }
@@ -5847,6 +5150,9 @@ if (
 }
 
 if (youtubeExpandBtn) {
+    window.addEventListener("resize", () => {
+        if (youtubeExpanded) setYouTubeExpanded(true);
+    });
     youtubeExpandBtn.addEventListener(
         "click",
         (event) => {
@@ -6112,7 +5418,7 @@ if (activeTemplate?.youtube) {
     activeTemplate.youtube.currentTime =
         0;
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
 }
 
 youtubeIframe.src =
@@ -6555,7 +5861,7 @@ item.addEventListener(
             activeTemplate.youtube.enabled =
                 true;
 
-            saveAll();
+            saveTypingEdit(activeTemplate);
         }
 
         setYouTubeEnabled(
@@ -6718,7 +6024,7 @@ item.addEventListener(
             activeTemplate.youtube.enabled =
                 true;
 
-            saveAll();
+            saveTypingEdit(activeTemplate);
         }
 
         setYouTubeEnabled(
@@ -6795,7 +6101,7 @@ if (activeTemplate?.youtube) {
     activeTemplate.youtube.currentTime =
         0;
 
-    saveAll();
+    saveTypingEdit(activeTemplate);
 }
 
 youtubeIframe.src =
@@ -6845,8 +6151,9 @@ if (readOnlyMode) {
 }
 
 if (imageUploadArea && imageFileInput && addImageBtn) {
-        addImageBtn.addEventListener("click", () => {
-            if (viewMode) {
+        addImageBtn.addEventListener("click", event => {
+            event.stopPropagation();
+            if (viewMode || readOnlyMode) {
                 return;
             }
 
@@ -6858,7 +6165,7 @@ if (imageUploadArea && imageFileInput && addImageBtn) {
                 return;
             }
 
-            if (!event.target.closest(".image-preview-card")) {
+            if (event.target !== imageFileInput && !event.target.closest(".image-preview-card")) {
                 imageFileInput.click();
             }
         });
@@ -6923,7 +6230,7 @@ activeTemplate.images.push({
     aspectRatio,
     startAtMax: true
 });
-                        saveAll();
+                        saveTypingEdit(activeTemplate);
 render();
 
 const newImage =
@@ -6944,7 +6251,7 @@ if (newImage?.startAtMax) {
                             height: 180,
                             aspectRatio: 180 / 220
                         });
-                        saveAll();
+                        saveTypingEdit(activeTemplate);
                         render();
                     };
                     probe.src = dataUrl;
@@ -6968,6 +6275,7 @@ async function checkViewMode() {
     }
 
     viewMode = true;
+    document.body.classList.add("viewing-typing");
 
     const {
     data,
@@ -6996,6 +6304,7 @@ viewedTemplate = {
     title: data.title,
 
     notes: data.data.notes || "",
+    noteEntries: data.data.noteEntries || [],
 
         selections: data.data.selections || {},
 
@@ -7007,7 +6316,7 @@ viewedTemplate = {
 
         images: data.data.images || [],
 
-        coins: data.data.coins || []
+        coins: normalizeCoins(data.data.coins)
 
     };
 
@@ -7017,37 +6326,21 @@ if (typeof document !== "undefined") {
     document.addEventListener("DOMContentLoaded", init);
 }
 
-document.addEventListener(
-    "visibilitychange",
-    () => {
-        if (
-            document.visibilityState ===
-            "hidden"
-        ) {
-            saveTemplates();
-
-            if (cloudSavePending) {
-                flushCloudSave();
-            }
-        }
-    }
-);
-
-window.addEventListener("beforeunload", () => {
-    console.warn(
-        "PAGE BEFOREUNLOAD:",
-        new Date().toISOString()
-    );
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        if (accountSync.pending) flushCloudSave();
+        else if (!activeWorkspaceUserId) saveTemplates();
+    } else refreshAccount();
 });
-
-window.addEventListener(
-    "beforeunload",
-    () => {
-        // Final synchronous browser save before any reload/navigation.
-        saveTemplates();
-        saveYouTubeProgress();
-    }
-);
+window.addEventListener("online", refreshAccount);
+window.addEventListener("focus", refreshAccount);
+window.addEventListener("pageshow", event => {
+    if (event.persisted) refreshAccount();
+});
+window.addEventListener("beforeunload", () => {
+    saveYouTubeProgress();
+    if (!activeWorkspaceUserId) saveTemplates();
+});
 
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -7348,6 +6641,7 @@ if (profileError) {
                 loadTemplates();
             }
 
+            accountWorkspaceReady = true;
             await saveTemplatesToCloud();
 
             await loadAccountInfo();
@@ -7409,8 +6703,6 @@ document.getElementById("loginAccountBtn").onclick = async () => {
 
     statusBox.textContent = "Logged in!";
     showSuccess("Logged In");
-    console.log("LOGIN HANDLER REACHED");
-    console.log(data);
 
 console.log(
     "Starting account workspace after login..."
@@ -7430,6 +6722,7 @@ resetWorkspaceMemory();
 const cloudResult =
     await loadTemplatesFromCloud();
 
+if (cloudResult === "unavailable") return;
 if (cloudResult === false) {
     console.log(
         "No cloud workspace exists. Creating the account's first workspace..."
@@ -7437,11 +6730,12 @@ if (cloudResult === false) {
 
     loadTemplates();
 
+    accountWorkspaceReady = true;
     await flushCloudSave();
 }
 
-await createProfileIfMissing();
-await loadAccountInfo();
+await createProfileIfMissing(data.user);
+await loadAccountInfo(data.user);
 
 render();
 
@@ -7526,10 +6820,13 @@ const { error } =
     );
 };
 
-async function loadAccountInfo() {
-    const {
-        data: { user }
-    } = await supabaseClient.auth.getUser();
+async function loadAccountInfo(user) {
+    try {
+        if (user === undefined) user = await readAccountUser();
+    } catch {
+        statusBox.textContent = "Couldn’t check account status. Please retry.";
+        return;
+    }
 
     if (!user) {
         accountEmailInput.value = "";
@@ -7751,24 +7048,8 @@ if (googleLoginBtn) {
         };
 }
 
-document.addEventListener(
-    "DOMContentLoaded",
-    async () => {
-        await createProfileIfMissing();
-        await loadAccountInfo();
-    }
-);
-
-async function createProfileIfMissing() {
-    const {
-        data: { user },
-        error: userError
-    } =
-        await supabaseClient.auth.getUser();
-
-    if (userError || !user) {
-        return;
-    }
+async function createProfileIfMissing(user) {
+    if (!user) return;
 
     const {
         data: profile,

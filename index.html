@@ -1,12 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/png" sizes="128x128" href="assets/favicon.png?v=2">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Typing Checklist Studio</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=19">
+    <link rel="stylesheet" href="css/library.css?v=2">
+    <link rel="stylesheet" href="css/responsive.css">
+    <script src="js/responsive.js" defer></script>
 </head>
-<body>
+<body class="studio" data-panel="typing">
+    <button id="syncNotice" type="button" aria-live="polite" hidden></button>
 <header class="app-header">
 
     <div class="app-brand">
@@ -24,12 +29,20 @@
     class="title-input"
     placeholder="Title"
     rows="1"
-    spellcheck="true"
+    spellcheck="false"
+    autocorrect="off"
+    autocomplete="off"
 ></textarea>
 
     </div>
 
-    <div class="header-actions">
+    <button class="compact-action" id="openLibrary" title="Saved Typings" aria-label="Saved Typings" aria-controls="projectsMenu" aria-expanded="false" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11zM3 10h18"/></svg>
+    </button>
+    <button class="compact-action" id="openActions" aria-controls="studioActions" aria-expanded="false" aria-label="Menu" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="header-actions" id="studioActions">
 
 <button id="clearBtn" type="button">Clear All</button>
 <button id="lockBtn" type="button">Lock</button>
@@ -50,7 +63,7 @@
     Copy
 </button>
 
-        <button id="projectsBtn" type="button">Saved Typings</button>
+        <button id="projectsBtn" type="button" aria-expanded="false" aria-controls="projectsMenu">Saved Typings</button>
 <button 
     id="notificationsPageBtn" 
     type="button" 
@@ -104,7 +117,22 @@
 
 </header>
 
-    <div id="projectsMenu" class="projects-menu"></div>
+    <section id="projectsMenu" class="projects-menu" aria-label="Saved Typings">
+        <div class="library-heading">
+            <h2>Saved Typings</h2>
+            <button type="button" data-command="new" aria-label="New folder"></button>
+        </div>
+        <form class="library-tools" role="search" autocomplete="off">
+            <label><input type="search" name="typing-search" autocomplete="off" autocorrect="off"
+                spellcheck="false" placeholder="Search titles or types" aria-label="Search titles or types"></label>
+            <button type="button" data-command="sort" aria-label="Sort typings"></button>
+        </form>
+        <div class="library-list"></div>
+        <div class="library-footer">
+            <button type="button" data-command="trash"></button>
+        </div>
+        <div class="library-pop" hidden></div>
+    </section>
 
 <div id="settingsMenu" class="settings-menu">
     <div class="settings-menu-title">Settings</div>
@@ -212,8 +240,13 @@
     </button>
 </div>
 
+    <nav class="panel-switch" aria-label="Workspace panels">
+        <button type="button" data-show="media" aria-controls="mediaPanel">Media</button>
+        <button type="button" data-show="typing" aria-controls="typingPanel" aria-pressed="true">Typing</button>
+        <button type="button" data-show="notes" aria-controls="notesPanel">Notes</button>
+    </nav>
     <main class="app-shell">
-        <aside class="sidebar results-panel">
+        <aside id="mediaPanel" class="sidebar results-panel">
            <div class="sidebar-title-row"></div>
 
 
@@ -305,7 +338,7 @@
             <div id="resultsList" class="results-list"></div>
         </aside>
 
-        <section class="center-panel">
+        <section id="typingPanel" class="center-panel">
             <div class="center-top-stats">
                 <div id="matchingCount" class="count-pill">
                     <span id="typesRemaining">0 Types</span>
@@ -317,12 +350,13 @@
             <div id="coinContainer" class="coin-container"></div>
         </section>
 
-        <aside class="sidebar notes-panel">
+        <aside id="notesPanel" class="sidebar notes-panel">
             <div class="notes-header">
                 <h2>Notes</h2>
-                <button id="bulletBtn" class="notes-bullet-btn" type="button">•</button>
+                <button id="bulletBtn" class="notes-bullet-btn" type="button" aria-label="Toggle dash list"
+                    title="Toggle dash list (Ctrl or ⌘ + Shift + 8)" aria-keyshortcuts="Control+Shift+8 Meta+Shift+8">–</button>
             </div>
-            <textarea id="notesArea" placeholder="Type your notes here..."></textarea>
+            <div id="notesArea"></div>
         </aside>
 </main>
 
@@ -348,7 +382,9 @@
 
    <script src="https://www.youtube.com/iframe_api"></script>
 
-   <script src="js/script.js?v=3"></script>
+   <script src="js/coin-notes.js?v=11"></script>
+   <script src="js/library.js?v=3"></script>
+   <script src="js/script.js?v=21"></script>
 </body>
 </html>
 
