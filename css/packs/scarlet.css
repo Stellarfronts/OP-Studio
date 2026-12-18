@@ -1,0 +1,78 @@
+/* Scarlet Conservatory | tufted velvet, silk ribbon and warm window light */
+.ops-scene.velvet > i::before {
+    background-size: 122px 95px;
+    background-repeat: repeat;
+}
+[data-finish=scarlet] {
+    --livery: #492017;
+    --tint: #fff0d5;
+    --trim: #bb8544;
+    --pack-progress: #c89144;
+    --grain: linear-gradient(120deg, #fff6d925, transparent 65%);
+}
+html[data-finish=scarlet] body.material {
+    --pearl: 255 248 208;
+    --tide: 255 193 115;
+    --iris: 247 142 89;
+    --jade: 167 193 104;
+    --pack-button: linear-gradient(155deg,#bf785e55,transparent 53%,#11030375);
+    --pack-border: inset 0 1px #ffecc596,inset 0 -1px #98402a44;
+}
+html[data-finish=scarlet] body.material:not(.dark) {
+    --text-color: #422119;
+    --secondary-text: #624535;
+    --accent-color: #9f2619;
+    --control-bg: #f2dfbe;
+    --control-hover-bg: #ead2a6;
+}
+html[data-finish=scarlet] body.material.dark {
+    --surface-bg: #301c1d;
+    --page-bg: #251514;
+    --accent-color: #f3bf84;
+    --text-color: #fff2da;
+    --secondary-text: #efcfae;
+}
+html[data-finish=scarlet] body .app-header {
+    box-shadow: inset 0 -3px #341514, inset 0 -4px #eac586;
+}
+html[data-finish=scarlet]:not([data-film=decorative]) body .app-header::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -10px;
+    height: 14px;
+    background: url(../../assets/pleated-trim.svg) center / auto 100% round no-repeat;
+    filter: drop-shadow(0 1px 1px #521f122e);
+    pointer-events: none;
+}
+html[data-finish=scarlet] body .app-header .op-jewel { z-index: 1; }
+html[data-finish=scarlet] .studio .app-header .typing-action:enabled {
+    border-radius: 45% 45% 50% 50%;
+    box-shadow: inset 0 0 0 1px #dfb372,inset 0 2px 3px #ffcb8c75,0 2px 3px #27040073;
+}
+html[data-finish=scarlet] body.material .app-shell > :is(#notesPanel,#mediaPanel) {
+    --surface-opacity: 68%;
+}
+html[data-finish=scarlet] body.studio[data-scene] > .ops-scene::after {
+    background: url(../../assets/conservatory-tulips.svg) bottom left / min(24vw, 340px) auto no-repeat,
+        radial-gradient(ellipse at 95% 100%,#ad321759,transparent 40%),
+        linear-gradient(125deg,#7783494d,transparent 35%,#ffbb7029),var(--reading-surface);
+}
+html[data-finish=scarlet] body.studio.dark[data-scene] > .ops-scene::after {
+    background-color: var(--reading-surface);
+    background-blend-mode: soft-light,normal,normal;
+}
+@media (max-width:1200px) {
+    html[data-finish=scarlet]:not([data-film=decorative]) body .app-header::after { height: 8px; bottom: -4px; }
+    html[data-finish=scarlet] body.studio[data-scene] > .ops-scene::after { background-size: 36vw auto,auto,auto; }
+}
+@media (forced-colors:active) {
+    html[data-finish=scarlet] body .app-header::after { display: none; }
+}
+/* Keep flowers in the media view when the checklist fills the screen. */
+@media (max-width: 959px) {
+    html[data-finish=scarlet] body.studio[data-scene]:not([data-panel=media]) > .ops-scene::after {
+        background-image: linear-gradient(125deg,#aa6a3420,transparent 55%,#d1622b18);
+        background-color: var(--reading-surface);
+        background-size: cover;
+    }
+}

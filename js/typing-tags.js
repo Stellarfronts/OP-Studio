@@ -18,20 +18,27 @@
         return clean(typing.data?.tags).some(tag => key(tag).includes(key(query).replace(/^#/, "")));
     }
 
-    function display(container, values) {
+    function display(container, values, onSelect) {
         const tags = clean(values);
         container.hidden = !tags.length;
         container.replaceChildren(...tags.map(tag => {
-            const chip = document.createElement("span");
+            const chip = document.createElement(onSelect ? "button" : "span");
+            if (onSelect) {
+                chip.type = "button";
+                chip.title = "View coin statistics for " + tag;
+                chip.setAttribute("aria-label", chip.title);
+                chip.setAttribute("aria-haspopup", "dialog");
+                chip.onclick = () => onSelect(tag);
+            }
             chip.textContent = tag;
             return chip;
         }));
     }
 
-    function decorate(card, typing) {
+    function decorate(card, typing, onSelect) {
         const tags = document.createElement("div");
         tags.className = "typing-tags";
-        display(tags, typing.data?.tags);
+        display(tags, typing.data?.tags, onSelect);
         if (!tags.hidden) card.querySelector(".portrait-summary").after(tags);
     }
 

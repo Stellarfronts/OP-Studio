@@ -1500,8 +1500,20 @@ function renderPersonality(selections) {
     resultInfo.hide();
     const dialog = document.getElementById("typingInsights");
     if (dialog.open) dialog.close();
+    const style = studioThemes.get("emblem");
+    const button = document.getElementById("openInsights");
+    const sample = document.getElementById("emblemSample");
+    button.querySelector("img")?.remove();
+    sample.replaceChildren();
+    sample.hidden = style === "off";
+    if (!sample.hidden) {
+        const emblem = personalityEmblems.image(selections, style);
+        const icon = emblem.cloneNode();
+        icon.alt = "";
+        button.append(icon);
+        sample.append(emblem);
+    }
     const output = document.getElementById("typingPreview");
-    output.classList.toggle("color-result", personalityResult.colors);
     const parts = personalityResult.parts(selections);
     output.replaceChildren(...parts.map(({text, topic}) => {
         if (!topic) return text;
@@ -1515,19 +1527,20 @@ function renderPersonality(selections) {
 
 function wireResultSettings() {
     const format = document.getElementById("resultFormat");
-    const colors = document.getElementById("resultColors");
+    const emblem = document.getElementById("emblemStyle");
+    emblem.onchange = () => studioThemes.set("emblem", emblem.value);
     let previous;
     studioThemes.subscribe(() => {
         format.value = personalityResult.format;
-        colors.checked = personalityResult.colors;
-        const current = format.value + colors.checked;
+        emblem.value = studioThemes.get("emblem");
+        const current = format.value + emblem.value;
         if (previous && previous !== current) {
             renderPersonality(getActiveTemplate()?.selections);
             if (showProjectsMenu) renderProjectsMenu();
         }
         previous = current;
     });
-    format.onchange = colors.onchange = () => personalityResult.configure(format.value, colors.checked);
+    format.onchange = () => studioThemes.set("format", format.value);
 }
 
 function applyTheme() {
@@ -2814,6 +2827,9 @@ const applyPairVisualState = (stateValue) => {
 
     pairCards.forEach((card, index) => {
         card.className = "option-card";
+        if ((index === 0 && state === 1) || (index === 1 && state === 3)) {
+            card.classList.add("precise-partial");
+        }
 
         card.style.removeProperty(
             "--precise-fill"
@@ -2991,6 +3007,7 @@ pairRow.addEventListener("pointerdown", (event) => {
 
         }
 
+        coinNotes.addButton(row, coin.id, true);
         row.appendChild(optionGrid);
         wireDefinitionGesture(row, activeTemplate, coin.id, coin.options.map(option => option.label).join(" and "));
         coinNotes.addButton(row, coin.id);
@@ -5981,7 +5998,14 @@ function suggestInterview(powerOn = false) {
 if (youtubeSearchInput) {
     youtubeSearchInput.addEventListener("focus", () => suggestInterview());
     document.addEventListener("pointerdown", event => {
-        if (!youtubeBrowsePanel?.contains(event.target)) hideInterview();
+        if (event.target === youtubeSearchInput || event.target.closest(".interview-suggestion")) return;
+        hideInterview();
+    }, true);
+    // Embedded players receive pointer events in their own document.
+    window.addEventListener("blur", () => {
+        setTimeout(() => {
+            if (document.activeElement?.tagName === "IFRAME") hideInterview();
+        }, 0);
     });
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") hideInterview();

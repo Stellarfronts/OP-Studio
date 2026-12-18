@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 460">
+ <defs>
+  <linearGradient id="petal" x2=".88" y2=".42"><stop stop-color="#fffefa"/><stop offset=".48" stop-color="#fffbdc"/><stop offset="1" stop-color="#e9af75"/></linearGradient>
+  <linearGradient id="leaf"><stop stop-color="#244735"/><stop offset=".5" stop-color="#6f914a"/><stop offset="1" stop-color="#c5cd6a"/></linearGradient>
+  <g id="tulip">
+   <path d="M1 4Q-4 128 46 342" stroke="#55763a" stroke-width="5" fill="none"/>
+   <path d="M0 18Q-30-8-9-48Q24-38 24-9Z" fill="url(#petal)"/>
+   <path d="M0 19Q-42 2-26-43Q-1-38 8 5Z" fill="url(#petal)"/>
+   <path d="M-5 19Q-22-23 26-45Q40 2 0 20Z" fill="url(#petal)"/>
+   <path d="M-3 18Q-17-18 24-43" fill="none" stroke="#fffdf5" stroke-width="2"/>
+  </g>
+ </defs>
+ <path d="M-15 465V21Q80 26 189 243Q35 106-15 465" fill="url(#leaf)"/>
+ <path d="M32 459Q-17 133 286 42Q157 152 32 459" fill="url(#leaf)"/>
+ <use href="#tulip" transform="translate(53 94) rotate(-12)"/>
+ <use href="#tulip" transform="translate(223 186) rotate(21) scale(.9)"/>
+ <path d="M24 474Q-25 250 193 236Q84 290 24 474M-10 481V229Q106 235 135 478" fill="url(#leaf)"/>
+ <use href="#tulip" transform="translate(118 236) rotate(-17) scale(1.24)"/>
+ <path d="M52 470Q98 332 303 311Q162 374 151 470" fill="url(#leaf)"/>
+</svg>

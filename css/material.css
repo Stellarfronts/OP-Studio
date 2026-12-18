@@ -16,15 +16,15 @@ body.material {
     --mat-pop: 0 12px 30px -7px rgb(var(--mat-shadow) / .22), 0 2px 5px rgb(var(--mat-shadow) / var(--mat-depth));
 }
 body.material.dark {
-    --mat-face: #2a2c30;
+    --mat-face: var(--surface-bg);
     --mat-light: rgb(255 255 255 / .105);
     --mat-edge: rgb(0 0 0 / .46);
     --mat-shadow: 0 0 0;
     --mat-depth: .32;
     --mat-tint: #92a8ce;
-    --mat-key: #3b3f47;
-    --mat-over: #494e58;
-    --mat-well: #202226;
+    --mat-key: var(--control-bg);
+    --mat-over: var(--control-hover-bg);
+    --mat-well: #303135;
     --mat-sheen: linear-gradient(158deg, rgb(255 255 255 / .067), transparent 52%, rgb(0 0 0 / .09));
 }
 .material .settings-label-group span,

@@ -1,0 +1,54 @@
+/* Precious metal and cut stone colors are independent of the selected pack. */
+[data-jewel-metal=silver] { --alloy: #b1bac2; --patina: #424b59; --glint: #f8ffff; }
+[data-jewel-metal=gold] { --alloy: #d4a44c; --patina: #6e4014; --glint: #fff5bc; }
+[data-jewel-metal=dark] { --alloy: #515462; --patina: #11121a; --glint: #bdc4cb; }
+[data-jewel-stone=emerald] { --cut: #00bd81; --depth: #002a20; --flash: #91ffcf; }
+[data-jewel-stone=ruby] { --cut: #e11948; --depth: #41001c; --flash: #ffafae; }
+[data-jewel-stone=sapphire] { --cut: #2865ee; --depth: #080f41; --flash: #8beaff; }
+[data-jewel-stone=crystal] { --cut: #cfdbea; --depth: #536484; --flash: #fff; }
+
+.op-jewel, .op-jewel * {
+    pointer-events: none !important;
+    user-select: none;
+}
+.op-jewel {
+    position: absolute;
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 1px .7px #06071285) drop-shadow(1px 3px 2px #12060c2b);
+}
+body > .op-jewel { position: fixed; }
+.op-jewel.jewel-library { width: 0; height: 0; filter: none; overflow: hidden; }
+[data-jewel-level]:not([data-jewel-level=off]) .portrait-summary { position: relative; }
+[data-jewel-level]:not([data-jewel-level=off]) .portrait-summary::after {
+    content: var(--corner-charm, none);
+    position: absolute;
+    pointer-events: none;
+    width: var(--charm-size);
+    aspect-ratio: 1;
+    top: 0;
+    left: 0;
+    transform: translate(-42%, -42%) rotate(45deg);
+    background: linear-gradient(130deg, var(--flash), var(--cut) 38%, var(--depth) 56%, var(--cut) 85%, white);
+    border: 1px solid var(--alloy);
+    box-shadow: inset 1px 1px 1px #fff9, 0 0 0 1px var(--patina), 0 0 0 2px var(--glint), 2px 2px 4px #0005;
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-jewel-motion=true] .jewel-swing {
+        transform-origin: 0 0;
+        animation: op-pendulum 12.8s ease-in-out infinite;
+        animation-delay: var(--phase);
+    }
+}
+@keyframes op-pendulum {
+    0%,100% { transform: rotate(.3deg); }
+    13% { transform: rotate(-1.25deg); }
+    26% { transform: rotate(.85deg); }
+    39% { transform: rotate(-.5deg); }
+    53% { transform: rotate(.25deg); }
+    69% { transform: rotate(-.65deg); }
+    85% { transform: rotate(1deg); }
+}
+@media (forced-colors: active), (max-width: 1200px), print {
+    .op-jewel, [data-jewel-level]:not([data-jewel-level=off]) .portrait-summary::after { display: none; }
+}

@@ -1,0 +1,86 @@
+.app-header {
+    --silver-icon: grayscale(1) brightness(1.22) contrast(.72) drop-shadow(0 1px .65px #29354366);
+    --bright-silver-icon: grayscale(1) brightness(1.54) contrast(.75) drop-shadow(0 1px .6px #0c162c66);
+}
+/* Default finish. Other packs retain their own palette and materials. */
+html:not([data-pack]) body.material:not(.dark) {
+    --page-bg: #f8f3e7;
+    --surface-bg: #fffdf5;
+    --soft-bg: #fbf8ef;
+    --control-bg: #eee9db;
+    --control-hover-bg: #e2e7d8;
+    --text-color: #203a30;
+    --secondary-text: #606557;
+    --muted-text: #777565;
+    --border-color: #dbd3bd;
+    --accent-color: #215c46;
+    --mat-tint: #af9765;
+    --mat-shadow: 72 51 20;
+    --mat-edge: #775f332b;
+    background: url(../assets/paper.svg), radial-gradient(ellipse at 28% 0%, #fffdf4, transparent 75%), var(--page-bg);
+}
+.studio #typingPanel { background: transparent; }
+/* Let the page show through between the two softly lit corners. */
+html:is(:not([data-pack]),[data-pack=institute]) body .app-header:not([data-scene]) {
+    background: transparent;
+    color: var(--text-color);
+    --divider: #15543c;
+    --header-icons: var(--silver-icon);
+}
+html:is(:not([data-pack]),[data-pack=institute]) body.dark .app-header:not([data-scene]) {
+    --header-icons: var(--bright-silver-icon);
+    --divider: #428165;
+}
+html:is(:not([data-pack]),[data-pack=institute]) .app-header:not([data-scene])::after {
+    content: "";
+    position: absolute;
+    inset: auto clamp(10px, 1.5vw, 22px) 0;
+    height: 3px;
+    background: var(--divider);
+    pointer-events: none;
+}
+html:is(:not([data-pack]),[data-pack=institute]) .app-header:not([data-scene]) :where(.app-brand,.page-title,#templateTitle,#viewModeLabel) {
+    color: var(--text-color);
+    caret-color: currentColor;
+    text-shadow: none;
+}
+html:is(:not([data-pack]),[data-pack=institute]) body:not(.dark) .app-header:not([data-scene]) .app-brand {
+    color: var(--divider);
+}
+html:not([data-pack]) .app-header:not([data-scene]) .compact-action img { filter: var(--header-icons); }
+@media (min-width:1201px) {
+    .app-header:not([data-scene]) #studioActions img:is(.notification-bell-icon,.settings-icon,.profile-icon,.action-metal) {
+        filter: var(--header-icons,var(--silver-icon));
+    }
+    html:not([data-pack]) #studioActions .typing-action:is(:hover,[aria-pressed=true]) {
+        background: var(--control-hover-bg);
+    }
+}
+html body.material .app-header .app-brand {
+    position: relative;
+    font: 400 23px/1 "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", serif;
+    font-variant: normal;
+    letter-spacing: .025em;
+    padding-left: 49px;
+}
+html body.material .app-brand::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 0;
+    transform: translateY(-50%);
+    left: -12px;
+    width: 57px;
+    height: 42px;
+    background: url(../assets/crest.svg?v=3) center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px #00170e40);
+}
+@media (max-width:1200px) {
+    html body.material .app-header .app-brand {
+        padding-left: 30px;
+        font-size: clamp(14px, 4vw, 19px);
+        letter-spacing: .01em;
+    }
+    html body.material .app-brand::before { left: -7px; width: 35px; height: 28px; }
+}
+
+

@@ -66,6 +66,11 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
 }
 .studio .coin-option-grid { grid-column: 2; }
 .studio .coin-note { grid-column: 3; }
+.studio .coin-note-left { grid-column: 1; }
+/* Move only the artwork so the tap targets stay clear of the definitions. */
+.studio .coin-row > .coin-note { --star-inset: clamp(4px, .5vw, 7px); }
+.studio .coin-row > .coin-note .star-light { translate: calc(-1 * var(--star-inset)) 0; }
+.studio .coin-row > .coin-note-left .star-light { translate: var(--star-inset) 0; }
 #coinContainer .option-definition { overflow-y: auto; }
 #coinContainer .state-definition-input { overflow-y: auto; }
 .studio .image-preview-card { max-width: 100%; }

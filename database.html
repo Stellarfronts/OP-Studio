@@ -5,19 +5,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Public Database - OP Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=30">
+    <link rel="stylesheet" href="css/style.css?v=61">
     <link rel="stylesheet" href="css/responsive.css">
     <script src="js/responsive.js" defer></script>
     <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
     <link rel="stylesheet" href="css/fonts.css?v=5">
     <link rel="stylesheet" href="css/material.css?v=5">
-    <link rel="stylesheet" href="css/lighting.css?v=1">
+    <link rel="stylesheet" href="css/lighting.css?v=3">
     <link rel="stylesheet" href="css/themes.css?v=1">
-    <script src="js/themes.js?v=1"></script>
+    <link rel="stylesheet" href="css/heritage.css?v=16">
+    <link rel="stylesheet" href="css/jewelry.css?v=3">
+    <script src="js/themes.js?v=22"></script>
+    <script defer src="js/jewelry.js?v=2"></script>
+    <link rel="stylesheet" href="css/backgrounds.css?v=2">
+    <link rel="stylesheet" href="css/packs/collection.css?v=1">
+    <script defer src="js/backgrounds.js?v=6"></script>
     <script src="js/lighting.js?v=2"></script>
-    <script src="js/fonts.js?v=2"></script>
-    <link rel="stylesheet" href="css/typing-tags.css?v=1">
-    <script src="js/typing-tags.js?v=1"></script>
+    <script src="js/fonts.js?v=3"></script>
+    <link rel="stylesheet" href="css/typing-tags.css?v=2">
+    <script src="js/typing-tags.js?v=2"></script>
 </head>
 <body class="material">
 <script>
@@ -30,7 +36,7 @@
 </script>
 <header class="app-header">
     <div class="app-brand">
-        OP Studio
+        OP League
     </div>
 
     <div class="header-main">
@@ -107,6 +113,7 @@
     Bookmarks
 </button>
 
+        <button type="button" id="openTagStats" aria-haspopup="dialog" disabled>Tag statistics</button>
         <button
             id="clearDatabaseFilters"
             type="button">
@@ -139,12 +146,23 @@
 
     </section>
 </main>
+<dialog id="tagStats" aria-labelledby="tagStatsTitle">
+    <form method="dialog">
+        <h2 id="tagStatsTitle">Coin statistics</h2>
+        <button type="submit" autofocus>Close</button>
+    </form>
+    <label>Category <select id="statsCategory"></select></label>
+    <p id="statsCount" role="status"></p>
+    <p>Each public typing counts once per tag, even if the same person was typed more than once. Percentages exclude unresolved choices. Search and filters do not change these totals.</p>
+    <div id="statsCoins"></div>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
 <script src="js/definition-preview.js?v=2"></script>
 <script src="js/personality.js?v=5"></script>
 <script src="js/portrait-thumbs.js?v=3"></script>
-    <script src="js/database.js?v=12"></script>
+<script src="js/tag-stats.js?v=1"></script>
+<script src="js/database.js?v=13"></script>
 </body>
 </html>

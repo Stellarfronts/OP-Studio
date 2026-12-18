@@ -1,0 +1,19 @@
+/* Substitute the header rule without changing header height or hit targets. */
+html[data-film=decorative] body.material .app-header::after {
+    content: "";
+    position: absolute;
+    inset: auto clamp(10px, 1.5vw, 22px) -3px;
+    height: 10px;
+    background: url(../assets/film-divider.svg?v=2) center / auto 100% round no-repeat;
+    pointer-events: none;
+}
+html[data-film=decorative] body.material .app-header,
+html[data-film=decorative] body.material .app-header .ops-scene::after {
+    box-shadow: none;
+}
+@media (max-width:1200px) {
+    html[data-film=decorative] body.material .app-header::after {
+        height: 7px;
+        bottom: -2.5px;
+    }
+}

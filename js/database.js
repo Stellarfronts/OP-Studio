@@ -25,6 +25,9 @@ const closeNotificationsBtn =
     document.getElementById("closeNotificationsBtn");
 
 let publicTypings = [];
+const tagStatsButton = document.getElementById("openTagStats");
+const showTagStats = tag => tagStats.open(publicTypings, tag);
+tagStatsButton.onclick = () => showTagStats();
 let currentUser = null;
 let userNotifications = [];
 let bookmarkedTypingIds = new Set();
@@ -807,7 +810,7 @@ ${
         `;
 
         portraitThumbs.decorate(card, typing);
-    typingTags.decorate(card, typing);
+        typingTags.decorate(card, typing, typing.visibility === "public" ? showTagStats : null);
         databaseEntries.appendChild(card);
 
         // Username
@@ -1532,7 +1535,8 @@ const { data, error } = await supabaseClient
         return;
     }
 
-   publicTypings = (data || []).sort(
+    tagStatsButton.disabled = false;
+    publicTypings = (data || []).sort(
     (a, b) =>
         new Date(b.created_at) -
         new Date(a.created_at)
@@ -1686,6 +1690,7 @@ function showDatabaseSection(section) {
     const showingDefinitions =
         section === "definitions";
 
+    tagStatsButton.hidden = showingDefinitions;
     typingsDatabaseSection.style.display =
         showingDefinitions
             ? "none"

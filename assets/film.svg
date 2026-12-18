@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+  <!-- Six-unit rails, eight perforations to a frame. Centre stays clear. -->
+  <defs>
+    <pattern id="holes" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#1e312b"/>
+      <rect x="1.45" y="1.75" width="3.1" height="2.5" rx=".4" fill="#f6e9c9"/>
+    </pattern>
+    <g id="rail">
+      <path fill="url(#holes)" d="M0 6h6v48H0z"/>
+      <path stroke="#c6995f" stroke-width=".6" d="M.5 6v48M5.6 6v48M0 6.4h6"/>
+      <path fill="#e1aa61" d="M4.6 10v4l1-2z"/>
+    </g>
+  </defs>
+  <path fill="#23352d" d="M0 0h6v6H0zm54 0h6v6h-6zM0 54h6v6H0zm54 0h6v6h-6z"/>
+  <use href="#rail"/>
+  <use href="#rail" transform="rotate(90 30 30)"/>
+  <use href="#rail" transform="rotate(180 30 30)"/>
+  <use href="#rail" transform="rotate(270 30 30)"/>
+</svg>

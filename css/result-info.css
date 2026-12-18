@@ -96,3 +96,25 @@
     .insight-line { grid-template-columns: 1fr; gap: 2px; }
     #typingInsights h2 { font-size: 15px; }
 }
+
+#emblemStyle {
+    min-width: 0;
+    max-width: 54%;
+    font: inherit;
+    color: var(--text-color);
+    background: var(--control-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 5px;
+}
+#openInsights:has(img) { opacity: 1; }
+#openInsights:has(img) > svg { display: none; }
+#openInsights > img { width: 28px; height: auto; pointer-events: none; }
+#emblemSample img, #typingInsights .insight-emblem {
+    display: block;
+    width: min(100%, 336px);
+    height: auto;
+    margin: 6px auto;
+    filter: drop-shadow(0 3px 3px #100a041f);
+}
+#emblemSample img { max-width: 190px; }

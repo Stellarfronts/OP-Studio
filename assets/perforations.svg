@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="80" viewBox="0 0 8 80">
+  <pattern id="perfs" width="8" height="10" patternUnits="userSpaceOnUse">
+    <path fill="#23352d" d="M0 0h8v10H0z"/>
+    <rect x="2" y="3" width="4" height="3.5" rx=".45" fill="#f7edd4"/>
+  </pattern>
+  <path fill="url(#perfs)" d="M0 0h8v80H0z"/>
+  <path stroke="#c19a5b" d="M.5 0v80M7.5 0v80M0 .5h8"/>
+</svg>

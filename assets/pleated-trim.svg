@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="15" viewBox="0 0 36 15">
+ <defs>
+  <linearGradient id="satin">
+   <stop stop-color="#b48a6b"/><stop offset=".2" stop-color="#fff0cc"/>
+   <stop offset=".38" stop-color="#fffdf3"/><stop offset=".5" stop-color="#f1d4aa"/>
+   <stop offset=".59" stop-color="#fff8dd"/><stop offset=".82" stop-color="#fff"/>
+   <stop offset="1" stop-color="#b6967e"/>
+  </linearGradient>
+  <g id="pleat">
+   <path d="M2 2H16L18 9Q9 19 0 9Z" fill="url(#satin)" stroke="#c09767" stroke-width=".5"/>
+   <path d="M.7 8Q9 17 17.3 8" stroke="#af8055" stroke-dasharray="1 1.5" fill="none" stroke-width=".75"/>
+   <path d="M7 4L5 10 8 5 11 10 10 4" fill="#c89e72" opacity=".35"/>
+  </g>
+ </defs>
+ <use href="#pleat"/><use href="#pleat" x="18"/>
+ <path d="M0 0H36V4H0" fill="#381912"/>
+ <path d="M0 1H36" stroke="#f5c06f" stroke-width=".8"/>
+</svg>

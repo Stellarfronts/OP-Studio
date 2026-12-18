@@ -288,40 +288,42 @@ const coinNotes = (() => {
         area.scrollTop = 0;
     }
 
-    function addButton(row, id) {
+    function addButton(row, id, left = false) {
         const group = groups.findIndex(g => g.slice(2).includes(id));
         if (group < 0) return;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "note-control coin-note";
+        if (left) button.classList.add("coin-note-left");
+        const gradientId = left ? id + "-left" : id;
         button.dataset.coin = id;
         const color = "#efbd42";
         button.style.setProperty("--ink", color);
         button.innerHTML = `
             <svg class="star-light" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
                 <defs>
-                    <radialGradient id="glow-${id}" gradientUnits="userSpaceOnUse" cx="14" cy="14" r="11">
+                    <radialGradient id="glow-${gradientId}" gradientUnits="userSpaceOnUse" cx="14" cy="14" r="11">
                         <stop stop-color="#fffefa"/>
                         <stop offset=".36" stop-color="${color}"/>
                         <stop offset=".58" stop-color="${color}" stop-opacity=".75"/>
                         <stop offset="1" stop-color="${color}" stop-opacity="0"/>
                     </radialGradient>
-                    <radialGradient id="diagonal-${id}" href="#glow-${id}" r="7.78" style="color:color-mix(in srgb, ${color} 75%, white)">
+                    <radialGradient id="diagonal-${gradientId}" href="#glow-${gradientId}" r="7.78" style="color:color-mix(in srgb, ${color} 75%, white)">
                         <stop stop-color="#fffefa"/>
                         <stop offset=".46" stop-color="currentColor" stop-opacity=".95"/>
                         <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
                     </radialGradient>
-                    <radialGradient id="haze-${id}">
+                    <radialGradient id="haze-${gradientId}">
                         <stop stop-color="#fffefa" stop-opacity=".94"/>
                         <stop offset=".3" stop-color="${color}" stop-opacity=".35"/>
                         <stop offset=".65" stop-color="${color}" stop-opacity=".09"/>
                         <stop offset="1" stop-color="${color}" stop-opacity="0"/>
                     </radialGradient>
                 </defs>
-                <circle cx="14" cy="14" r="6.5" fill="url(#haze-${id})"/>
+                <circle cx="14" cy="14" r="6.5" fill="url(#haze-${gradientId})"/>
                 <g fill="none" stroke-width=".4" stroke-linecap="butt">
-                    <path stroke="url(#glow-${id})" d="M14 3V25 M3 14H25"/>
-                    <path stroke="url(#diagonal-${id})" d="M8.5 8.5L19.5 19.5 M19.5 8.5L8.5 19.5"/>
+                    <path stroke="url(#glow-${gradientId})" d="M14 3V25 M3 14H25"/>
+                    <path stroke="url(#diagonal-${gradientId})" d="M8.5 8.5L19.5 19.5 M19.5 8.5L8.5 19.5"/>
                 </g>
             </svg>`;
         button.title = (locked ? "Highlight notes for " : "Highlight and add notes for ") + titles[id];
@@ -404,7 +406,11 @@ const coinNotes = (() => {
             const card = document.createElement("label");
             card.className = "note-entry";
             card.classList.toggle("general-note", entry.group === general);
-            if (entry.group !== general) card.style.setProperty("--ink", color);
+            if (entry.group !== general) {
+                card.dataset.noteGroup = entry.group;
+                if (coin) card.dataset.noteCoin = coin;
+                card.style.setProperty("--category-ink", color);
+            }
             card.classList.toggle("is-highlighted", selected !== null && coin === selected);
             if (entry.group !== general) {
                 const heading = document.createElement("span");

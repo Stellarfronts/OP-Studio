@@ -82,3 +82,99 @@ test("explicit defaults override pack preferences independently across reload an
     controls.packApply.onclick();
     assert.deepEqual([...store],[["opsDarkMode","true"],["opsThemePack","default"]]);
 });
+
+test("coin palette and royal decoration preferences persist independently", () => {
+    const store = new Map();
+    const {controls,root} = page(store);
+    assert.equal(root.dataset.coinPalette, "forest");
+    controls.royalDecor.checked = false;
+    controls.royalDecor.onchange();
+    assert.equal(root.dataset.coinPalette, "forest");
+    assert.equal(root.dataset.coinColor,"false");
+    assert.equal(controls.coinPalette.value,"none");
+    assert.equal(controls.notePalette.value,"heritage");
+    for (const value of ["none","heritage"]) {
+        controls.notePalette.value=value;
+        controls.notePalette.onchange();
+        const reload=page(store);
+        assert.equal(reload.root.dataset.notePalette,value);
+        assert.equal(reload.controls.coinPalette.value,"none");
+    }
+    controls.coinPalette.value = "none";
+    controls.coinPalette.onchange();
+    assert.equal(page(store).controls.coinPalette.value,"none");
+    for (const palette of ["forest","heritage"]) {
+        controls.coinPalette.value = palette;
+        controls.coinPalette.onchange();
+        const reload = page(store);
+        assert.equal(reload.controls.coinPalette.value, palette);
+        assert.equal(reload.controls.notePalette.value,"heritage");
+        assert.equal(reload.root.dataset.coinColor, "true");
+        assert.equal(reload.controls.royalDecor.checked, false);
+    }
+    store.set("opsNotePalette","forest");
+    assert.equal(page(store).controls.notePalette.value,"heritage");
+    for (const old of ["classic","alternating"]) {
+        store.set("opsCoinPalette",old);
+        assert.equal(page(store).controls.coinPalette.value,"none");
+    }
+});
+
+test("legacy film preferences leave the standard divider intact", () => {
+    const {root} = page(new Map([["opsFilmIntensity","decorative"]]));
+    assert.equal(root.dataset.film, undefined);
+});
+
+test("retired jewelry and tint overrides leave pack styling intact", () => {
+    const {theme,choose,root,controls} = page(new Map([["opsJewelLevel","ornate"],["opsProgressTint","ice"]]));
+    assert.equal(theme.get("jewelLevel"),"off");
+    assert.equal(root.dataset.progress,"star");
+    assert.equal(controls.jewelLevel,undefined);
+    assert.equal(controls.progressStyle,undefined);
+    choose("gothic");
+    assert.equal(theme.get("jewelDesign"),"cross");
+    choose("scarlet");
+    assert.equal(root.dataset.progress,"brass");
+});
+
+test("coordinated packs preview and apply without erasing user overrides", () => {
+    const store = new Map();
+    const {theme,choose,controls,root}=page(store);
+    theme.set("emblem","ancient");
+    const before = new Map(store);
+    for (const [name,background,nav] of [
+        ["scarlet","ivory","velvet"],["cards","forest","royal"],["institute","ivory","theme"],["royal","satin","royal"],
+        ["equestrian","ivory","forest"],["gothic","satin","satin"],["pearl","pearl","water"]
+    ]) {
+        choose(name);
+        assert.equal(root.dataset.finish,name);
+        assert.equal(theme.backdrop("page",false),background);
+        assert.equal(theme.backdrop("nav",false),nav);
+        assert.equal(theme.get("emblem"),"ancient");
+        assert.deepEqual(store,before);
+        controls.packCancel.onclick();
+        assert.equal(root.dataset.finish,undefined);
+    }
+    choose("institute");
+    controls.packApply.onclick();
+    const reload=page(store);
+    assert.equal(reload.root.dataset.finish,"institute");
+    assert.equal(reload.theme.backdrop("page",true),"forest");
+    store.set("opsSurfaceFinish","royal");
+    assert.equal(page(store).root.dataset.finish,"institute");
+    assert.equal(reload.theme.backdrop("nav",false),"theme");
+});
+
+test("Scarlet Conservatory previews its key and light without changing saved preferences", () => {
+    const store = new Map();
+    const {choose,controls,theme} = page(store);
+    choose("scarlet");
+    assert.equal(theme.get("jewelDesign"), "key");
+    assert.equal(theme.get("jewelMetal"), "gold");
+    assert.equal(theme.get("lighting"), "medium");
+    assert.equal(theme.backdrop("page",true), "royal");
+    assert.equal(store.size,0);
+    controls.packCancel.onclick();
+    assert.equal(theme.get("jewelLevel"), "off");
+    assert.equal(theme.get("lighting"), "off");
+});

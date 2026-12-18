@@ -5,8 +5,8 @@
         const font = studioThemes.get("font");
         if (font === "default") delete root.dataset.font;
         else root.dataset.font = font;
-        const radio = document.querySelector('#fontChoices input[value="' + font + '"]');
-        if (radio) radio.checked = true;
+        const picker = document.getElementById("fontChoices");
+        if (picker) picker.value = font;
         if (document.body && previous !== font) {
             previous = font;
             requestAnimationFrame(() => {

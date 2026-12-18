@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 76">
+  <defs>
+    <linearGradient id="gold" x2=".35" y2="1">
+      <stop stop-color="#a67428"/><stop offset=".4" stop-color="#e6c677"/>
+      <stop offset=".77" stop-color="#aa772a"/><stop offset="1" stop-color="#d6b061"/>
+    </linearGradient>
+    <g id="laurel" fill="url(#gold)">
+      <path d="M43 72Q4 58 10 19" stroke="#ae8035" stroke-width="1.8" fill="none"/>
+      <path d="M10 27Q5 16 15 6Q18 18 10 27
+               M10 38Q1 33 1 20Q10 25 10 38
+               M10 39Q9 26 20 20Q20 33 10 39
+               M15 50Q4 48 1 35Q13 39 15 50
+               M15 51Q11 40 21 34Q24 44 15 51
+               M25 62Q12 61 6 50Q20 51 25 62
+               M25 61Q16 53 24 45Q31 52 25 61
+               M39 71Q24 73 17 63Q30 62 39 71
+               M39 70Q28 65 31 55Q41 59 39 70"/>
+    </g>
+  </defs>
+  <use href="#laurel"/>
+  <use href="#laurel" transform="translate(112) scale(-1 1)"/>
+  <g transform="translate(24)">
+    <path fill="#fff3d5" d="M3 4H61V32Q61 58 32 73Q3 58 3 32Z"/>
+    <path fill="#104c37" d="M32 11C35 29 37 31 54 34C37 37 35 39 32 60C29 39 27 37 10 34C27 31 29 29 32 11Z"/>
+  </g>
+</svg>

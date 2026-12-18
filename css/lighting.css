@@ -11,61 +11,30 @@
 [data-lighting="medium"] { --light-level: .64; }
 [data-lighting="high"] { --light-level: 1; }
 
-@media not (forced-colors: active) {
-    [data-lighting] body.material {
-        --pearl: 255 255 255;
-        --tide: 6 176 204;
-        --jade: 23 171 135;
-        --iris: 134 115 223;
-        --orbit: #126782;
-        --wash: var(--light-level);
-        --reflection:
-            radial-gradient(ellipse 36% 2px at 32% 0, rgb(var(--pearl) / var(--light-level)), transparent),
-            radial-gradient(ellipse 36% 95px at 24% -30px, rgb(var(--pearl) / calc(.88 * var(--wash))), transparent),
-            radial-gradient(ellipse 65% 125px at 8% -26px, rgb(var(--tide) / calc(.35 * var(--wash))), transparent),
-            radial-gradient(ellipse 48% 95px at 55% -38px, rgb(var(--iris) / calc(.24 * var(--wash))), transparent),
-            radial-gradient(ellipse 60% 160px at 105% 110%, rgb(var(--jade) / calc(.24 * var(--wash))), transparent);
-    }
-    [data-lighting] body.material.dark {
-        --pearl: 208 250 255;
-        --tide: 44 212 232;
-        --jade: 32 218 167;
-        --iris: 156 151 251;
-        --orbit: #b1faff;
-        --wash: calc(.62 * var(--light-level));
-    }
-    [data-lighting] .material :is(.sidebar, .database-entry-card, .profile-card) {
-        background-image: var(--reflection),
-            linear-gradient(148deg, var(--mat-face) 24%, color-mix(in srgb, var(--mat-face) 95%, var(--mat-tint)));
-    }
-    [data-lighting] .material :is(#settingsMenu, .projects-menu, .account-menu, .popup-box) {
-        background-image: var(--reflection), var(--mat-sheen);
-    }
-    [data-lighting] .material .app-header {
-        background-image:
-            radial-gradient(ellipse 28% 2px at 72% 100%, rgb(var(--tide) / calc(.6 * var(--wash))), transparent),
-            radial-gradient(ellipse 38% 85px at 79% 140%, rgb(var(--tide) / calc(.27 * var(--wash))), transparent),
-            radial-gradient(ellipse 31% 100px at 10% -60%, rgb(var(--jade) / calc(.27 * var(--wash))), transparent);
-    }
-    /* Decorations occupy unused space only. No hit targets or layout boxes. */
-    [data-lighting] .material :is(.settings-menu-title, .library-heading) { position: relative; }
-    [data-lighting] .material :is(.settings-menu-title, .library-heading)::after {
+
+/* Sunlight stays in one place. Only its intensity changes. */
+@media screen and (forced-colors: none) {
+    html[data-lighting] body.material::after {
         content: "";
-        position: absolute;
+        position: fixed;
+        inset: 0;
+        z-index: 3;
         pointer-events: none;
-        right: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        width: min(44%, 132px);
-        height: 28px;
-        background: var(--orbit);
-        opacity: calc(.84 * var(--light-level));
-        --orbit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMzIgMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxnIHN0cm9rZS13aWR0aD0iLjc1Ij4KICAgIDxwYXRoIGQ9Ik0xIDE0aDI5bDQtM2gxOG0yOCA2aDE4bDQtM2gyOSIgb3BhY2l0eT0iLjU1Ii8+CiAgICA8ZWxsaXBzZSBjeD0iNjYiIGN5PSIxNCIgcng9IjQyIiByeT0iNi4zIiB0cmFuc2Zvcm09InJvdGF0ZSgtOCA2NiAxNCkiIG9wYWNpdHk9Ii43NCIvPgogICAgPHBhdGggZD0iTTQ2IDdxMjAgMTQgNDAgMTRNNTUgMTRsMTEtMTIgMTEgMTItMTEgMTJ6IiBvcGFjaXR5PSIuNjIiLz4KICAgIDxwYXRoIGQ9Ik02MiAxNGw0LTcgNCA3LTQgN3pNMTkgMTRsMy0zIDMgMy0zIDN6TTEwNyAxNGwzLTMgMyAzLTMgM3oiLz4KICA8L2c+CiAgPHBhdGggZmlsbD0iYmxhY2siIHN0cm9rZT0ibm9uZSIgZD0iTTY2IDVxMCA5IDcgOS03IDAtNyA5IDAtOS03LTkgNyAwIDctOU00MiAxMmwxIDMgMyAxLTMgMS0xIDMtMS0zLTMtMSAzLTF6TTkwIDhsMSAzIDMgMS0zIDEtMSAzLTEtMy0zLTEgMy0xeiIvPgo8L3N2Zz4K");
-        -webkit-mask: var(--orbit-mask) center / contain no-repeat;
-        mask: var(--orbit-mask) center / contain no-repeat;
+        user-select: none;
+        background: radial-gradient(ellipse 84% 105% at 22% -8%,
+            rgba(255, 253, 229, .54), rgba(255, 227, 162, .24) 35%,
+            rgba(255, 218, 143, .08) 66%, transparent 100%);
+        opacity: calc(var(--light-level) * .5);
     }
-    [data-lighting] .material .library-heading::after {
-        right: 48px;
-        width: min(32%, 112px);
+    @media (prefers-reduced-motion: no-preference) {
+        html[data-lighting] body.material::after {
+            animation: studio-sunlight 18s ease-in-out infinite;
+        }
     }
+}
+@keyframes studio-sunlight {
+    0%, 100% { opacity: calc(var(--light-level) * .2); }
+    28% { opacity: var(--light-level); }
+    53% { opacity: calc(var(--light-level) * .36); }
+    76% { opacity: calc(var(--light-level) * .78); }
 }

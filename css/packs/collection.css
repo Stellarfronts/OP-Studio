@@ -1,0 +1,190 @@
+/* The finish can follow a pack or be selected independently. */
+#settingsMenu .pack-controls select {
+    min-width: 0;
+    max-width: 64%;
+    padding: 5px;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    background: var(--control-bg);
+    border-radius: 6px;
+    font: inherit;
+}
+[data-finish=institute] {
+    --livery: #124937; --trim: #ae8540; --tint: #fff9e9;
+    --pack-progress: #218264;
+    --grain: url(../../assets/paper.svg);
+}
+[data-finish=royal] {
+    --livery: #892038; --trim: #ddbd74; --tint: #15223c;
+    --pack-progress: #f0cf83;
+    --grain: linear-gradient(115deg,#32446444,transparent 46%,#07112455);
+}
+[data-finish=equestrian] {
+    --livery: #653620; --trim: #b4894d; --tint: #f9edd8;
+    --pack-progress: #87603b;
+    --grain: url(../../assets/paper.svg),linear-gradient(115deg,#a2662812,transparent 50%,#875d3010);
+}
+[data-finish=gothic] {
+    --livery: #383542; --trim: #bcc3da; --tint: #1d1b28;
+    --pack-progress: #c4d5f2;
+    --grain: url(../../assets/paper.svg),radial-gradient(ellipse at 40% 0,#57526945,transparent 74%);
+}
+[data-finish=pearl] {
+    --livery: #136269; --trim: #83b9ba; --tint: #f7ffff;
+    --pack-progress: #148b9c;
+    --grain: linear-gradient(135deg,#cefff426,transparent 60%,#b0a8f51a);
+}
+html[data-finish] body.material {
+    --mat-tint: var(--trim);
+    --mat-edge: color-mix(in srgb,var(--trim) 40%,transparent);
+    --pack-track: color-mix(in srgb,var(--text-color) 20%,transparent);
+    --pack-surface: var(--grain);
+    --pack-border: inset 0 0 0 1px var(--mat-edge), inset 0 2px var(--mat-light);
+    --pack-button: linear-gradient(165deg,#fff2,transparent 55%,#0001);
+    --pack-frame-shadow: inset 0 0 0 1px var(--trim);
+    --mat-face: var(--surface-bg);
+    --mat-key: var(--control-bg);
+    --mat-over: var(--control-hover-bg);
+    --mat-well: var(--soft-bg);
+}
+html[data-finish] body.material:not(.dark) {
+    --surface-bg: color-mix(in srgb,var(--tint) 60%,white);
+    --page-bg: var(--tint);
+    --soft-bg: color-mix(in srgb,var(--surface-bg),var(--trim) 9%);
+    --control-bg: color-mix(in srgb,var(--surface-bg),var(--trim) 16%);
+    --control-hover-bg: color-mix(in srgb,var(--surface-bg),var(--trim) 30%);
+    --accent-color: var(--livery);
+    --text-color: #172e2a;
+    --secondary-text: #47514c;
+    --muted-text: #64685c;
+    --border-color: color-mix(in srgb,var(--trim) 45%,white);
+}
+html[data-finish] body.material.dark,
+html:is([data-finish=royal],[data-finish=gothic]) body.material:not(.dark) {
+    --page-bg: #172523;
+    --surface-bg: #20322e;
+    --control-bg: color-mix(in srgb,var(--surface-bg),white 10%);
+    --soft-bg: color-mix(in srgb,var(--surface-bg),white 6%);
+    --control-hover-bg: color-mix(in srgb,var(--surface-bg),white 18%);
+    --text-color: #fff7ea;
+    --secondary-text: #dbd8d0;
+    --muted-text: #babdc1;
+    --border-color: color-mix(in srgb,var(--surface-bg),var(--trim) 42%);
+    --accent-color: color-mix(in srgb,var(--trim),white 30%);
+    --mat-light: #ffffff16;
+    --mat-shadow: 5 8 14;
+    --mat-sheen: linear-gradient(158deg,#ffffff12,transparent 52%,#0001);
+    --pack-progress: #8ecfc1;
+    color-scheme: dark;
+}
+html:is([data-finish=royal],[data-finish=gothic]) body.material:is(.dark,:not(.dark)) {
+    --surface-bg: var(--tint);
+    --page-bg: color-mix(in srgb,var(--tint) 84%,black);
+    --pack-progress: var(--trim);
+}
+html[data-finish=pearl] body.material.dark {
+    --page-bg: #132129;
+    --surface-bg: #1b303a;
+    --pack-progress: #8ce3ee;
+}
+html[data-finish] body.material .app-shell > :is(#mediaPanel,#notesPanel) {
+    background-image: var(--reflection,none), var(--grain) !important;
+    background-color: color-mix(in srgb,var(--surface-bg) 73%, transparent) !important;
+    box-shadow: var(--pack-border) !important;
+}
+html[data-finish] body.material[data-scene] .app-shell > :is(#mediaPanel,#notesPanel) {
+    background-color: color-mix(in srgb,var(--surface-bg) var(--surface-opacity,80%), transparent) !important;
+}
+html:is([data-finish=royal],[data-finish=gothic]) body.material #coinContainer {
+    --letter: #fff6df;
+    --wash: 42%;
+}
+[data-finish] .studio #studioActions .typing-action:enabled,
+[data-finish] .studio .app-header .compact-action {
+    background: var(--pack-button),var(--livery);
+    color: #fff8eb;
+    box-shadow: inset 0 0 0 1px var(--trim), inset 0 2px #ffffff40,0 1px 2px #0003;
+}
+html[data-finish] body .app-header[data-scene] #studioActions .typing-action:enabled {
+    color: #fff8eb;
+    background: var(--pack-button),var(--livery);
+}
+html[data-finish] body .app-header[data-scene] .compact-action img { filter: brightness(0) invert(1); }
+[data-finish] .studio .app-header :is(.typing-action,.compact-action):hover { filter: brightness(1.22); }
+[data-finish] .material #settingsMenu :is(#themeBtn,#packApply) {
+    color: #fff9e8;
+    background: var(--pack-button),var(--livery);
+    box-shadow: inset 0 0 0 1px var(--trim);
+}
+[data-finish=royal] .studio .app-header :is(.typing-action,.compact-action) {
+    border-radius: 50%;
+    --pack-button: linear-gradient(140deg,#ffe6925e,transparent 52%,#0a1022a8);
+    --livery: #15223c;
+}
+[data-finish=equestrian] .studio .app-header {
+    --pack-button: url(../../assets/paper.svg),linear-gradient(#9f634175,#69392022 56%,#250f0655);
+    box-shadow: inset 0 -2px #aa8246, inset 0 -5px #6b3724;
+}
+[data-finish=equestrian] .studio .app-shell > .sidebar {
+    outline: 1px dashed #a27e4d91;
+    outline-offset: -4px;
+}
+[data-finish=gothic] .app-header .app-brand {
+    font-variant: small-caps;
+    letter-spacing: .06em;
+}
+[data-finish=gothic] .studio .app-header {
+    --pack-button: linear-gradient(125deg,#e5edff4d,#68748625 33%,#10121e99 51%,#d9d9ed47);
+    box-shadow: inset 0 -1px #afb3c7,inset 0 -3px #343346,inset 0 -4px #838897;
+}
+[data-finish=pearl] .studio .app-shell > * { --pack-border: inset 0 1px #ffffffb3,inset 0 -1px #6cafaf63,0 2px 9px #24415814; }
+[data-finish=pearl] .material .progress-bar { filter: drop-shadow(0 0 2px #56d5e29c); }
+html[data-progress=star] .studio .center-top-stats { --hud-fill: #efbd42; }
+html[data-progress=brass] .studio .center-top-stats { --hud-fill: #bd9141; }
+@media (max-width:1200px) {
+    html[data-finish] body .app-header[data-scene] #studioActions .typing-action:enabled {
+        color: var(--text-color);
+        background: transparent;
+        box-shadow: none;
+    }
+}
+
+html[data-finish] body.studio[data-scene] > .ops-scene::after {
+    background: color-mix(in srgb,var(--surface-bg) var(--surface-opacity,80%), transparent);
+}
+html[data-finish] body.studio #studioActions .typing-action[aria-pressed=true] {
+    box-shadow: inset 0 0 0 2px var(--trim), inset 0 2px 6px #0008;
+}
+html[data-finish=gothic] .studio .app-header .typing-action:enabled { border-radius: 7px; }
+html[data-finish=equestrian] .studio .app-header .typing-action:enabled { border-radius: 5px; }
+html[data-finish=pearl] .studio .app-header .typing-action:enabled { border-radius: 9px; }
+
+/* Playing Cards uses the same pack controls, result trim and background layers. */
+[data-finish=cards] {
+    --tint: #fff5df;
+    --trim: #bc914b;
+    --livery: #8c1b30;
+    --grain: url(../../assets/paper.svg);
+    --pack-progress: #b88a37;
+}
+html[data-finish=cards] body.studio[data-scene] > .ops-scene::after { background: transparent; }
+html[data-finish=cards] body.material[data-scene] .app-shell > :is(#typingPanel,#mediaPanel,#notesPanel) {
+    background-color: color-mix(in srgb, var(--surface-bg) 97%,transparent) !important;
+}
+html[data-finish=cards] body.material #typingPanel {
+    background-image: var(--grain) !important;
+    background-color: var(--surface-bg) !important;
+}
+html[data-finish=cards] body.material .sidebar {
+    --pack-border: inset 0 0 0 1px #b38b45, inset 0 0 0 4px var(--surface-bg), inset 0 0 0 5px #9c303653;
+}
+[data-finish=cards] .app-header .ops-scene::after {
+    background: url(../../assets/card-weave.svg),var(--veil);
+    box-shadow: inset 0 -2px #d7b678;
+}
+html[data-finish=cards] .studio .app-header .typing-action:enabled {
+    border-radius: 5px;
+    --livery: #1b2c33;
+}
+html[data-finish=cards] .studio .app-header :is(#publishBtn,#newTemplateBtn).typing-action:enabled { --livery: #9f1f34; }
+

@@ -44,3 +44,78 @@
     #publishTags { font-size: 16px; }
     #publishDialog #tagOptions button { min-height: 36px; }
 }
+.database-entry-card .typing-tags button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    min-height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--control-bg);
+    color: var(--text-color);
+    font-size: 12px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.database-entry-card .typing-tags button::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    flex: none;
+    background: linear-gradient(currentColor 0 0) left bottom / 2px 40%,
+        linear-gradient(currentColor 0 0) center bottom / 2px 100%,
+        linear-gradient(currentColor 0 0) right bottom / 2px 70%;
+    background-repeat: no-repeat;
+    opacity: .72;
+}
+.database-entry-card .typing-tags button:hover, #tagStats button:hover { background: var(--control-hover-bg); }
+.database-page :is(.typing-tags button,#openTagStats):focus-visible { outline: 2px solid var(--accent-color); }
+#tagStats {
+    box-sizing: border-box;
+    width: min(470px, 94vw);
+    max-height: 85dvh;
+    padding: 16px;
+    background: var(--surface-bg);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--mat-pop);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+#tagStats::backdrop { background: #10192266; }
+#tagStats :is(form,label,h3) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+#tagStats h2 { font-size: 19px; margin: 0; }
+#tagStats label { margin-top: 14px; }
+#tagStats :is(button,select) {
+    background: var(--control-bg);
+    color: inherit;
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font: inherit;
+    cursor: pointer;
+    min-width: 0;
+}
+#statsCategory { flex: 1; }
+#tagStats p, #tagStats small { font-size: 12px; color: var(--secondary-text); line-height: 1.45; font-weight: 400; }
+#tagStats #statsCount { color: inherit; font-weight: 600; margin-bottom: 0; font-size: 14px; }
+#statsCoins section { padding: 12px 0; border-top: 1px solid var(--border-color); }
+#statsCoins h3 { font-size: 14px; margin: 0; flex-wrap: wrap; }
+#statsCoins section div {
+    display:grid;
+    grid-template-columns: minmax(5em,auto) 1fr auto;
+    gap: 8px;
+    align-items:center;
+    margin-top:6px;
+    font-size:13px;
+    font-variant-numeric:tabular-nums;
+}
+#statsCoins i { height: 5px; border-radius: 2px; background:linear-gradient(to right,var(--accent-color) var(--share),var(--control-bg) var(--share)); }
+@media (pointer:coarse) {
+    .database-entry-card .typing-tags button, #tagStats :is(button,select) { min-height: 40px; }
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
+  <defs>
+    <pattern id="holes" width="5" height="12" patternUnits="userSpaceOnUse">
+      <rect x="1" y=".7" width="3" height="1.75" rx=".35" fill="#fff"/>
+      <rect x="1" y="9.55" width="3" height="1.75" rx=".35" fill="#fff"/>
+    </pattern>
+  </defs>
+  <rect width="40" height="12" fill="#090909"/>
+  <rect width="40" height="12" fill="url(#holes)"/>
+  <path d="M1 3.2h18v5.6H1zm20 0h18v5.6H21z" fill="#fff" opacity=".68"/>
+</svg>

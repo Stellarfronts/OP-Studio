@@ -1,0 +1,61 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OP Studio · Emblem studies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1240px;padding:4vw;background:#f7f2e6;color:#193e33;font:15px system-ui}
+header{border-bottom:1px solid #ac935f;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2{font:normal 34px Georgia,serif;margin:8px 0 20px}
+h2{font-size:22px;margin:15px 0}
+small{letter-spacing:.16em;text-transform:uppercase}
+main,form{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+figure{margin:0;text-align:center;background:#fffcf5;padding:18px 6px 4px;box-shadow:0 2px 6px #48340912}
+figure:last-child{background:#081b25;color:#a2ede2}
+img{display:block;width:100%;filter:drop-shadow(1px 4px 3px #0003)}
+form{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+label{display:grid;gap:6px}
+select,button{font:inherit;padding:8px;background:#fffdf6;color:inherit;border:1px solid #baa576;border-radius:4px}
+button{cursor:pointer;margin-right:6px}
+@media(max-width:720px){main{grid-template-columns:1fr}img{max-height:205px}}
+</style>
+<header><div><small>OP Studio &nbsp; / &nbsp; Design studies</small><h1>Personality emblems</h1></div><h2 id="type"></h2></header>
+<main></main>
+<button id="clear">Clear coins</button><button id="sample">Load example</button>
+<form></form>
+<p>Each study uses the same selections. The animal controls are independent here so you can inspect each mark, even in combinations outside the valid type library.</p>
+<a href="../../EMBLEMS.md">Coin-to-design map</a>
+<script src="../../js/personality.js"></script>
+<script src="../../js/emblems.js"></script>
+<script>
+const example={od:"O",diDe:"Di",oiOe:"Oe",ns:"S",ft:"F",cb:"C",sp:"P",fDeMDe:"fDe",fSmS:"fS",numOneFour:"#4",numTwoThree:"#3",special:"(B)"};
+const form=document.querySelector("form");
+const choices={od:["O","D"],diDe:["Di","De"],oiOe:["Oi","Oe"],ns:["N","S"],ft:["F","T"],cb:["C","B"],sp:["S","P"],fDeMDe:["fDe","mDe"],fSmS:["fS","mS"],numOneFour:["#1","#4"],numTwoThree:["#2","#3"],special:["(C)","(S)","(P)","(B)"]};
+const labels={"#1":"Int","#4":"Ext","#2":"Gen","#3":"Spec"};
+for(const [key,values] of Object.entries(choices)){
+    const label=document.createElement("label"),select=document.createElement("select");
+    label.textContent=key==="special"?"Last animal":values.map(v=>labels[v]||v).join(" / ");
+    select.name=key;
+    select.add(new Option("Unresolved",""));
+    for(const value of values) select.add(new Option(labels[value]||value,value));
+    label.append(select);form.append(label);
+}
+function draw(){
+    const s=Object.fromEntries(new FormData(form));
+    document.querySelector("#type").textContent=personalityResult.text(s,"standard");
+    document.querySelector("main").replaceChildren(...personalityEmblems.styles.map((style,i)=>{
+        const fig=document.createElement("figure"),title=document.createElement("h2");
+        title.textContent=["Varsity pennant","Collegiate insignia","Ancient technology"][i];
+        fig.append(personalityEmblems.image(s,style),title);return fig;
+    }));
+}
+form.onchange=draw;
+document.querySelector("#clear").onclick=()=>{form.reset();draw()};
+document.querySelector("#sample").onclick=()=>{
+    for(const [key,val] of Object.entries(example)) form.elements[key].value=val;
+    draw();
+};
+document.querySelector("#sample").click();
+</script>
+</html>

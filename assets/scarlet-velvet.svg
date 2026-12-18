@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="84" viewBox="0 0 108 84">
+ <defs>
+  <radialGradient id="puff" cx=".38" cy=".25" r=".73">
+   <stop stop-color="#ef6039"/><stop offset=".44" stop-color="#c72e1b"/>
+   <stop offset=".83" stop-color="#8d150f"/><stop offset="1" stop-color="#570a0a"/>
+  </radialGradient>
+  <radialGradient id="stud" cx=".3" cy=".26">
+   <stop stop-color="#f5864e"/><stop offset=".6" stop-color="#b32412"/><stop offset="1" stop-color="#610909"/>
+  </radialGradient>
+  <g id="pad">
+   <path d="M0-42Q25-17 54 0Q21 22 0 42Q-21 22-54 0Q-25-17 0-42" fill="url(#puff)"/>
+   <path d="M-48-4Q-19-23-4-38" fill="none" stroke="#ffad70" opacity=".48"/>
+  </g>
+  <g id="button">
+   <circle r="10" fill="#750d0b" opacity=".42"/>
+   <path fill="#570705" opacity=".45" d="M0 0L-18-20-5 0-16 12 0 4 14 19 4 0 18-14Z"/>
+   <circle r="5.5" fill="url(#stud)" stroke="#8f1b12"/>
+   <path d="M-5 4Q0 9 5 4" fill="none" stroke="#ff9866" opacity=".65"/>
+  </g>
+ </defs>
+ <rect width="108" height="84" fill="#911711"/>
+ <use href="#pad"/><use href="#pad" x="108"/><use href="#pad" y="84"/><use href="#pad" x="108" y="84"/>
+ <use href="#pad" x="54" y="42"/>
+ <use href="#button" x="54"/><use href="#button" x="54" y="84"/>
+ <use href="#button" y="42"/><use href="#button" x="108" y="42"/>
+</svg>

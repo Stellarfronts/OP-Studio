@@ -74,6 +74,12 @@ const resultInfo = (() => {
         const version = ++request;
         dialog.querySelector("h2").textContent = result.textContent;
         body.replaceChildren();
+        const style = studioThemes.get("emblem");
+        if (style !== "off") {
+            const emblem = personalityEmblems.image(template.selections,style);
+            emblem.className = "insight-emblem";
+            body.append(emblem);
+        }
         body.append(node("p", m.valid
             ? (m.complete ? "Complete typing" : m.count + " possible types · Only resolved information is shown.")
             : "These selections conflict. Check the animal choices against Oi/Oe and Di/De before interpreting the stack.", "insight-caption"));

@@ -5,20 +5,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Typing Checklist Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=54">
+    <link rel="stylesheet" href="css/style.css?v=61">
     <link rel="stylesheet" href="css/library.css?v=2">
-    <link rel="stylesheet" href="css/responsive.css?v=8">
-    <link rel="stylesheet" href="css/result-info.css">
+    <link rel="stylesheet" href="css/responsive.css?v=10">
+    <link rel="stylesheet" href="css/result-info.css?v=2">
     <link rel="stylesheet" href="css/portraits.css?v=6">
     <script src="js/responsive.js?v=4" defer></script>
     <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
-    <link rel="stylesheet" href="css/fonts.css?v=6">
-    <link rel="stylesheet" href="css/material.css?v=14">
-    <link rel="stylesheet" href="css/lighting.css?v=1">
+    <link rel="stylesheet" href="css/fonts.css?v=7">
+    <link rel="stylesheet" href="css/material.css?v=15">
+    <link rel="stylesheet" href="css/lighting.css?v=3">
     <link rel="stylesheet" href="css/themes.css?v=3">
-    <script src="js/themes.js?v=1"></script>
+    <link rel="stylesheet" href="css/heritage.css?v=16">
+    <link rel="stylesheet" href="css/ceremonial.css?v=13">
+    <link rel="stylesheet" href="css/jewelry.css?v=3">
+    <script src="js/themes.js?v=22"></script>
+    <script defer src="js/jewelry.js?v=2"></script>
+    <link rel="stylesheet" href="css/backgrounds.css?v=8">
+    <link rel="stylesheet" href="css/packs/collection.css?v=8">
+    <link rel="stylesheet" href="css/packs/scarlet.css?v=2">
+    <script defer src="js/backgrounds.js?v=6"></script>
     <script src="js/lighting.js?v=2"></script>
-    <script src="js/fonts.js?v=2"></script>
+    <script src="js/fonts.js?v=3"></script>
     <link rel="stylesheet" href="css/typing-tags.css?v=1">
     <script src="js/typing-tags.js?v=1"></script>
 </head>
@@ -27,7 +35,7 @@
 <header class="app-header">
 
     <div class="app-brand">
-        OP Studio
+        OP League
     </div>
 
     <div class="header-main">
@@ -50,7 +58,7 @@
     </div>
 
     <button class="compact-action" id="openLibrary" title="Saved Typings" aria-label="Saved Typings" aria-controls="projectsMenu" aria-expanded="false" type="button">
-        <img class="studio-icon" src="assets/navigation/library.svg" width="21" height="21" alt="" aria-hidden="true" draggable="false">
+        <img class="studio-icon" src="assets/navigation/saved-typings.svg" width="21" height="21" alt="" aria-hidden="true" draggable="false">
     </button>
     <button class="compact-action" id="openActions" aria-controls="studioActions" aria-expanded="false" aria-label="Menu" type="button">
         <img class="studio-icon" src="assets/navigation/menu.svg" width="21" height="21" alt="" aria-hidden="true" draggable="false">
@@ -58,20 +66,20 @@
     <div class="header-actions" id="studioActions">
 
 <button id="clearBtn" type="button">Clear All</button>
-<button id="newTemplateBtn" class="typing-action" type="button" title="New typing" aria-label="New typing">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h9M14 3v6h6l-6-6ZM18 13v8m-4-4h8"/></svg>
-</button>
-<button id="projectsBtn" class="typing-action" type="button" title="Saved Typings" aria-label="Saved Typings" aria-expanded="false" aria-controls="projectsMenu">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20"/></svg>
-</button>
 <button id="lockBtn" class="typing-action" type="button" title="Lock definitions" aria-label="Lock definitions" aria-pressed="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path class="locked" d="M8 10V7a4 4 0 0 1 8 0v3"/><path class="unlocked" d="M8 10V7a4 4 0 0 1 8 0"/><path d="M12 14v3"/></svg>
-</button>
-<button id="publishBtn" class="typing-action" type="button" title="Publish" aria-label="Publish">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/></svg>
+    <img class="action-metal locked" src="assets/navigation/locked.svg" width="19" height="19" alt="" aria-hidden="true" draggable="false"><img class="action-metal unlocked" src="assets/navigation/unlocked.svg?v=2" width="19" height="19" alt="" aria-hidden="true" draggable="false">
 </button>
 <button id="databaseBtn" class="typing-action" type="button" title="Database" aria-label="Database">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8.5" ry="3.5"/><path d="M3.5 5.5v13a8.5 3.5 0 0 0 17 0v-13M3.5 12a8.5 3.5 0 0 0 17 0"/></svg>
+    <img class="action-metal database" src="assets/navigation/database.svg?v=2" width="19" height="19" alt="" aria-hidden="true" draggable="false">
+</button>
+<button id="publishBtn" class="typing-action" type="button" title="Publish typing" aria-label="Publish typing">
+    <img class="action-metal publish" src="assets/navigation/publish.svg" width="19" height="19" alt="" aria-hidden="true" draggable="false">
+</button>
+<button id="newTemplateBtn" class="typing-action" type="button" title="New typing" aria-label="New typing">
+    <img class="action-metal" src="assets/navigation/new-typing.svg" width="19" height="19" alt="" aria-hidden="true" draggable="false">
+</button>
+<button id="projectsBtn" class="typing-action" type="button" title="Saved Typings" aria-label="Saved Typings" aria-expanded="false" aria-controls="projectsMenu">
+    <img class="action-metal" src="assets/navigation/saved-typings.svg" width="19" height="19" alt="" aria-hidden="true" draggable="false">
 </button>
 
 <button id="backToDatabaseBtn" type="button" style="display: none;">
@@ -159,10 +167,6 @@
             <option value="axes">X XX XX XX/X(X) #x</option>
         </select>
     </label>
-    <label class="settings-row result-setting">
-        <strong>Result glow</strong>
-        <input id="resultColors" type="checkbox">
-    </label>
     <div class="settings-row">
         <div class="settings-label-group">
             <strong>Appearance</strong>
@@ -173,12 +177,57 @@
             Dark
         </button>
     </div>
+    <details id="backgroundOptions">
+        <summary>Backgrounds &middot; <span id="bgMode"></span> mode</summary>
+        <p>Applies to the page and header. Light and dark modes save separately.</p>
+        <label>Preset<select id="bgPreset"></select></label>
+        <div class="scene-sample" hidden></div>
+        <div class="scene-actions">
+            <button id="bgUpload" type="button">Upload image</button>
+            <button id="bgDelete" type="button" hidden>Remove image</button>
+            <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+        </div>
+        <p>Uploads stay in this browser on this device.</p>
+        <div class="scene-actions">
+            <button id="bgReset" type="button">Reset background</button>
+        </div>
+        <p id="bgStatus" role="status"></p>
+    </details>
+    <label class="settings-row result-setting">
+        <strong>Personality emblem</strong>
+        <select id="emblemStyle">
+            <option value="off">Off</option>
+            <option value="pennant">Sports pennant</option>
+            <option value="insignia">Collegiate insignia</option>
+            <option value="ancient">Ancient technology</option>
+        </select>
+    </label>
+    <div id="emblemSample" hidden></div>
+    <label class="settings-row result-setting">
+        <strong>Coin highlights</strong>
+        <select id="coinPalette">
+            <option value="none">No color</option>
+            <option value="forest">Forest green</option>
+            <option value="heritage">Heritage</option>
+        </select>
+    </label>
+    <label class="settings-row result-setting">
+        <strong>Note highlights</strong>
+        <select id="notePalette">
+            <option value="none">No color</option>
+            <option value="heritage">Heritage</option>
+        </select>
+    </label>
+    <label class="settings-row result-setting">
+        <strong>Royal decorations</strong>
+        <input id="royalDecor" type="checkbox">
+    </label>
     <div class="pack-controls">
         <label class="settings-row result-setting">
             <strong>Theme pack</strong>
             <select id="themePack" aria-describedby="packHelp"></select>
         </label>
-        <div id="packHelp">Preview a pack, then apply it. Reset keeps personal choices.</div>
+        <div id="packHelp">Each pack includes its surface finish. Preview a pack, then apply it. Your background choices stay in place. Choose Theme default in Backgrounds to follow the pack.</div>
         <div class="pack-buttons">
             <button type="button" id="packReset">Reset theme</button>
             <button type="button" id="packDefaults">Use pack defaults</button>
@@ -198,14 +247,15 @@
             <option value="high">High</option>
         </select>
     </label>
-    <fieldset id="fontChoices">
-        <legend>Website font</legend>
-        <label><input type="radio" name="websiteFont" value="default" checked><span data-font="default">Default</span></label>
-        <label><input type="radio" name="websiteFont" value="pixel"><span data-font="pixel">Pixel/Tactical</span></label>
-        <label><input type="radio" name="websiteFont" value="times"><span data-font="times">Times New Roman</span></label>
-        <label><input type="radio" name="websiteFont" value="hand"><span data-font="hand">Handwritten</span></label>
-        <label><input type="radio" name="websiteFont" value="script"><span data-font="script">Cursive</span></label>
-    </fieldset>
+    <label class="settings-row result-setting"><strong>Website font</strong>
+        <select id="fontChoices" name="websiteFont">
+            <option value="default" data-font="default">Default</option>
+            <option value="pixel" data-font="pixel">Pixel/Tactical</option>
+            <option value="times" data-font="times">Times New Roman</option>
+            <option value="hand" data-font="hand">Handwritten</option>
+            <option value="script" data-font="script">Cursive</option>
+        </select>
+    </label>
 </div>
 
     <div
@@ -540,7 +590,7 @@
             <button id="portraitGoogle" type="submit">Google Images ↗</button>
         </form>
         <footer>
-            <p id="portraitNotice">Drag a photo back from Google Images or use Add image. Check age and usage rights first.</p>
+            <p id="portraitNotice">Drag and drop</p>
         </footer>
     </dialog>
     <aside id="resultHint" aria-label="Result component" hidden></aside>
@@ -575,8 +625,9 @@
 
    <script src="js/personality.js?v=5"></script>
    <script src="js/insights.js"></script>
-   <script src="js/result-info.js?v=2"></script>
-   <script src="js/coin-notes.js?v=26"></script>
+   <script src="js/emblems.js?v=1"></script>
+   <script src="js/result-info.js?v=3"></script>
+   <script src="js/coin-notes.js?v=28"></script>
    <script src="js/portrait-thumbs.js?v=3"></script>
     <script src="js/library.js?v=6"></script>
    <script src="js/portraits.js?v=4"></script>
@@ -587,7 +638,7 @@
    <script src="js/note-patterns.js?v=1"></script>
    <script src="js/radar-land.js?v=1"></script>
    <script src="js/radar-globe.js?v=1"></script>
-   <script src="js/script.js?v=60"></script>
+   <script src="js/script.js?v=65"></script>
 </body>
 </html>
 

@@ -15,11 +15,11 @@
 }
 
 body.dark {
-    --page-bg: #252423;
-    --surface-bg: #2d2c2b;
-    --soft-bg: #323130;
-    --control-bg: #393735;
-    --control-hover-bg: #45423f;
+    --page-bg: #343538;
+    --surface-bg: #3b3c40;
+    --soft-bg: #404145;
+    --control-bg: #494a4e;
+    --control-hover-bg: #55565a;
 
     --text-color: #f9fafb;
     --secondary-text: #d1d5db;
@@ -375,7 +375,7 @@ button:hover {
 
 .dark .center-top-stats {
     --hud-label: #dedede;
-    --hud-track: #494949;
+    --hud-track: #606166;
     --hud-fill: #75cfc6;
 }
 
@@ -413,8 +413,9 @@ button:hover {
     stroke-width: .75;
 }
 
-/* Adjacent clips keep the unfilled track from showing through the green. */
-#progressFill { stroke: var(--hud-fill); }
+/* Adjacent clips keep the unfilled track from showing through the fill. */
+#progressFill { stroke: #777; }
+.dark #progressFill, html:is([data-finish=royal],[data-finish=gothic]) #progressFill { stroke: #c5c5c5; }
 #eliminationWidth { width: var(--eliminated, 0%); }
 #remainingTrack { x: var(--eliminated, 0%); }
 @media (prefers-reduced-motion: no-preference) {
@@ -733,27 +734,6 @@ button:hover {
     user-select: text;
 }
 
-#typingPreview .result-placeholder { color: #777; }
-.dark #typingPreview .result-placeholder { color: #a3a3a3; }
-
-/* Keep the illumination inside the glyphs, including selectable punctuation. */
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-    @media (forced-colors: none) {
-        #typingPreview.color-result {
-            background-image: linear-gradient(180deg, #24447b 14%, #087891 48%, #225595 76%, #23385f);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        .dark #typingPreview.color-result {
-            background-image: linear-gradient(180deg, #94d7ff 10%, #fff 46%, #dcfaff 62%, #86ceff 90%);
-        }
-        #typingPreview.color-result::selection, #typingPreview.color-result *::selection {
-            color: HighlightText;
-            background: Highlight;
-        }
-    }
-}
 
 #notesArea.all-selected .note-entry:has(textarea:not(:placeholder-shown)) {
     background: color-mix(in srgb, var(--accent-color) 24%, var(--soft-bg));
@@ -3767,7 +3747,6 @@ background: var(--surface-bg);
     cursor: pointer;
 }
 
-#resultColors { accent-color: var(--accent-color); cursor: pointer; }
 #coinSelectionMode, #resultFormat {
     flex-shrink: 0;
     border: 1px solid var(--border-color);
@@ -5170,21 +5149,13 @@ body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 32px; }
     justify-content: center;
     color: var(--secondary-text);
 }
-#studioActions .typing-action svg {
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    pointer-events: none;
-}
+#studioActions .action-metal { pointer-events: none; filter: grayscale(1); }
+#openLibrary img.studio-icon { filter: grayscale(1) brightness(1.35); }
 #studioActions .typing-action:focus-visible { outline: 2px solid var(--accent-color); }
 #lockBtn[aria-pressed=true] .unlocked, #lockBtn[aria-pressed=false] .locked { display: none; }
 @media (min-width: 1201px) {
     #studioActions .typing-action { padding: 6px; min-width: 34px; }
-    #studioActions #lockBtn, #studioActions #notificationsPageBtn { margin-left: 7px; }
+    #studioActions #newTemplateBtn, #studioActions #notificationsPageBtn { margin-left: 7px; }
 }
 
 /* A stationary target overlay keeps every remaining type visible as Earth turns. */
