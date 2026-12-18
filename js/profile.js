@@ -1240,7 +1240,7 @@ function getFilteredProfileTypings() {
 
                 if (
                     search &&
-                    !title.includes(search)
+                    !title.includes(search) && !typingTags.matches(typing, search)
                 ) {
                     return false;
                 }
@@ -1489,6 +1489,7 @@ ${
     `;
 
     portraitThumbs.decorate(card, typing);
+    typingTags.decorate(card, typing);
     const revealButton =
     card.querySelector(
         ".reveal-type-btn"

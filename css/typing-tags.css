@@ -1,0 +1,46 @@
+﻿.typing-tags:not([hidden]), #tagOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+}
+.typing-tags span, #publishDialog #tagOptions button {
+    background: var(--control-bg);
+    color: var(--secondary-text);
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 3px 7px;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    max-width: 100%;
+    box-shadow: none;
+}
+#viewTags { flex: none; margin: 6px 0; max-height: 18dvh; overflow-y: auto; }
+#publishDialog { overflow-y: auto; }
+#publishChoices, #publishChoices > * { min-width: 0; }
+#publishChoices label { color: var(--secondary-text); font-size: 13px; }
+#publishTags {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-bg);
+    color: inherit;
+    font-size: 14px;
+}
+#tagOptions { margin-bottom: 6px; }
+#publishDialog #tagOptions button { min-height: 29px; text-align: center; cursor: pointer; }
+#publishDialog #tagOptions button:hover { background: var(--control-hover-bg); }
+#publishDialog #tagOptions button[aria-pressed=true] {
+    background: color-mix(in srgb, var(--accent-color) 18%, var(--surface-bg));
+    box-shadow: inset 0 0 0 1px var(--accent-color);
+    color: var(--text-color);
+}
+@media (pointer:coarse) {
+    #publishTags { font-size: 16px; }
+    #publishDialog #tagOptions button { min-height: 36px; }
+}

@@ -8,7 +8,8 @@ const coinNotes = (() => {
         ["mDe · fDe · mS · fS", "#6366f1", "fDeMDe", "fSmS"],
         ["Int drive · Ext drive · Spec · Gen", "#a855f7", "numOneFour", "numTwoThree"],
         ["General", "#94a3b8"],
-        ["(C) vs (S) vs (P) vs (B)", "#36a9a2", "special"]
+        ["(C) vs (S) vs (P) vs (B)", "#36a9a2", "special"],
+        ["Animal pair", "#28aba9", "pairCS", "pairCP", "pairBS", "pairBP"]
     ];
     // Group indices are saved with each note. Keep General at its original index.
     const general = 7;
@@ -18,6 +19,7 @@ const coinNotes = (() => {
         ns: "N vs S", ft: "F vs T", cb: "C vs B", sp: "S vs P",
         fDeMDe: "mDe vs fDe", fSmS: "mS vs fS",
         numOneFour: "Int vs Ext", numTwoThree: "Gen vs Spec",
+        pairCS: "C vs S", pairCP: "C vs P", pairBS: "B vs S", pairBP: "B vs P",
         special: "(C) vs (S) vs (P) vs (B)"
     };
     // Older entries only recorded a color group. Infer a coin only when unique.
@@ -30,33 +32,205 @@ const coinNotes = (() => {
     let grouped = false;
     let undoAll = null;
 
+    // A textarea's native selection stops at its boundary. For cross-note drags
+    // mirror the text at the same size so the browser can hit-test wrapped lines.
+    let drag, ranges, scrollFrame;
+    const syncFields = new WeakMap();
     function clearSelection() {
-        area.classList.remove("all-selected");
+        area.classList.remove("all-selected", "drag-selected");
+        if (ranges) {
+            for (const {mirror, field} of ranges) {
+                mirror.remove();
+                field.parentElement.classList.remove("title-selected");
+            }
+            ranges = null;
+        }
+        drag = null;
+        cancelAnimationFrame(scrollFrame);
+    }
+
+    function mirrorNotes() {
+        ranges = [...area.querySelectorAll("textarea")].map(field => {
+            const mirror = document.createElement("div");
+            mirror.className = "note-mirror";
+            mirror.setAttribute("aria-hidden", "true");
+            const style = getComputedStyle(field);
+            for (const key of ["font", "fontFamily", "fontSize", "fontWeight", "lineHeight",
+                "letterSpacing", "padding", "whiteSpace", "overflowWrap", "wordBreak", "textAlign"]) {
+                mirror.style[key] = style[key];
+            }
+            const card = field.parentElement;
+            const rect = field.getBoundingClientRect(), parent = card.getBoundingClientRect();
+            Object.assign(mirror.style, {left: rect.left - parent.left + "px", top: rect.top - parent.top + "px",
+                width: rect.width + "px", height: rect.height + "px"});
+            mirror.textContent = field.value;
+            card.append(mirror);
+            return {field, mirror, start: 0, end: 0};
+        });
+        area.classList.add("drag-selected");
+    }
+
+    function offsetAt(item, x, y) {
+        const {mirror, field} = item;
+        const rect = mirror.getBoundingClientRect();
+        if (y < rect.top || !field.value) return 0;
+        if (y >= rect.bottom) return field.value.length;
+        mirror.textContent = field.value;
+        mirror.style.pointerEvents = "auto";
+        const px = Math.max(rect.left + 1, Math.min(x, rect.right - 1));
+        const point = document.caretPositionFromPoint?.(px, y);
+        const range = point ? null : document.caretRangeFromPoint?.(px, y);
+        mirror.style.pointerEvents = "";
+        if (point?.offsetNode === mirror.firstChild) return point.offset;
+        if (range?.startContainer === mirror.firstChild) return range.startOffset;
+        return x < rect.left + rect.width / 2 ? 0 : field.value.length;
+    }
+
+    function paintDrag() {
+        if (!drag || !ranges) return;
+        const {x, y, anchor, field} = drag;
+        const bounds = area.getBoundingClientRect();
+        const py = Math.max(bounds.top + 2, Math.min(y, bounds.bottom - 2));
+        const origin = ranges.findIndex(item => item.field === field);
+        let target = ranges.findIndex(item => item.field.parentElement.getBoundingClientRect().bottom > py);
+        if (target < 0) target = ranges.length - 1;
+        const end = offsetAt(ranges[target], x, py);
+        const forward = target > origin || (target === origin && end >= anchor);
+        const first = Math.min(origin, target), last = Math.max(origin, target);
+        ranges.forEach((item, index) => {
+            const {field, mirror} = item;
+            const inside = index >= first && index <= last;
+            item.start = index === first ? (forward ? anchor : end) : 0;
+            item.end = !inside ? 0 : index === last ? (forward ? end : anchor) : field.value.length;
+            const title = inside && field.dataset.noteTitle &&
+                (item.end > item.start || index !== first || drag.fromTitle);
+            field.parentElement.classList.toggle("title-selected", Boolean(title));
+            const mark = document.createElement("span");
+            mark.textContent = field.value.slice(item.start, item.end);
+            mirror.replaceChildren(field.value.slice(0, item.start), mark, field.value.slice(item.end));
+        });
+        const speed = Math.min(18, Math.max(0, 18 - Math.min(y - bounds.top, bounds.bottom - y)));
+        if (speed && drag.down) {
+            const before = area.scrollTop;
+            area.scrollTop += y < bounds.top + 18 ? -speed : speed;
+            if (before !== area.scrollTop) scrollFrame = requestAnimationFrame(paintDrag);
+        }
+    }
+
+    function wireDragSelection() {
+        area.addEventListener("dragstart", event => event.preventDefault());
+        area.addEventListener("pointerdown", event => {
+            if (event.button !== 0) return;
+            if (ranges && editor) editor.setSelectionRange(0, 0);
+            clearSelection();
+            if (event.pointerType === "touch") return;
+            const card = event.target.closest(".note-entry");
+            if (!card) return;
+            const field = card.querySelector("textarea");
+            drag = {field, fromTitle: event.target !== field, down: true,
+                x: event.clientX, y: event.clientY, scroll: area.scrollTop};
+        });
+        document.addEventListener("pointermove", event => {
+            if (!drag?.down || !(event.buttons & 1)) return;
+            if (!ranges) {
+                const rect = drag.field.getBoundingClientRect();
+                if (!drag.fromTitle && event.clientY >= rect.top && event.clientY <= rect.bottom) return;
+                if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 3) return;
+                drag.field.focus({preventScroll: true});
+                mirrorNotes();
+                const start = ranges.find(item => item.field === drag.field);
+                drag.anchor = drag.fromTitle ? 0 : offsetAt(start, drag.x, drag.y + drag.scroll - area.scrollTop);
+            }
+            drag.x = event.clientX;
+            drag.y = event.clientY;
+            cancelAnimationFrame(scrollFrame);
+            paintDrag();
+        });
+        document.addEventListener("pointerup", () => {
+            if (!drag) return;
+            drag.down = false;
+            if (!ranges) { drag = null; return; }
+            const item = ranges.find(item => item.end > item.start);
+            if (item) {
+                item.field.focus({preventScroll: true});
+                item.field.setSelectionRange(item.start, item.end);
+            }
+        });
+        document.addEventListener("pointercancel", clearSelection);
+        window.addEventListener("blur", () => { if (drag?.down) clearSelection(); });
+        area.addEventListener("click", event => {
+            if (ranges) { event.preventDefault(); event.stopImmediatePropagation(); }
+        }, true);
+    }
+
+    function noteText(field) {
+        return field.hasAttribute("data-list-draft") ? field.value.replace(/(?:^|\n)- $/, "") : field.value;
+    }
+
+    function hasNoteText(field) {
+        return Boolean(noteText(field));
     }
 
     function selectNotes(event) {
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
             event.key.toLowerCase() !== "a") return;
-        const fields = [...area.querySelectorAll("textarea")].filter(field => field.value);
+        clearSelection();
+        const fields = [...area.querySelectorAll("textarea")].filter(hasNoteText);
         if (!fields.length) return;
         event.preventDefault();
-        const field = event.target.value ? event.target : fields[0];
+        const field = hasNoteText(event.target) ? event.target : fields[0];
         field.focus({preventScroll: true});
         field.select();
-        if (fields.length > 1) area.classList.add("all-selected");
+        if (fields.length > 1 || field.hasAttribute("data-list-draft")) area.classList.add("all-selected");
     }
 
     function copyNotes(event) {
-        if (!area.classList.contains("all-selected") || !event.clipboardData) return;
+        if (!event.clipboardData) return;
+        if (ranges) {
+            const text = ranges.map(({field, start, end}) => {
+                const value = noteText(field).slice(start, end);
+                const title = field.parentElement.classList.contains("title-selected") && field.dataset.noteTitle;
+                return [title, value].filter(Boolean).join("\n");
+            }).filter(Boolean).join("\n");
+            event.preventDefault();
+            event.clipboardData.setData("text/plain", text);
+            if (event.type === "cut" && !locked) {
+                const part = ranges.find(item => item.end > item.start);
+                if (part) replaceText(part.field, part.start, part.end, "");
+            }
+            return;
+        }
+        const all = area.classList.contains("all-selected");
+        const field = event.target;
+        if (!all && (!field.matches("textarea[data-note-title]") ||
+            field.selectionStart === field.selectionEnd)) return;
+
+        // One heading per visible run, in the current display order.
+        const fields = all ? [...area.querySelectorAll("textarea")] : [field];
+        const text = fields.map(item => {
+            const value = noteText(item);
+            const selectedText = all ? value : value.slice(item.selectionStart, item.selectionEnd);
+            const title = item.dataset.noteTitle;
+            return title && selectedText ? title + "\n" + selectedText : selectedText;
+        }).filter(Boolean).join("\n");
+        if (!text) return;
         event.preventDefault();
-        // DOM order follows Chronological / By coin. Exclude labels and empty drafts.
-        const text = [...area.querySelectorAll("textarea")].map(field => field.value)
-            .filter(Boolean).join("\n");
         event.clipboardData.setData("text/plain", text);
-        if (event.type === "cut" && !locked) replaceText(editor, 0, editor.value.length, "");
+        if (event.type === "cut" && !locked) {
+            if (all) replaceText(editor, 0, editor.value.length, "");
+            else replaceText(field, field.selectionStart, field.selectionEnd, "");
+        }
+    }
+
+    function updateGeneralPrompt() {
+        const field = area.querySelector(".general-note textarea");
+        if (!field) return;
+        const hasHighlights = entries.some(e => e.group !== general && e.text.trim());
+        field.placeholder = hasHighlights ? "" : "Type your notes here\u2026";
     }
 
     function persistNotes() {
+        updateGeneralPrompt();
         template.noteEntries = entries.filter(e => e.text).map(e => ({...e}));
         template.notes = template.noteEntries.map(e => e.text).join("\n");
         save();
@@ -98,8 +272,10 @@ const coinNotes = (() => {
             area.addEventListener("keydown", selectNotes);
             area.addEventListener("copy", copyNotes);
             area.addEventListener("cut", copyNotes);
-            area.addEventListener("pointerdown", clearSelection);
-            area.addEventListener("focusout", clearSelection);
+            wireDragSelection();
+            area.addEventListener("focusout", event => {
+                if (!area.contains(event.relatedTarget) && !drag?.down) clearSelection();
+            });
             area.addEventListener("click", event => {
                 if (locked || event.target !== area) return;
                 start(null);
@@ -119,8 +295,8 @@ const coinNotes = (() => {
         button.type = "button";
         button.className = "note-control coin-note";
         button.dataset.coin = id;
-        button.style.setProperty("--ink", groups[group][1]);
-        const color = groups[group][1];
+        const color = "#efbd42";
+        button.style.setProperty("--ink", color);
         button.innerHTML = `
             <svg class="star-light" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
                 <defs>
@@ -153,6 +329,7 @@ const coinNotes = (() => {
         button.setAttribute("aria-pressed", selected === id);
         button.onclick = () => start(id);
         row.append(button);
+        return button;
     }
 
     function start(id) {
@@ -180,6 +357,24 @@ const coinNotes = (() => {
         area.scrollTop = scroll;
     }
 
+    // One native selection per visible run. Keep the backing entries in time order,
+    // including when By coin brings otherwise distant notes together.
+    function updateRun(run, value) {
+        let first = 0, last = run.length - 1;
+        while (first < last && value.startsWith(run[first].text + "\n")) {
+            value = value.slice(run[first++].text.length + 1);
+        }
+        while (last > first && value.endsWith("\n" + run[last].text)) {
+            value = value.slice(0, -run[last--].text.length - 1);
+        }
+        // Keep existing line boundaries for edits within multiple entries.
+        const lines = value.split("\n");
+        for (let i = first; i <= last; i++) {
+            const count = i === last ? lines.length : run[i].text.split("\n").length;
+            run[i].text = lines.splice(0, count).join("\n");
+        }
+    }
+
     function render(addDraft = false) {
         clearSelection();
         order.textContent = grouped ? "Chronological" : "By coin";
@@ -194,7 +389,15 @@ const coinNotes = (() => {
         const display = entries.slice();
         if (grouped) display.sort((a, b) => sortIndex(a) - sortIndex(b) ||
             groups[a.group].indexOf(coinOf(a)) - groups[b.group].indexOf(coinOf(b)));
-        for (const entry of display) {
+        const runs = [];
+        for (const item of display) {
+            const previous = runs.at(-1)?.[0];
+            if (previous && previous.group === item.group && coinOf(previous) === coinOf(item)) {
+                runs.at(-1).push(item);
+            } else runs.push([item]);
+        }
+        for (const run of runs) {
+            const entry = run[0];
             const [legacyTitle, color] = groups[entry.group];
             const coin = coinOf(entry);
             const title = titles[coin] || legacyTitle;
@@ -203,15 +406,34 @@ const coinNotes = (() => {
             card.classList.toggle("general-note", entry.group === general);
             if (entry.group !== general) card.style.setProperty("--ink", color);
             card.classList.toggle("is-highlighted", selected !== null && coin === selected);
-            if (entry.group !== general) card.textContent = title;
+            if (entry.group !== general) {
+                const heading = document.createElement("span");
+                heading.className = "note-title";
+                heading.textContent = title;
+                card.append(heading);
+            }
             const field = document.createElement("textarea");
+            if (entry.group !== general) field.dataset.noteTitle = title;
             field.setAttribute("aria-label", title + " notes");
             field.rows = 1;
-            field.value = entry.text;
+            // Seed only the editor so an untouched dash never becomes a saved note.
+            const listDraft = !locked && entry.group !== general && !run.at(-1).text;
+            field.value = run.map(item => item.text || (listDraft ? "- " : "")).join("\n");
+            let previousValue = field.value;
+            field.toggleAttribute("data-list-draft", listDraft);
             field.readOnly = locked;
             field.placeholder = "Type your notes here…";
-            if (addDraft && !selected ? entry.group === general : entry === entries.at(-1)) editor = field;
+            if (addDraft && !selected ? entry.group === general : run.includes(entries.at(-1))) editor = field;
             field.onfocus = () => { editor = field; };
+            function syncField() {
+                previousValue = field.value;
+                updateRun(run, field.value);
+                const emptyDraft = listDraft && run.at(-1).text === "- ";
+                if (emptyDraft) run.at(-1).text = "";
+                field.toggleAttribute("data-list-draft", emptyDraft);
+                fit(field);
+            }
+            syncFields.set(field, syncField);
             field.oninput = event => {
                 if (locked) return;
                 if (event.inputType === "historyUndo" || event.inputType === "historyRedo") clearSelection();
@@ -223,18 +445,28 @@ const coinNotes = (() => {
                     persistNotes();
                     return;
                 }
+                if (ranges) {
+                    const parts = ranges;
+                    clearSelection();
+                    undoAll = {field, original: previousValue, entries: entries.map(e => ({...e}))};
+                    for (const part of parts) {
+                        if (part.field === field || part.start === part.end) continue;
+                        part.field.setRangeText("", part.start, part.end);
+                        syncFields.get(part.field)();
+                    }
+                }
                 if (area.classList.contains("all-selected")) {
                     // The browser edits the focused field. Apply that replacement to
                     // the whole selection, keeping the other categories for Undo.
-                    undoAll = {field, original: entry.text, entries: entries.map(e => ({...e}))};
+                    undoAll = {field, original: previousValue, entries: entries.map(e => ({...e}))};
                     clearSelection();
                     entries = [entry];
+                    run.length = 1;
                     for (const sibling of [...area.children]) {
                         if (sibling !== card) sibling.remove();
                     }
                 }
-                entry.text = field.value;
-                fit(field);
+                syncField();
                 persistNotes();
             };
             field.onkeydown = listKey;
@@ -245,6 +477,7 @@ const coinNotes = (() => {
             area.append(card);
             fit(field);
         }
+        updateGeneralPrompt();
         area.dispatchEvent(new Event("scroll"));
     }
 
@@ -286,6 +519,10 @@ const coinNotes = (() => {
     }
 
     function listKey(event) {
+        if (ranges) {
+            if (/^(Escape|Arrow|Home|End|Page|Tab)/.test(event.key || "")) clearSelection();
+            else return;
+        }
         if (area.classList.contains("all-selected")) {
             if (event.key === "Escape" || /^(Arrow|Home|End|Page|Tab)/.test(event.key || "")) {
                 clearSelection();

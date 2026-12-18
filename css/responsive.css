@@ -48,13 +48,14 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
 .studio #typingPanel #coinContainer {
     box-sizing: border-box;
     padding-inline: 0;
-    scrollbar-gutter: stable both-edges;
+    scrollbar-width: none;
 }
+.studio #coinContainer::-webkit-scrollbar { display: none; }
 .studio:not(.youtube-expanded) #coinContainer {
-    overflow-y: auto;
-    overflow-x: hidden;
+    /* Pass unused trackpad movement to the zoomed viewport on either axis. */
+    overflow: auto;
     min-height: 0;
-    overscroll-behavior: contain;
+    overscroll-behavior: auto;
 }
 /* Keep the definitions on the panel centerline, independent of the star. */
 .studio .coin-row {
@@ -131,7 +132,9 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     }
     .studio #templateTitle {
         font-size: 16px;
-        padding: 6px 4px;
+        line-height: 22px;
+        padding: 9px 4px 7px;
+        border: 0;
         min-width: 0;
         max-width: 100%;
         width: 100%;
@@ -225,6 +228,20 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio .progress-bar { top: 0; }
     .studio .state-definition-card { min-width: 0; }
     .studio .state-definition-input { font-size: 14px; }
+    /* Let the main typing panel scroll all the way through both state definitions. */
+    .studio #coinContainer .state-definition-row .state-definition-input {
+        flex: none;
+        field-sizing: content;
+        height: var(--definition-height, auto) !important;
+        max-height: none;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        padding-bottom: 4px;
+    }
+    .studio #coinContainer .state-definition-row .definition-edge { display: none; }
+    .studio #coinContainer .state-definition-row {
+        margin-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
     .studio #coinContainer { padding: 4px 0 16px; align-content: start; }
     .studio .coin-row { gap: 0; --star-width: 40px; }
     .studio .coin-option-pair { min-width: 0; }
@@ -316,17 +333,17 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
         grid-auto-rows: max-content;
         gap: 3px;
         padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
-        touch-action: pan-y pinch-zoom;
+        touch-action: auto;
     }
     .studio .coin-row { --star-width: 34px; }
     .studio .coin-option-row .option-card {
-        min-height: 46px;
+        min-height: 49px;
         padding: 2px 17px 2px 0;
         gap: 4px;
     }
     .studio .coin-option-row .option-card:nth-child(2) { padding: 2px 0 2px 17px; }
     .studio #coinContainer .option-button {
-        font-size: 12px;
+        font-size: 13px;
         min-width: 32px;
         padding-inline: 4px;
         margin-inline: -4px;
@@ -336,7 +353,7 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio #coinContainer .state-definition-input,
     .studio #coinContainer .option-definition {
         min-width: 0;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.35;
         text-align: center !important;
         overflow-wrap: anywhere;
@@ -403,7 +420,15 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio #youtubeSearchInput { width: 0; height: 42px; font-size: 16px; padding: 4px; }
     .studio #youtubeExpandBtn { min-width: 40px; height: 42px; padding: 6px; }
     .studio .youtube-browse-results { top: 44px; max-height: min(300px, calc(var(--visible-height) - 155px)); }
+    .studio #mediaPanel #findPortraits:not([hidden]) {
+        top: 2px;
+        right: 6px;
+        width: 42px;
+        height: 42px;
+    }
     body.studio #mediaPanel #imageUploadArea {
+        /* Anchor portrait search to the same panel as the power control. */
+        position: static;
         margin: 8px 0 0 !important;
         padding: 0 !important;
         flex: 1 0 auto;
@@ -566,3 +591,22 @@ body:not(.studio) .message-form input { flex: 1 1 160px; }
     .popup-buttons button { flex: 1 1 105px; margin: 0; }
 }
 
+
+/* Replay the hint when Media opens. The whole empty area still accepts a tap. */
+@keyframes hide-image-hint { to { opacity: 0; } }
+@media (max-width: 959px) {
+    .studio[data-panel="media"] #mediaPanel #addImageBtn:not(:focus-visible) {
+        animation: hide-image-hint .45s ease 2s forwards;
+    }
+}
+@media (min-width: 960px) and (max-width: 1200px) {
+    .studio #mediaPanel #addImageBtn:not(:focus-visible) {
+        animation: hide-image-hint .45s ease 2s forwards;
+    }
+}
+@media (hover: hover) and (max-width: 1200px) {
+    .studio #mediaPanel #imageUploadArea:hover #addImageBtn:not(:focus-visible) {
+        animation: none;
+        opacity: 1;
+    }
+}

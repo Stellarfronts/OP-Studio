@@ -154,10 +154,11 @@ body.material.dark {
         --glass-shine: rgb(255 255 255 / .9);
         --glass-rim: rgb(255 255 255 / .95);
         --glass-shade: rgb(47 74 122 / .13);
-        --coin-sheen:
+        --top-bottom-glints:
             radial-gradient(ellipse 42% 8px at 28% 2px, var(--glass-rim), transparent),
             radial-gradient(ellipse 27% 5px at 84% calc(100% - 2px), var(--glass-shine), transparent);
-        --glass-sheen: var(--coin-sheen),
+        --coin-sheen: var(--top-bottom-glints);
+        --glass-sheen: var(--top-bottom-glints),
             linear-gradient(115deg, transparent 14%, var(--glass-shine) 29%, transparent 44%),
             linear-gradient(175deg, var(--glass-shine) -38%, transparent 38%);
         --glass-edge: inset 0 1px 1px var(--glass-rim), inset 1px 0 var(--glass-shine),
@@ -168,7 +169,14 @@ body.material.dark {
         --glass-rim: rgb(246 252 255 / .56);
         --glass-shade: rgb(0 6 22 / .32);
     }
-    /* Shade the vertical edges around the curves without dimming the center. */
+    /* A narrow vertical reflection just inside the shaded side, independent of the top glints. */
+    .material .option-card {
+        --coin-sheen:
+            radial-gradient(ellipse 3px 48% at 4px 43%, var(--glass-rim), transparent),
+            radial-gradient(ellipse 3px 48% at calc(100% - 4px) 43%, var(--glass-rim), transparent),
+            var(--top-bottom-glints);
+    }
+    /* Keep the bright rim in front of the recessed shading around each curve. */
     .material .option-card, .material .note-entry {
         --inner-shade: rgb(37 52 78 / .22);
     }
@@ -176,16 +184,17 @@ body.material.dark {
         --inner-shade: rgb(0 5 16 / .48);
     }
     .material .option-card {
-        --selection-edge: inset 2px 0 3px -1px var(--inner-shade),
-            inset -2px 0 3px -1px var(--inner-shade), var(--glass-edge);
+        --selection-edge: inset 1px 0 var(--glass-rim), inset -1px 0 var(--glass-rim),
+            inset 3px 0 3px -1px var(--inner-shade), inset -3px 0 3px -1px var(--inner-shade),
+            var(--glass-edge);
     }
     .material .note-entry:not(.general-note) {
-        --note-tint: 12%;
+        --note-tint: 10%;
         position: relative;
         isolation: isolate;
         background: transparent;
     }
-    .material .note-entry.is-highlighted:not(.general-note) { --note-tint: 23%; }
+    .material .note-entry.is-highlighted:not(.general-note) { --note-tint: 16%; }
     /* Crossfade only the paint where two category notes touch. */
     .material .note-entry:not(.general-note):has(+ .note-entry:not(.general-note)) {
         --blend-bottom: -5px;
@@ -201,12 +210,13 @@ body.material.dark {
         position: absolute;
         inset: var(--blend-top, 0) 0 var(--blend-bottom, 0);
         border-radius: inherit;
-        box-shadow: inset 3px 0 4px -2px var(--inner-shade);
+        box-shadow: inset 1px 0 var(--glass-rim), inset 4px 0 4px -2px var(--inner-shade);
         z-index: -1;
         pointer-events: none;
         background:
+            radial-gradient(ellipse 3px 52% at 4px 45%, var(--glass-rim), transparent),
             radial-gradient(ellipse 42% 10px at 30% 6px, var(--note-glint, var(--glass-shine)), transparent),
-            linear-gradient(90deg, color-mix(in srgb, var(--ink) var(--note-tint), transparent), transparent 98%);
+            linear-gradient(90deg, color-mix(in srgb, var(--ink) var(--note-tint), transparent), transparent 82%);
         --note-fade: linear-gradient(var(--fade-top, black), black 10px, black calc(100% - 10px), var(--fade-bottom, black));
         -webkit-mask-image: var(--note-fade);
         mask-image: var(--note-fade);

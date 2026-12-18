@@ -370,17 +370,13 @@ button:hover {
 .center-top-stats {
     --hud-label: #525252;
     --hud-track: #cacaca;
-    --hud-fill: #464646;
-    --hud-highlight: #898989;
-    --hud-halo: #969696;
+    --hud-fill: #84ddcf;
 }
 
 .dark .center-top-stats {
     --hud-label: #dedede;
     --hud-track: #494949;
-    --hud-fill: #c7c7c7;
-    --hud-highlight: #ffffff;
-    --hud-halo: #eeeeee;
+    --hud-fill: #75cfc6;
 }
 
 .count-pill {
@@ -417,25 +413,14 @@ button:hover {
     stroke-width: .75;
 }
 
-#progressFill { opacity: .68; }
-#progressFill use[href="#hudPrimary"] { stroke-width: .9; }
-
-.hud-glare {
-    stroke: var(--hud-halo);
-    filter: blur(1.5px);
-    opacity: .32;
-}
-
+/* Adjacent clips keep the unfilled track from showing through the green. */
+#progressFill { stroke: var(--hud-fill); }
+#eliminationWidth { width: var(--eliminated, 0%); }
+#remainingTrack { x: var(--eliminated, 0%); }
 @media (prefers-reduced-motion: no-preference) {
-    #eliminationWidth.ready { transition: width 380ms cubic-bezier(.22,.7,.32,1); }
-    #progressFill.hud-complete {
-        animation: hud-lock 650ms ease-out 260ms;
+    .progress-bar svg.ready :is(#eliminationWidth, #remainingTrack) {
+        transition: width 380ms cubic-bezier(.22,.7,.32,1), x 380ms cubic-bezier(.22,.7,.32,1);
     }
-}
-
-@keyframes hud-lock {
-    0%, 100% { filter: none; }
-    28% { filter: brightness(1.35) drop-shadow(0 0 3px var(--hud-halo)); }
 }
 
 
@@ -751,11 +736,23 @@ button:hover {
 #typingPreview .result-placeholder { color: #777; }
 .dark #typingPreview .result-placeholder { color: #a3a3a3; }
 
-#typingPreview.color-result {
-    text-shadow: 0 0 4px rgb(110 155 188 / .42), 0 0 9px rgb(130 185 215 / .32);
-}
-.dark #typingPreview.color-result {
-    text-shadow: 0 0 4px rgb(225 245 255 / .38), 0 0 10px rgb(155 209 240 / .35);
+/* Keep the illumination inside the glyphs, including selectable punctuation. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+    @media (forced-colors: none) {
+        #typingPreview.color-result {
+            background-image: linear-gradient(180deg, #24447b 14%, #087891 48%, #225595 76%, #23385f);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .dark #typingPreview.color-result {
+            background-image: linear-gradient(180deg, #94d7ff 10%, #fff 46%, #dcfaff 62%, #86ceff 90%);
+        }
+        #typingPreview.color-result::selection, #typingPreview.color-result *::selection {
+            color: HighlightText;
+            background: Highlight;
+        }
+    }
 }
 
 #notesArea.all-selected .note-entry:has(textarea:not(:placeholder-shown)) {
@@ -765,7 +762,7 @@ button:hover {
 
 .coin-container {
     width: 100%;
-    max-width: 955px;
+    max-width: 1020px;
     display: grid;
     gap: 6px;
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -842,6 +839,32 @@ button:hover {
     font-size: 11px;
     font-weight: 600;
 }
+/* Keep the same line spacing through headings, General and colored notes. */
+.note-entry {
+    --note-line: 18.2px;
+    padding-bottom: 9px;
+}
+@media (max-width: 959px) {
+    .note-entry { --note-line: 22.4px; }
+}
+.note-entry:not(.general-note) .note-title {
+    display: block;
+    line-height: var(--note-line);
+}
+#notesArea .note-entry textarea {
+    line-height: var(--note-line);
+    padding-block: 0;
+}
+.note-entry:not(.general-note):has(+ .note-entry:not(.general-note)) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.note-entry:not(.general-note) + .note-entry:not(.general-note) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+.note-entry:has(+ .note-entry) { padding-bottom: 0; }
+.note-entry + .note-entry { padding-top: 0; }
 .note-entry.is-highlighted {
     background: linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent), transparent);
 }
@@ -918,6 +941,14 @@ color: var(--secondary-text);
     margin: 0 auto;
 }
 
+.studio .coin-option-row .animal-note {
+    position: absolute;
+    grid-column: auto;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    z-index: 6;
+}
 .animal-link {
     position: absolute;
     left: 50%;
@@ -962,7 +993,7 @@ color: var(--secondary-text);
     flex-direction: column;
     align-items: center;
     gap: 0;
-    width: min(100%, 955px);
+    width: min(100%, 1020px);
     margin: 0 auto;
 }
 
@@ -973,7 +1004,7 @@ color: var(--secondary-text);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0;
-    width: min(100%, 955px);
+    width: min(100%, 1020px);
 }
 
 .option-card {
@@ -985,9 +1016,9 @@ color: var(--secondary-text);
 border: none;
 background: transparent;    border-radius: 0;
     padding: 8px 14px;
-height: 53px;
-min-height: 53px;
-max-height: 53px;
+height: 58px;
+min-height: 58px;
+max-height: 58px;
     width: 100%;
     box-sizing: border-box;
     min-width: 260px;
@@ -1172,9 +1203,9 @@ mask-image: linear-gradient(
 
 .coin-option-grid > .option-card {
     min-width: 176px;
-height: 53px;
-min-height: 53px;
-max-height: 53px;
+height: 58px;
+min-height: 58px;
+max-height: 58px;
     padding: 5px 8px;
 }
 
@@ -1192,7 +1223,7 @@ max-height: 53px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    width: min(100%, 955px);
+    width: min(100%, 1020px);
     margin: 10px auto 0;
 }
 
@@ -1207,7 +1238,7 @@ max-height: 53px;
 }
 
 .state-definition-label {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--secondary-text);
     text-align: center;
@@ -1218,7 +1249,7 @@ max-height: 53px;
     border: none;
     border-radius: 0;
     padding: 0;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.3;
     background: transparent;
     color: var(--secondary-text);
@@ -1233,7 +1264,7 @@ max-height: 53px;
     border: none;
     border-radius: 0;
 
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
 
     padding: 18px 14px;
@@ -1287,7 +1318,7 @@ max-height: 53px;
     background: transparent;
 
     font-family: inherit;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--secondary-text);
 
     min-width: 0;
@@ -2911,8 +2942,8 @@ svg.studio-icon,
     pointer-events: none;
 }
 
-body:not(.youtube-expanded) #youtubeExpandBtn .collapse,
-body.youtube-expanded #youtubeExpandBtn .expand { display: none; }
+#youtubePlayer:not(.large-video) #youtubeExpandBtn .collapse,
+#youtubePlayer.large-video #youtubeExpandBtn .expand { display: none; }
 
 #youtubeSearchInput {
     flex: 1;
@@ -2936,12 +2967,20 @@ body.youtube-disabled #youtubeToggleBtn {
     left: 0;
 }
 
-.youtube-toggle-btn.off:not(:hover) {
-    opacity: .76;
-    filter: saturate(.6);
+.app-header :is(.settings-icon, .profile-icon, .notification-bell-icon) {
+    filter: grayscale(1);
 }
-.youtube-toggle-btn:not(.off) {
+
+/* Match the Notes list icon's rendered stroke, including both power states. */
+:is(#youtubeToggleBtn, #closeVideo, #findPortraits, #bulletBtn) {
     opacity: 1;
+}
+:is(#youtubeToggleBtn, #closeVideo, #findPortraits, #bulletBtn) svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--secondary-text);
+    stroke-width: 1.75;
 }
 
 /* Keep YouTube power control fixed in search row position */
@@ -3020,7 +3059,7 @@ body.youtube-expanded #coinContainer {
     margin: 0 auto;
 
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: auto;
 
     padding-top: 4px;
     padding-right: 6px;
@@ -3097,7 +3136,7 @@ body.youtube-expanded #coinContainer {
         0;
 
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: auto;
 }
 
 
@@ -3360,7 +3399,7 @@ body.youtube-expanded #coinContainer {
     margin: 0 auto !important;
 
     overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow-x: auto !important;
 }
 
 
@@ -4045,28 +4084,10 @@ z-index: 10;
     opacity: 1;
 }
 
-/* Notes top/bottom fade overlays */
-.notes-fade {
-    position: absolute;
-    left: 0;
-    right: 8px;
-    height: 28px;
-    z-index: 6;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-}
-
-.notes-fade-top {
-    background: linear-gradient(
-        to bottom,
-        var(--soft-bg) 0%,
-        transparent 100%
-    );
-}
-
-.notes-fade.visible {
-    opacity: 1;
+/* Fade the content itself so the underlying page or theme always shows through. */
+#notesArea.fade-top {
+    -webkit-mask-image: linear-gradient(transparent 2px, black 28px);
+    mask-image: linear-gradient(transparent 2px, black 28px);
 }
 
 /* ==================================================
@@ -4949,4 +4970,264 @@ z-index: 10;
 .option-card.slider-full-selected,
 .option-card.special-half-selected {
     overflow: visible;
+}
+
+/* Floating player. Only its initial footprint participates in media layout. */
+#videoSlot { flex: none; width: 100%; }
+body.studio:not(.youtube-disabled) #mediaPanel #youtubeToggleBtn,
+body.youtube-disabled #videoSlot { display: none; }
+body.studio > #youtubePlayer {
+    position: fixed;
+    z-index: 48;
+    transform: none;
+    margin: 0;
+    box-shadow: 0 5px 22px rgb(0 0 0 / .2) !important;
+    background: #111 !important;
+    border-radius: 0 0 10px 10px;
+    --video-tools: 36px;
+}
+#youtubePlayer #youtubeBrowsePanel {
+    top: calc(-1 * var(--video-tools));
+    height: var(--video-tools);
+    background: var(--surface-bg);
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -3px 12px rgb(0 0 0 / .1);
+}
+#youtubePlayer .youtube-browse-header {
+    height: var(--video-tools);
+    padding: 0 4px;
+    gap: 2px;
+}
+#youtubePlayer #youtubeSearchInput { min-width: 0; width: 0; flex: 1; }
+#youtubePlayer #moveVideo { cursor: grab; touch-action: none; user-select: none; }
+#youtubePlayer #moveVideo:active { cursor: grabbing; }
+#youtubePlayer .youtube-browse-results { top: 100%; max-height: min(260px, var(--video-results-height, 44dvh)); }
+#youtubePlayer.results-above .youtube-browse-results { top: auto; bottom: 100%; }
+#youtubePlayer .youtube-control-btn:focus-visible { outline: 1px solid currentColor; }
+@media (max-width:1200px), (pointer:coarse) {
+    body.studio > #youtubePlayer { --video-tools: 44px; }
+    #youtubePlayer .youtube-control-btn { flex-basis: 40px; height: 42px; }
+}
+
+/* Per-typing video references */
+#pinVideo[aria-pressed="true"] svg { fill: currentColor; }
+#pinVideo:disabled { opacity: .35; cursor: default; }
+#videoPins:not([hidden]) {
+    display: grid;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    margin-top: 10px;
+    color: var(--secondary-text);
+    font-size: 12px;
+}
+body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 32px; }
+#pinnedList { max-height: min(180px, 24dvh); overflow: auto; }
+#pinnedList > div, #pinnedList :is(button,a) { display: flex; align-items: center; }
+#pinnedList :is(button,a) {
+    padding: 4px;
+    min-width: 28px;
+    min-height: 36px;
+    box-sizing: border-box;
+    justify-content: center;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    text-decoration: none;
+}
+#pinnedList .play-pin {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 12px;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+#pinnedList img { flex: none; width: 52px; height: 30px; object-fit: cover; border-radius: 4px; }
+#pinnedList :is(button,a):hover { background: var(--control-hover-bg); }
+.viewing-typing #youtubePlayer :is(#pinVideo,#youtubeSearchInput,.youtube-browse-results) { display: none; }
+.viewing-typing #moveVideo { margin-right: auto; }
+#pinNotice { color: var(--secondary-text); }
+@media (max-width:1200px), (pointer:coarse) {
+    #pinnedList :is(button,a) { min-height: 44px; min-width: 38px; }
+    body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 0; }
+}
+#youtubePlayer #pinVideo {
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline: 6px;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 1;
+    color: var(--text-color);
+    background: var(--control-bg);
+}
+#youtubePlayer #pinVideo:disabled { color: var(--secondary-text); opacity: .8; }
+#youtubePlayer #pinVideo[aria-pressed=true] {
+    background: color-mix(in srgb, var(--accent-color) 16%, var(--surface-bg));
+}
+#youtubePlayer #pinVideo:is(:hover,:focus-visible):enabled { background: var(--control-hover-bg); }
+#youtubePlayer #pinVideo svg { color: inherit; }
+#notesArea.drag-selected .note-entry { position: relative; }
+#notesArea.drag-selected textarea { opacity: 0; }
+#notesArea.drag-selected { user-select: none; }
+.note-mirror {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    user-select: text;
+    overflow: hidden;
+    color: var(--text-color);
+}
+.note-mirror span, .title-selected .note-title {
+    background: Highlight;
+    color: HighlightText;
+}
+#notesArea.all-selected .note-title {
+    background: Highlight;
+    color: HighlightText;
+}
+
+#openPatterns {
+    color: var(--secondary-text);
+    background: transparent;
+    padding: 3px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+#openPatterns:hover { color: var(--text-color); }
+#patternDialog {
+    width: min(440px, 94vw);
+    max-height: 84dvh;
+    box-sizing: border-box;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    margin: auto;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-bg);
+    color: var(--text-color);
+    font-size: 14px;
+    line-height: 1.5;
+}
+#patternDialog::backdrop { background: rgb(12 16 27 / .36); }
+#patternDialog form { display: flex; align-items: center; justify-content: space-between; }
+#patternTitle { font-size: 18px; margin: 0; }
+#patternDialog button { cursor: pointer; color: inherit; background: var(--control-bg); border-radius: 7px; padding: 8px; }
+#patternDialog form button { font-size: 21px; width: 36px; background: transparent; }
+#patternStatus { font-size: 13px; color: var(--secondary-text); }
+#patternDialog h3 { margin-bottom: 4px; font-size: 14px; }
+#patternExamples { padding-left: 18px; margin: 0; }
+#patternExamples li { margin: 5px 0; }
+
+#coinContainer :is(.coin-row, .state-definition-row) { position: relative; }
+#coinContainer .definition-edge {
+    position: absolute;
+    inset: auto 28px -3px;
+    height: 10px;
+    z-index: 4;
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+}
+.studio #coinContainer .definitions-open .option-card {
+    height: auto;
+    max-height: none;
+    padding-block: 4px;
+}
+.studio #coinContainer .definitions-open :is(.option-definition,.state-definition-input) {
+    height: auto !important;
+    max-height: var(--definition-limit, none);
+    field-sizing: content;
+    overflow-y: hidden;
+    overflow-wrap: anywhere;
+}
+@supports not (field-sizing: content) {
+    .studio #coinContainer .definitions-open :is(.option-definition,.state-definition-input) {
+        height: var(--expanded-height, auto) !important;
+    }
+}
+@media (max-width: 1200px) {
+    .studio #coinContainer .coin-row:not(.definitions-open) textarea {
+        max-height: 84px;
+        overflow-y: auto;
+    }
+    #coinContainer .definition-edge { height: 14px; }
+}
+
+#studioActions .typing-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--secondary-text);
+}
+#studioActions .typing-action svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+#studioActions .typing-action:focus-visible { outline: 2px solid var(--accent-color); }
+#lockBtn[aria-pressed=true] .unlocked, #lockBtn[aria-pressed=false] .locked { display: none; }
+@media (min-width: 1201px) {
+    #studioActions .typing-action { padding: 6px; min-width: 34px; }
+    #studioActions #lockBtn, #studioActions #notificationsPageBtn { margin-left: 7px; }
+}
+
+/* A stationary target overlay keeps every remaining type visible as Earth turns. */
+#typeRadar {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    top: -21px;
+    left: max(78px, 12%);
+    pointer-events: none;
+    color: #9aead1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #184944, #09272d 66%, #05151e);
+    box-shadow: 0 0 0 1px #60978f80, 0 1px 3px #00292433;
+}
+#typeRadar :is(canvas,svg), #typeRadar::before, #typeRadar::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+#typeRadar::before, #typeRadar::after { content: ""; }
+#typeRadar::before {
+    z-index: 1;
+    background: radial-gradient(circle at 34% 29%, #c3ffeb24, transparent 44%, #0317218c 77%),
+                repeating-linear-gradient(transparent 0 2px, #05192222 2px 3px);
+}
+#typeRadar::after {
+    z-index: 2;
+    background: conic-gradient(transparent 288deg, #65ffc83b 356deg, #acffda 360deg);
+}
+#typeRadar svg { z-index: 3; }
+#typeRadar .radar-dots { fill: #cdff99; stroke: #082722; stroke-width: .55; }
+@media (prefers-reduced-motion: no-preference) {
+    #typeRadar::after { animation: radar-sweep 3.6s linear infinite; }
+}
+@keyframes radar-sweep { to { transform: rotate(1turn); } }
+@media (min-width: 1201px) {
+    #typingPanel:has(#typeRadar:not([hidden])) { overflow: visible; }
+    .app-shell:has(#typeRadar:not([hidden])) { overflow: clip; overflow-clip-margin: 10px; }
+}
+@media (max-width: 1200px) {
+    #typeRadar { top: 0; left: 0; width: 36px; height: 36px; }
+    #typeRadar:not([hidden]) + #matchingCount { padding-left: 44px; }
 }

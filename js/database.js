@@ -554,7 +554,7 @@ if (search) {
     } else {
         if (
             !title.includes(search) &&
-            !username.includes(search)
+            !username.includes(search) && !typingTags.matches(typing, search)
         ) {
             return false;
         }
@@ -640,7 +640,7 @@ function setupSearchTypesButton() {
                 databaseSearch.placeholder =
                     searchTypesMode
                         ? "Search types..."
-                        : "Search usernames or titles...";
+                        : "Search titles, users or tags...";
             }
 
             renderPublicTypings();
@@ -807,6 +807,7 @@ ${
         `;
 
         portraitThumbs.decorate(card, typing);
+    typingTags.decorate(card, typing);
         databaseEntries.appendChild(card);
 
         // Username

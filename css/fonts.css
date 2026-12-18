@@ -12,9 +12,8 @@
     font-display: swap;
 }
 @font-face {
-    font-family: "Dancing Script";
-    src: url("../assets/fonts/dancingscript/dancingscript.ttf") format("truetype");
-    font-weight: 400 700;
+    font-family: Parisienne;
+    src: url("../assets/fonts/parisienne/Parisienne-Regular.ttf") format("truetype");
     font-display: swap;
 }
 
@@ -22,7 +21,7 @@
 [data-font="pixel"] { --studio-font: VT323, monospace; }
 [data-font="times"] { --studio-font: "Times New Roman", Times, "Liberation Serif", serif; }
 [data-font="hand"] { --studio-font: Caveat, cursive; }
-[data-font="script"] { --studio-font: "Dancing Script", cursive; }
+[data-font="script"] { --studio-font: Parisienne, cursive; }
 
 [data-font="pixel"] { letter-spacing: .035em; }
 html[data-font="pixel"] :is(button, input, textarea, select) { letter-spacing: .035em; }
@@ -64,4 +63,15 @@ html[data-font] :is(.database-entry-card h2, .popup-box, .settings-row, .account
 #fontChoices span { font-size: 17px; line-height: 1.55; }
 @media (pointer: coarse) {
     #fontChoices label { min-height: 44px; }
+}
+
+/* Parisienne's capitals and flourishes overhang the compact stats row. */
+@media (min-width: 1201px) {
+    html[data-font="script"] #typingPanel {
+        overflow: visible;
+    }
+}
+html[data-font="script"] #typingPreview {
+    padding: .25em .35em;
+    margin: -.25em -.35em;
 }

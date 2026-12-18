@@ -69,7 +69,7 @@
     // Older mobile browsers need explicit textarea heights for one continuous swipe.
     if (!CSS.supports("field-sizing", "content")) {
         const coins = byId("coinContainer");
-        const narrow = matchMedia("(max-width: 959px)");
+        const narrow = matchMedia("(max-width: 1200px)");
         const fields = ".option-definition, .state-definition-input";
         function fitDefinitions() {
             if (!narrow.matches) return;

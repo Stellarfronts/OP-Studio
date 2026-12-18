@@ -1817,6 +1817,141 @@ async function renderNotificationsMenu() {
     );
 }
 
+// Keep the fade and scrollbar alive across coin and gallery renders.
+function setupNotesScrollIndicator() {
+    const notesArea = document.getElementById("notesArea");
+    if (!notesArea || notesArea.parentElement.querySelector(".notes-scroll-indicator")) return;
+
+    const notesScrollIndicator =
+        document.createElement("div");
+
+    notesScrollIndicator.className =
+        "notes-scroll-indicator";
+
+    notesArea.parentElement.appendChild(
+        notesScrollIndicator
+    );
+
+    function updateNotesScrollIndicator() {
+        const scrollable =
+            notesArea.scrollHeight > notesArea.clientHeight;
+
+        const parentRect =
+            notesArea.parentElement.getBoundingClientRect();
+
+        const areaRect =
+            notesArea.getBoundingClientRect();
+
+        const notesTop =
+            areaRect.top - parentRect.top;
+
+        const atTop =
+            notesArea.scrollTop <= 1;
+
+        notesArea.classList.toggle(
+            "fade-top",
+            scrollable && !atTop
+        );
+
+        if (!scrollable) {
+            notesScrollIndicator.style.display = "none";
+            return;
+        }
+
+        notesScrollIndicator.style.display = "block";
+
+        const visibleRatio =
+            notesArea.clientHeight /
+            notesArea.scrollHeight;
+
+        const indicatorHeight =
+            Math.max(
+                20,
+                notesArea.clientHeight * visibleRatio
+            );
+
+        const maxIndicatorTravel =
+            notesArea.clientHeight -
+            indicatorHeight;
+
+        const maxScroll =
+            notesArea.scrollHeight -
+            notesArea.clientHeight;
+
+        const scrollRatio =
+            maxScroll > 0
+                ? notesArea.scrollTop / maxScroll
+                : 0;
+
+        notesScrollIndicator.style.height =
+            `${indicatorHeight}px`;
+
+        notesScrollIndicator.style.top =
+            `${notesTop +
+            (maxIndicatorTravel * scrollRatio)}px`;
+    }
+
+    new ResizeObserver(updateNotesScrollIndicator).observe(notesArea);
+
+    notesArea.addEventListener(
+        "scroll",
+        updateNotesScrollIndicator
+    );
+
+    let notesScrollbarDragging = false;
+    let notesScrollbarStartY = 0;
+    let notesScrollbarStartScroll = 0;
+
+    notesScrollIndicator.addEventListener(
+        "mousedown",
+        (event) => {
+            notesScrollbarDragging = true;
+            notesScrollbarStartY = event.clientY;
+            notesScrollbarStartScroll =
+                notesArea.scrollTop;
+
+            event.preventDefault();
+        }
+    );
+
+    document.addEventListener(
+        "mousemove",
+        (event) => {
+            if (!notesScrollbarDragging) return;
+
+            const indicatorHeight =
+                notesScrollIndicator.offsetHeight;
+
+            const availableTravel =
+                notesArea.clientHeight -
+                indicatorHeight;
+
+            const availableScroll =
+                notesArea.scrollHeight -
+                notesArea.clientHeight;
+
+            if (availableTravel <= 0) return;
+
+            const movement =
+                event.clientY -
+                notesScrollbarStartY;
+
+            notesArea.scrollTop =
+                notesScrollbarStartScroll +
+                movement *
+                (availableScroll /
+                availableTravel);
+        }
+    );
+
+    document.addEventListener(
+        "mouseup",
+        () => {
+            notesScrollbarDragging = false;
+        }
+    );
+}
+
 function renderImageGallery(activeTemplate) {
     const imageUploadArea = document.getElementById("imageUploadArea");
     const imagePlaceholder = document.getElementById("imagePlaceholder");
@@ -1824,161 +1959,6 @@ function renderImageGallery(activeTemplate) {
 
     const notesPanel = document.querySelector(".notes-panel");
     const notesArea = document.getElementById("notesArea");
-
-    notesArea.parentElement
-    .querySelectorAll(
-        ".notes-scroll-indicator, .notes-fade"
-    )
-    .forEach(element => element.remove());
-
-const notesScrollIndicator =
-    document.createElement("div");
-
-notesScrollIndicator.className =
-    "notes-scroll-indicator";
-
-notesArea.parentElement.appendChild(
-    notesScrollIndicator
-);
-
-const notesFadeTop =
-    document.createElement("div");
-
-notesFadeTop.className =
-    "notes-fade notes-fade-top";
-
-notesArea.parentElement.appendChild(
-    notesFadeTop
-);
-
-function updateNotesScrollIndicator() {
-    const scrollable =
-        notesArea.scrollHeight > notesArea.clientHeight;
-
-    const parentRect =
-        notesArea.parentElement.getBoundingClientRect();
-
-    const areaRect =
-        notesArea.getBoundingClientRect();
-
-    const notesTop =
-        areaRect.top - parentRect.top;
-
-    notesFadeTop.style.top =
-        `${notesTop}px`;
-
-    const atTop =
-        notesArea.scrollTop <= 1;
-
-    notesFadeTop.classList.toggle(
-        "visible",
-        scrollable && !atTop
-    );
-
-    if (!scrollable) {
-        notesScrollIndicator.style.display = "none";
-        return;
-    }
-
-    notesScrollIndicator.style.display = "block";
-
-    const visibleRatio =
-        notesArea.clientHeight /
-        notesArea.scrollHeight;
-
-    const indicatorHeight =
-        Math.max(
-            20,
-            notesArea.clientHeight * visibleRatio
-        );
-
-    const maxIndicatorTravel =
-        notesArea.clientHeight -
-        indicatorHeight;
-
-    const maxScroll =
-        notesArea.scrollHeight -
-        notesArea.clientHeight;
-
-    const scrollRatio =
-        maxScroll > 0
-            ? notesArea.scrollTop / maxScroll
-            : 0;
-
-    notesScrollIndicator.style.height =
-        `${indicatorHeight}px`;
-
-    notesScrollIndicator.style.top =
-        `${notesTop +
-        (maxIndicatorTravel * scrollRatio)}px`;
-}
-
-requestAnimationFrame(
-    updateNotesScrollIndicator
-);
-
-notesArea.addEventListener(
-    "scroll",
-    updateNotesScrollIndicator
-);
-
-let notesScrollbarDragging = false;
-let notesScrollbarStartY = 0;
-let notesScrollbarStartScroll = 0;
-
-notesScrollIndicator.addEventListener(
-    "mousedown",
-    (event) => {
-        notesScrollbarDragging = true;
-        notesScrollbarStartY = event.clientY;
-        notesScrollbarStartScroll =
-            notesArea.scrollTop;
-
-        event.preventDefault();
-    }
-);
-
-document.addEventListener(
-    "mousemove",
-    (event) => {
-        if (!notesScrollbarDragging) return;
-
-        const indicatorHeight =
-            notesScrollIndicator.offsetHeight;
-
-        const availableTravel =
-            notesArea.clientHeight -
-            indicatorHeight;
-
-        const availableScroll =
-            notesArea.scrollHeight -
-            notesArea.clientHeight;
-
-        if (availableTravel <= 0) return;
-
-        const movement =
-            event.clientY -
-            notesScrollbarStartY;
-
-        notesArea.scrollTop =
-            notesScrollbarStartScroll +
-            movement *
-            (availableScroll /
-            availableTravel);
-    }
-);
-
-document.addEventListener(
-    "mouseup",
-    () => {
-        notesScrollbarDragging = false;
-    }
-);
-
-window.addEventListener(
-    "resize",
-    updateNotesScrollIndicator
-);
 
     if (!imageUploadArea || !imagePlaceholder || !imagePreviewContainer) {
         return;
@@ -2193,6 +2173,92 @@ let baseHeight = baseWidth * baseRatio;
 }
 
 let animalLinkObserver;
+// Keep disclosure state local to the typing, outside the saved workspace.
+const expandedDefinitions = new WeakMap();
+
+function wireDefinitionGesture(row, template, key, label) {
+    if (!expandedDefinitions.has(template)) expandedDefinitions.set(template, new Set());
+    const expanded = expandedDefinitions.get(template);
+    const fields = row.querySelectorAll("textarea");
+
+    const edge = document.createElement("div");
+    edge.className = "definition-edge";
+    edge.setAttribute("aria-hidden", "true");
+    row.append(edge);
+    let drag;
+
+    function update() {
+        const open = expanded.has(key);
+        row.classList.toggle("definitions-open", open);
+        edge.title = open ? "Drag up to collapse" : "Drag down to expand";
+        for (const field of fields) {
+            field.title = edge.title + " " + label + " definitions (Alt+Enter)";
+            if (open) fitExpandedDefinition(field);
+            else if (field.matches(".option-definition")) fitCoinDefinition(field);
+        }
+    }
+    function setOpen(open) {
+        if (open) expanded.add(key);
+        else expanded.delete(key);
+        update();
+    }
+    edge.onpointerdown = event => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault();
+        edge.setPointerCapture(event.pointerId);
+        const height = Math.max(...Array.from(fields, field => field.clientHeight));
+        // Match the collapsed textarea limits, even when dragged past the row.
+        const minimum = innerWidth <= 1200 ? 84 : key === "states" ? 64 : 56;
+        drag = {id: event.pointerId, y: event.clientY, height, minimum, open: expanded.has(key)};
+    };
+    edge.onpointermove = event => {
+        if (drag?.id !== event.pointerId) return;
+        const dy = event.clientY - drag.y;
+        const atMinimum = dy <= -4 && (!drag.open || drag.height + dy <= drag.minimum);
+        if (Math.abs(dy) < 4 || atMinimum) {
+            row.style.removeProperty("--definition-limit");
+            row.classList.toggle("definitions-open", drag.open && !atMinimum);
+            return;
+        }
+        row.style.setProperty("--definition-limit", Math.max(drag.minimum, drag.height + dy) + "px");
+        if (!row.classList.contains("definitions-open")) {
+            row.classList.add("definitions-open");
+            fields.forEach(fitExpandedDefinition);
+        }
+    };
+    edge.onpointerup = event => {
+        if (drag?.id !== event.pointerId) return;
+        const dy = event.clientY - drag.y;
+        const open = Math.abs(dy) < 4 ? drag.open : dy > 0;
+        drag = null;
+        row.style.removeProperty("--definition-limit");
+        setOpen(open);
+    };
+    edge.onlostpointercapture = () => {
+        if (!drag) return;
+        drag = null;
+        row.style.removeProperty("--definition-limit");
+        update();
+    };
+    for (const field of fields) {
+        field.readOnly = editingLocked || readOnlyMode || viewMode;
+        field.setAttribute("aria-keyshortcuts", "Alt+Enter");
+        field.addEventListener("keydown", event => {
+            if (event.altKey && event.key === "Enter") {
+                event.preventDefault();
+                setOpen(!expanded.has(key));
+            }
+        });
+    }
+    update();
+}
+
+function fitExpandedDefinition(field) {
+    if (!field.closest(".definitions-open") || CSS.supports("field-sizing", "content")) return;
+    field.style.removeProperty("--expanded-height");
+    field.style.setProperty("--expanded-height", field.scrollHeight + "px");
+}
+
 function connectAnimals(container, template) {
     animalLinkObserver?.disconnect();
     const {cb, sp, special} = template.selections;
@@ -2232,6 +2298,8 @@ function connectAnimals(container, template) {
     line.setAttribute("stroke-width", "1.4");
     line.setAttribute("stroke-linecap", "round");
     link.append(line);
+    const star = coinNotes.addButton(row, "pair" + remaining.join(""));
+    star.classList.add("animal-note");
     function positionLink() {
         const origin = row.getBoundingClientRect();
         const [a, b] = buttons.map(button => {
@@ -2242,6 +2310,8 @@ function connectAnimals(container, template) {
         // Same-side pairs share one vertical line. Opposite sides stay diagonal.
         const sameSide = a.x * b.x > 0;
         const center = (a.x + b.x) / 2;
+        star.style.left = "calc(50% + " + (sameSide ? center : center * .57) + "px)";
+        star.style.top = (a.y + b.y) / 2 + "px";
         const height = Math.ceil(b.y);
         link.style.height = height + "px";
         link.setAttribute("viewBox", "-40 0 80 " + height);
@@ -2254,6 +2324,41 @@ function connectAnimals(container, template) {
     buttons.forEach(button => animalLinkObserver.observe(button.closest(".coin-option-row")));
     positionLink();
     row.append(link);
+}
+
+// Each surviving library entry retains its position as filters change.
+const radarSlots = new Map();
+function renderTypeRadar(types) {
+    const radar = document.getElementById("typeRadar");
+    const dots = radar.querySelector(".radar-dots");
+    const limit = 16;
+    radar.hidden = types.length === 0 || types.length > limit;
+    if (radar.hidden) {
+        radarSlots.clear();
+        dots.replaceChildren();
+        return;
+    }
+    for (const type of radarSlots.keys()) {
+        if (!types.includes(type)) radarSlots.delete(type);
+    }
+    const used = new Set(radarSlots.values());
+    for (const type of types) {
+        if (radarSlots.has(type)) continue;
+        let slot = 0;
+        while (used.has(slot)) slot++;
+        used.add(slot);
+        radarSlots.set(type, slot);
+    }
+    dots.replaceChildren(...types.map(type => {
+        const slot = radarSlots.get(type);
+        const angle = slot * Math.PI * (3 - Math.sqrt(5));
+        const radius = 14 * Math.sqrt((slot + 1) / limit);
+        const dot = document.createElementNS(dots.namespaceURI, "circle");
+        dot.setAttribute("cx", 18 + radius * Math.cos(angle));
+        dot.setAttribute("cy", 18 + radius * Math.sin(angle));
+        dot.setAttribute("r", 1.35);
+        return dot;
+    }));
 }
 
 function render() {
@@ -2288,20 +2393,17 @@ templateTitleInput.disabled = viewMode;
 
 templateTitleInput.disabled = readOnlyMode;
 
+videoPins.render(activeTemplate);
 coinNotes.mount(notesArea, activeTemplate, readOnlyMode || viewMode, () => saveTypingEdit(activeTemplate));
 
 if (viewModeControls) {
     viewModeControls.style.display = viewMode ? "flex" : "none";
 }
 
-if (viewMode) {
-    projectsBtn.textContent = "Saved Typings";
+    lockBtn.title = editingLocked ? "Unlock definitions" : "Lock definitions";
+    lockBtn.setAttribute("aria-label", lockBtn.title);
+    lockBtn.setAttribute("aria-pressed", String(editingLocked));
     themeBtn.textContent = darkMode ? "Light" : "Dark";
-} else {
-projectsBtn.textContent = "Saved Typings";
-    lockBtn.textContent = editingLocked ? "Edit" : "Lock";
-    themeBtn.textContent = darkMode ? "Light" : "Dark";
-}
 
     renderProjectsMenu();
 
@@ -2341,6 +2443,7 @@ if (notificationsMenu) {
             let suppressClick = false;
             let isDragSelecting = false;
             let labelPress = null;
+            let definitionPress = null;
             const pairCards = [];
 
 coin.options.forEach((option, index) => {
@@ -2506,53 +2609,14 @@ if (index === 0) {
 // normally from left to right.
 input.style.direction = "ltr";
 
-input.addEventListener(
-    "click",
-    (event) => {
-        if (viewMode) {
-            event.preventDefault();
-            return;
-        }
-
-        if (editingLocked) {
-            event.preventDefault();
-
-            const nextValue =
-                activeTemplate
-                    .selections[coin.id] ===
-                option.value
-                    ? undefined
-                    : option.value;
-
-            setTemplateSelection(
-                activeTemplate,
-                coin,
-                nextValue
-            );
-
-            saveTypingEdit(activeTemplate);
-            render();
-            return;
-        }
-
-        // While editing, clicking inside the
-        // definition should only edit text,
-        // not select the surrounding coin.
-        event.stopPropagation();
-    }
-);
-
-input.addEventListener(
-    "pointerdown",
-    (event) => {
-        if (
-            !editingLocked &&
-            !viewMode
-        ) {
-            event.stopPropagation();
-        }
-    }
-);
+input.addEventListener("click", event => {
+    event.stopPropagation();
+    if (viewMode || readOnlyMode || !editingLocked) return;
+    const nextValue = activeTemplate.selections[coin.id] === option.value ? undefined : option.value;
+    setTemplateSelection(activeTemplate, coin, nextValue);
+    saveTypingEdit(activeTemplate);
+    render();
+});
 
                 input.placeholder = `Define ${option.label}`;
                 input.value = option.definition || "";
@@ -2841,7 +2905,7 @@ const finalizeDragSelection = (marker) => {
 
 pairRow.addEventListener("pointerdown", (event) => {
     if (viewMode || readOnlyMode) return;
-    if (event.target.closest(".animal-choice")) return;
+    if (event.target.closest(".animal-choice, .animal-note")) return;
     if (coinSelectionMode !== "precise") {
         return;
     }
@@ -2852,10 +2916,13 @@ pairRow.addEventListener("pointerdown", (event) => {
 
     if (event.button !== 0) return;
 
-    if (
-        !editingLocked &&
-        event.target.closest(".option-definition")
-    ) {
+    const definition = event.target.closest(".option-definition");
+    if (definition) {
+        // Preserve precise drags, but wait for movement so a double tap can expand.
+        if (editingLocked) {
+            definitionPress = {pointer: event.pointerId, x: event.clientX};
+            definition.setPointerCapture(event.pointerId);
+        }
         return;
     }
 
@@ -2883,6 +2950,12 @@ pairRow.addEventListener("pointerdown", (event) => {
 });
 
             pairRow.addEventListener("pointermove", (event) => {
+                if (definitionPress?.pointer === event.pointerId && Math.abs(event.clientX - definitionPress.x) > 5) {
+                    definitionPress = null;
+                    labelPress = null;
+                    isDragSelecting = true;
+                    pairRow.setPointerCapture(event.pointerId);
+                }
                 if (!isDragSelecting) return;
                 if (labelPress && Math.abs(event.clientX - labelPress.x) > 5) labelPress = null;
                 const marker = getNearestMarker(event.clientX);
@@ -2891,6 +2964,7 @@ pairRow.addEventListener("pointerdown", (event) => {
             });
 
             pairRow.addEventListener("pointerup", (event) => {
+                definitionPress = null;
                 if (!isDragSelecting) return;
                 if (labelPress && Math.abs(event.clientX - labelPress.x) <= 5) {
                     const value = selectedValue === labelPress.value ? undefined : labelPress.value;
@@ -2902,6 +2976,7 @@ pairRow.addEventListener("pointerdown", (event) => {
             });
 
             pairRow.addEventListener("pointercancel", () => {
+                definitionPress = null;
                 if (!isDragSelecting) return;
                 // A vertical touch scroll can cancel a pending horizontal gesture.
                 isDragSelecting = false;
@@ -2917,6 +2992,7 @@ pairRow.addEventListener("pointerdown", (event) => {
         }
 
         row.appendChild(optionGrid);
+        wireDefinitionGesture(row, activeTemplate, coin.id, coin.options.map(option => option.label).join(" and "));
         coinNotes.addButton(row, coin.id);
         container.appendChild(row);
     });
@@ -2934,7 +3010,7 @@ pairRow.addEventListener("pointerdown", (event) => {
     saviorInput.className = "state-definition-input";
     saviorInput.placeholder = "Define savior state";
     saviorInput.value = activeTemplate.saviorState || "";
-    saviorInput.disabled = editingLocked;
+
     saviorInput.addEventListener("input", () => {
      activeTemplate.saviorState = saviorInput.value;
 saveTypingEdit(activeTemplate);
@@ -2964,7 +3040,7 @@ saviorInput.addEventListener(
     demonInput.className = "state-definition-input";
     demonInput.placeholder = "Define demon state";
     demonInput.value = activeTemplate.demonState || "";
-    demonInput.disabled = editingLocked;
+
     demonInput.addEventListener("input", () => {
         activeTemplate.demonState = demonInput.value;
 saveTypingEdit(activeTemplate);
@@ -2987,6 +3063,7 @@ demonInput.addEventListener(
 
     stateDefinitions.appendChild(saviorCard);
     stateDefinitions.appendChild(demonCard);
+    wireDefinitionGesture(stateDefinitions, activeTemplate, "states", "Savior and Demon");
     container.appendChild(stateDefinitions);
     container.scrollTop = coinScroll;
 
@@ -2994,16 +3071,17 @@ demonInput.addEventListener(
 
     const filtered = filterTypesBySelections(typeLibrary, activeTemplate.selections);
     const eliminated = eliminationPercent(typeLibrary.length, filtered.length);
+    renderTypeRadar(filtered);
 document.getElementById("typesRemaining").textContent =
     `${filtered.length} ${filtered.length === 1 ? "Type" : "Types"}`;
 
     document.getElementById("typesEliminated").textContent = `${eliminated}% Eliminated`;
-    const clip = document.getElementById("eliminationWidth");
-    clip.style.width = eliminated + "%";
+    const track = progressFill.ownerSVGElement;
+    track.style.setProperty("--eliminated", eliminated + "%");
     if (typeLibrary.length && progressFill.hasAttribute("visibility")) {
         // Restore the first real value before enabling transitions for later edits.
         progressFill.removeAttribute("visibility");
-        requestAnimationFrame(() => requestAnimationFrame(() => clip.classList.add("ready")));
+        requestAnimationFrame(() => requestAnimationFrame(() => track.classList.add("ready")));
     }
     progressFill.classList.toggle("hud-complete", filtered.length === 1);
     const stats = progressFill.closest(".center-top-stats");
@@ -3026,6 +3104,7 @@ applyTheme();
 }
 
 function fitCoinDefinition(input) {
+    if (input.closest(".definitions-open")) return fitExpandedDefinition(input);
     const line = 14;
     input.style.height = line + "px";
     input.style.height = Math.min(56, Math.max(line, input.scrollHeight)) + "px";
@@ -3600,11 +3679,11 @@ document.addEventListener("click", (event) => {
     }
 });
 
-function choosePublishedPhotos(template, visibility) {
+function choosePublishedPhotos(template, visibility, tags = []) {
     if (readOnlyMode || viewMode || getActiveTemplate() !== template) return;
     const photos = [...(template.images || [])];
     const portrait = portraitThumbs.choose(photos);
-    const publish = images => publishTyping(visibility, template, images);
+    const publish = images => publishTyping(visibility, template, images, tags);
     if (!portrait && !template.publicTypingId) return publish([]);
 
     const buttons = [{text: "Cancel"}, {text: "No photos", action: () => publish([])}];
@@ -3617,7 +3696,7 @@ function choosePublishedPhotos(template, visibility) {
     if (portrait) document.getElementById("popupMessage").append(portraitThumbs.thumb([portrait], true));
 }
 
-async function publishTyping(publishVisibility, activeTemplate, approvedPhotos = []) {
+async function publishTyping(publishVisibility, activeTemplate, approvedPhotos = [], tags = []) {
     const stillEditing = () => activeTemplate && !readOnlyMode && !viewMode && getActiveTemplate() === activeTemplate;
     if (!stillEditing() || approvedPhotos.some(photo => !activeTemplate.images.includes(photo))) return;
     const sharedPhotos = [];
@@ -3679,6 +3758,8 @@ const typingData = structuredClone({
     saviorState: activeTemplate.saviorState || "",
     demonState: activeTemplate.demonState || "",
     images: sharedPhotos,
+    pinnedVideos: videoPins.list(activeTemplate),
+    tags,
     coins: activeTemplate.coins || []
 });
 
@@ -3914,6 +3995,7 @@ const typingData = structuredClone({
         }
     }
 
+    activeTemplate.publicationTags = typingData.tags;
     activeTemplate.publicTypingId =
         publishedId;
 
@@ -3956,6 +4038,10 @@ const submit = definitionForm.querySelector('[type="submit"]');
 let publication;
 
 function showPublishChoices() {
+    const count = videoPins.list(publication.template).length;
+    const notice = document.getElementById("pinNotice");
+    notice.hidden = !count;
+    notice.textContent = "Public and unlisted typings include " + count + " pinned video" + (count === 1 ? "." : "s.");
     const update = Boolean(publication.template.publicTypingId);
     heading.textContent = update ? "Update typing" : "Publish";
     choices.querySelector('[data-visibility="public"] strong').textContent =
@@ -3972,7 +4058,7 @@ publishBtn.onclick = async () => {
     const {data:{user}} = await supabaseClient.auth.getUser();
     if (!user) return showError("Login Required", "Please log in before publishing.");
     if (template !== getActiveTemplate() || user.id !== activeWorkspaceUserId) return;
-    publication = {template,user};
+    publication = {template,user,readTags:typingTags.edit(template.publicationTags)};
     definitionForm.reset();
     showPublishChoices();
     publishDialog.showModal();
@@ -3981,7 +4067,7 @@ document.getElementById("cancelPublish").onclick = () => publishDialog.close();
 for (const button of choices.querySelectorAll("[data-visibility]")) {
     button.onclick = () => {
         publishDialog.close();
-        choosePublishedPhotos(publication.template,button.dataset.visibility);
+        choosePublishedPhotos(publication.template,button.dataset.visibility,publication.readTags());
     };
 }
 document.getElementById("publishDefinitions").onclick = () => {
@@ -4573,7 +4659,6 @@ resolve();
 
 
 async function init() {
-    
     typeLibrary = generateTypeLibrary();
 
     const copiedFromDatabase = new URLSearchParams(window.location.search).get("copied");
@@ -4865,111 +4950,88 @@ function setYouTubeEnabled(enabled, persist = true) {
     }
 }
 
-let youtubeExpanded = false;
+// Position the existing iframe without reparenting it or restarting playback.
+function setupFloatingVideo(player, expand, toggle) {
+    const grip = document.getElementById("moveVideo");
+    const slot = document.getElementById("videoSlot");
+    if (!grip || !player || !slot) return;
+    const viewport = window.visualViewport;
+    let position = null, largePosition = null, drag = null;
+    let expanded = false;
 
-function setYouTubeExpanded(expanded) {
-if (
-    !youtubePlayerElement ||
-    !youtubeExpandBtn ||
-    !centerPanel
-) {
-    return;
-}
-
-    youtubeExpanded = expanded;
-
-    if (expanded) {
-        /*
-            IMPORTANT:
-            Do NOT move #youtubePlayer in the DOM.
-            Moving a live iframe reloads YouTube.
-
-            Instead, measure where it used to appear
-            in the center panel and let CSS place the
-            existing player there visually.
-        */
-        const centerRect =
-            centerPanel.getBoundingClientRect();
-
-        const playerWidth =
-            Math.min(
-                955,
-                Math.max(
-                    0,
-                    centerRect.width - 24
-                )
-            );
-
-        const playerHeight =
-            playerWidth * 9 / 16;
-
-        const playerLeft =
-            centerRect.left +
-            (centerRect.width - playerWidth) / 2;
-
-        const playerTop =
-    centerRect.top + 37.5;
-
-        document.documentElement.style.setProperty(
-            "--yt-expanded-left",
-            `${playerLeft}px`
-        );
-
-        document.documentElement.style.setProperty(
-            "--yt-expanded-top",
-            `${playerTop}px`
-        );
-
-        document.documentElement.style.setProperty(
-            "--yt-expanded-width",
-            `${playerWidth}px`
-        );
-
-        document.documentElement.style.setProperty(
-            "--yt-expanded-height",
-            `${playerHeight}px`
-        );
-
-        document.documentElement.style.setProperty(
-            "--yt-expanded-space",
-            `${playerHeight + 49}px`
-        );
-    }
-
-    document.body.classList.toggle(
-        "youtube-expanded",
-        expanded
-    );
-
-    youtubeExpandBtn.title =
-        expanded
-            ? "Collapse YouTube"
-            : "Expand YouTube";
-
-    youtubeExpandBtn.setAttribute(
-        "aria-label",
-        expanded
-            ? "Collapse YouTube"
-            : "Expand YouTube"
-    );
-}
-
-if (youtubeExpandBtn) {
-    window.addEventListener("resize", () => {
-        if (youtubeExpanded) setYouTubeExpanded(true);
-    });
-    youtubeExpandBtn.addEventListener(
-        "click",
-        (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            setYouTubeExpanded(
-                !youtubeExpanded
-            );
+    function layout() {
+        if (document.body.classList.contains("youtube-disabled")) {
+            slot.style.height = "0px";
+            return;
         }
-    );
+        const anchor = slot.getBoundingClientRect();
+        const w = viewport?.width || innerWidth, h = viewport?.height || innerHeight;
+        const left = (viewport?.offsetLeft || 0) + 6, top = (viewport?.offsetTop || 0) + 6;
+        const bar = grip.parentElement.offsetHeight;
+        const normal = Math.min(460, Math.max(240, anchor.width));
+        const width = Math.max(1, Math.min(expanded ? 955 : normal, w - 12, Math.max(265, (h - bar - 12) * 16 / 9)));
+        const height = Math.max(1, Math.min(width * 9 / 16, h - bar - 12));
+        const pos = expanded ? largePosition : position;
+        const x = pos?.x ?? (expanded ? left + (w - 12 - width) / 2 : anchor.left);
+        const y = pos?.y ?? (expanded ? top + (h - 12 - height - bar) / 2 : anchor.top);
+        const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+        player.style.width = width + "px";
+        player.style.height = height + "px";
+        player.style.left = clamp(x, left, left + w - width - 12) + "px";
+        player.style.top = clamp(y, top, top + h - height - bar - 12) + bar + "px";
+        slot.style.height = !position && !expanded ? height + bar + "px" : "0px";
+        const space = top + h - player.getBoundingClientRect().top - 12;
+        const above = h - space - bar - 12;
+        const flip = space < 160 && above > space;
+        player.classList.toggle("results-above", flip);
+        player.style.setProperty("--video-results-height", Math.max(0, flip ? above : space) + "px");
+    }
+    function move(pos) {
+        if (expanded) largePosition = pos;
+        else position = pos;
+        layout();
+    }
+    grip.onpointerdown = event => {
+        if (event.button !== 0 || drag) return;
+        const rect = grip.parentElement.getBoundingClientRect();
+        drag = {id:event.pointerId, x:event.clientX - rect.left, y:event.clientY - rect.top};
+        grip.setPointerCapture(event.pointerId);
+    };
+    grip.onpointermove = event => {
+        if (drag?.id === event.pointerId) move({x:event.clientX - drag.x, y:event.clientY - drag.y});
+    };
+    grip.onlostpointercapture = () => { drag = null; };
+    grip.ondblclick = () => move(null);
+    grip.onkeydown = event => {
+        if (event.key === "Home") { event.preventDefault(); move(null); return; }
+        const delta = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]}[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        const r = grip.parentElement.getBoundingClientRect();
+        move({x:r.left + delta[0]*20, y:r.top + delta[1]*20});
+    };
+    function resizeVideo(large) {
+        expanded = large;
+        player.classList.toggle("large-video", large);
+        expand.title = large ? "Collapse YouTube" : "Expand YouTube";
+        expand.setAttribute("aria-label", expand.title);
+        layout();
+    }
+    expand.onclick = () => resizeVideo(!expanded);
+    document.getElementById("closeVideo").onclick = () => toggle.click();
+    window.addEventListener("resize", layout);
+    viewport?.addEventListener("resize", layout);
+    viewport?.addEventListener("scroll", layout);
+    new ResizeObserver(layout).observe(slot);
+    new MutationObserver(() => {
+        if (document.body.classList.contains("youtube-disabled")) resizeVideo(false);
+        else layout();
+    }).observe(document.body, {attributes:true, attributeFilter:["class"]});
+    layout();
 }
+
+setupFloatingVideo(youtubePlayerElement, youtubeExpandBtn, youtubeToggleBtn);
+videoPins.setup();
 
 loadYouTubeForActiveTemplate();
 
@@ -4977,17 +5039,17 @@ if (youtubeToggleBtn) {
     youtubeToggleBtn.addEventListener(
         "click",
         () => {
+            if (viewMode) {
+                videoPins.closePreview();
+                return;
+            }
             const currentlyDisabled =
                 document.body.classList.contains(
                     "youtube-disabled"
                 );
 
-            // If turning YouTube OFF, exit expanded mode first
-            if (!currentlyDisabled) {
-                setYouTubeExpanded(false);
-            }
-
             setYouTubeEnabled(currentlyDisabled);
+            videoPins.render(getActiveTemplate());
             if (currentlyDisabled) suggestInterview(true);
             else hideInterview();
         }
@@ -5224,6 +5286,7 @@ if (activeTemplate?.youtube) {
         0;
 
     saveTypingEdit(activeTemplate);
+    videoPins.render(activeTemplate);
 }
 
 youtubeIframe.src =
@@ -5657,6 +5720,7 @@ item.addEventListener(
             getActiveTemplate();
 
         if (activeTemplate?.youtube) {
+            videoPins.remember(videoId, snippet.title);
             activeTemplate.youtube.videoId =
                 videoId;
 
@@ -5669,6 +5733,7 @@ item.addEventListener(
             saveTypingEdit(activeTemplate);
         }
 
+        videoPins.render(activeTemplate);
         setYouTubeEnabled(
             true,
             false
@@ -5834,6 +5899,7 @@ item.addEventListener(
             getActiveTemplate();
 
         if (activeTemplate?.youtube) {
+            videoPins.remember(videoId, snippet.title);
             activeTemplate.youtube.videoId =
                 videoId;
 
@@ -5846,6 +5912,7 @@ item.addEventListener(
             saveTypingEdit(activeTemplate);
         }
 
+        videoPins.render(activeTemplate);
         setYouTubeEnabled(
             true,
             false
@@ -5960,6 +6027,7 @@ if (activeTemplate?.youtube) {
         0;
 
     saveTypingEdit(activeTemplate);
+    videoPins.render(activeTemplate);
 }
 
 youtubeIframe.src =
@@ -6062,6 +6130,8 @@ async function checkViewMode() {
         return;
     }
 
+typingTags.display(document.getElementById("viewTags"), data.data.tags);
+notePatterns.mount(data.data.notes || data.data.noteEntries?.map(entry => entry.text).join("\n"));
 viewedTemplate = {
 
     id: data.id,
@@ -6073,6 +6143,8 @@ viewedTemplate = {
 
     notes: data.data.notes || "",
     noteEntries: data.data.noteEntries || [],
+    pinnedVideos: videoPins.list(data.data),
+    publicationTags: typingTags.clean(data.data.tags),
 
         selections: data.data.selections || {},
 
@@ -6091,6 +6163,19 @@ viewedTemplate = {
 }
 
 if (typeof document !== "undefined") {
+    document.addEventListener("DOMContentLoaded", () => {
+        if (CSS.supports("field-sizing", "content")) return;
+        const container = document.getElementById("coinContainer");
+        if (!container) return;
+        const fit = () => container.querySelectorAll(".definitions-open textarea").forEach(fitExpandedDefinition);
+        new ResizeObserver(fit).observe(container);
+        new MutationObserver(fit).observe(container, {childList:true});
+        container.addEventListener("input", event => {
+            if (event.target.matches(".state-definition-input")) fitExpandedDefinition(event.target);
+        });
+        document.addEventListener("studiofontchange", fit);
+    });
+    document.addEventListener("DOMContentLoaded", setupNotesScrollIndicator);
     document.addEventListener("DOMContentLoaded", init);
 }
 
