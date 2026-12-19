@@ -4,7 +4,7 @@
 
 In Settings, choose a theme pack to preview it on the current page. Apply saves the selection for this browser. Cancel or close Settings to discard the preview. Other open tabs on the same origin receive committed preferences through storage events.
 
-Reset theme previews the original OP Studio design with your saved personal choices. Use pack defaults previews clearing your font, lighting, result format and result color overrides. Apply confirms that change. Light and dark mode remain independent. The theme manager never reads or writes the typing workspace.
+Selecting Original OP Studio previews the original design with your saved personal choices. Light and dark mode remain independent. The theme manager never reads or writes the typing workspace.
 
 ## Adding a bundled pack
 
@@ -18,6 +18,7 @@ Reset theme previews the original OP Studio design with your saved personal choi
 | Field | Existing localStorage key | Allowed values in pack defaults |
 | --- | --- | --- |
 | font | opsFont | default, pixel, times, hand, script |
+| highlights | opsHighlights | glass, heritage |
 | lighting | opsDecorativeLighting | off, low, medium, high |
 | format | opsResultFormat | standard, functions, letters, axes |
 | colors | opsResultColors | "true", "false" |
@@ -47,8 +48,8 @@ The default pack leaves data-pack absent. Keep pack-specific CSS scoped so impor
 
 The five optional packs use the existing preview, cancel and apply flow. The default pack retains the previous OP Studio look. [Compare the five studies](assets/preset-preview/index.html).
 
-Choose a pack to preview it. Apply saves the pack. The surface finish follows the chosen pack. Individual font and decoration preferences still take precedence. Jewelry and progress tint follow the pack. Use pack defaults clears those personal overrides on apply. Select Theme default in Backgrounds to resume following the pack.
+Choose a pack to preview it. Apply saves the pack. The surface finish follows the chosen pack. Individual font and decoration preferences still take precedence. Jewelry and progress tint follow the pack. Use pack defaults clears those personal overrides on apply. Theme & background saves one selection in opsThemePack. Standalone backgrounds use the default surface finish and never layer over a pack.
 
-The light and dark appearance modes each share one setting across the page and navigation. These live in local storage under ops.backgrounds.v1. Custom pictures are re-encoded locally with a maximum long edge of 2560 pixels. IndexedDB stores one picture per mode in op-studio-backdrops. Reset restores the theme background and retains the picture. Remove image deletes the picture for that slot. Browser storage is shared by users of the same browser profile and origin. Clearing site data removes these preferences and pictures.
+One background selection covers both appearance modes, including the navigation. The legacy ops.backgrounds.v1.sharedSlot key identifies the local image slot. Custom pictures are re-encoded locally with a maximum long edge of 2560 pixels. IndexedDB stores the shared picture in op-studio-backdrops. Reset restores the theme background and retains the picture. Remove image deletes the picture for that slot. Browser storage is shared by users of the same browser profile and origin. Clearing site data removes these preferences and pictures.
 
 The evergreen photograph is [Sylwia Bartyzel's close-up of a pine branch](https://unsplash.com/photos/close-up-of-a-pine-branch-with-bokeh-lights-NMQNlj7BkeM), bundled locally under the [Unsplash License](https://unsplash.com/license). The botanical SVG, gradient lighting and seeded bokeh and stars are original.

@@ -1,4 +1,4 @@
-@import url("./packs/sample.css");
+
 
 /* Settings are available with or without a pack. */
 #themePack {
@@ -10,7 +10,7 @@
     font-size: 12px;
 }
 #packHelp { color: var(--secondary-text); font-size: 11px; line-height: 1.45; }
-.pack-buttons, #packActions:not([hidden]) {
+#packActions:not([hidden]) {
     display: flex;
     align-items: center;
     flex-wrap: wrap;

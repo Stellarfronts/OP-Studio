@@ -52,9 +52,6 @@ html:not([data-pack]) .app-header:not([data-scene]) .compact-action img { filter
     .app-header:not([data-scene]) #studioActions img:is(.notification-bell-icon,.settings-icon,.profile-icon,.action-metal) {
         filter: var(--header-icons,var(--silver-icon));
     }
-    html:not([data-pack]) #studioActions .typing-action:is(:hover,[aria-pressed=true]) {
-        background: var(--control-hover-bg);
-    }
 }
 html body.material .app-header .app-brand {
     position: relative;
@@ -71,7 +68,7 @@ html body.material .app-brand::before {
     left: -12px;
     width: 57px;
     height: 42px;
-    background: url(../assets/crest.svg?v=3) center / contain no-repeat;
+    background: url(../assets/crest.svg?v=4) center / contain no-repeat;
     filter: drop-shadow(0 2px 2px #00170e40);
 }
 @media (max-width:1200px) {
@@ -84,3 +81,30 @@ html body.material .app-brand::before {
 }
 
 
+
+/* Keep the evergreen photograph independent of the page artwork. */
+html body.material .app-header::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0 0 -12px;
+    z-index: -1;
+    background: url(../assets/evergreen.jpg) left 45% / 32% auto no-repeat,
+                url(../assets/evergreen.jpg) right 24% / 32% auto no-repeat;
+    mask-image: linear-gradient(90deg,black,transparent 31% 69%,black),
+                linear-gradient(black,transparent 97%);
+    mask-composite: intersect;
+    opacity: .31;
+}
+html body.material.dark .app-header::before { opacity: .48; }
+html body.material .app-header { --header-icons: var(--silver-icon); }
+html body.material.dark .app-header { --header-icons: var(--bright-silver-icon); }
+html body.studio .app-header :is(#studioActions button,.compact-action) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+html body.studio .app-header :is(#studioActions button,.compact-action):hover { filter: brightness(1.12); }
+@media (max-width: 640px) {
+    html body.material .app-header::before { background-size: 48% auto; }
+}

@@ -1,37 +1,37 @@
-[data-coin-palette=heritage] .coin-row[data-coin=od],
-[data-note-palette=heritage] [data-note-group="0"] { --enamel: #92263b; }
-[data-coin-palette=heritage] .coin-row[data-coin=oiOe],
-[data-coin-palette=heritage] .coin-row[data-coin=diDe],
-[data-note-palette=heritage] [data-note-group="1"] { --enamel: #99501c; }
-[data-coin-palette=heritage] .coin-row[data-coin=ns],
-[data-coin-palette=heritage] .coin-row[data-coin=ft],
-[data-note-palette=heritage] [data-note-group="2"] { --enamel: #896516; }
-[data-coin-palette=heritage] .coin-row[data-coin=cb],
-[data-note-palette=heritage] [data-note-group="3"] { --enamel: #16533d; }
-[data-coin-palette=heritage] .coin-row[data-coin=sp],
-[data-note-palette=heritage] [data-note-group="4"] { --enamel: #285986; }
-[data-coin-palette=heritage] .coin-row[data-coin=fDeMDe],
-[data-coin-palette=heritage] .coin-row[data-coin=fSmS],
-[data-note-palette=heritage] [data-note-group="5"] { --enamel: #343c70; }
-[data-coin-palette=heritage] .coin-row[data-coin=numOneFour],
-[data-coin-palette=heritage] .coin-row[data-coin=numTwoThree],
-[data-note-palette=heritage] [data-note-group="6"] { --enamel: #735079; }
+[data-highlights=heritage] .coin-row[data-coin=od],
+[data-highlights=heritage] [data-note-group="0"] { --enamel: #92263b; }
+[data-highlights=heritage] .coin-row[data-coin=oiOe],
+[data-highlights=heritage] .coin-row[data-coin=diDe],
+[data-highlights=heritage] [data-note-group="1"] { --enamel: #99501c; }
+[data-highlights=heritage] .coin-row[data-coin=ns],
+[data-highlights=heritage] .coin-row[data-coin=ft],
+[data-highlights=heritage] [data-note-group="2"] { --enamel: #896516; }
+[data-highlights=heritage] .coin-row[data-coin=cb],
+[data-highlights=heritage] [data-note-group="3"] { --enamel: #16533d; }
+[data-highlights=heritage] .coin-row[data-coin=sp],
+[data-highlights=heritage] [data-note-group="4"] { --enamel: #285986; }
+[data-highlights=heritage] .coin-row[data-coin=fDeMDe],
+[data-highlights=heritage] .coin-row[data-coin=fSmS],
+[data-highlights=heritage] [data-note-group="5"] { --enamel: #343c70; }
+[data-highlights=heritage] .coin-row[data-coin=numOneFour],
+[data-highlights=heritage] .coin-row[data-coin=numTwoThree],
+[data-highlights=heritage] [data-note-group="6"] { --enamel: #735079; }
 
-[data-coin-color=true] #coinContainer .coin-row {
+[data-highlights=heritage] #coinContainer .coin-row {
     --coin-tint: color-mix(in srgb, var(--enamel, #174936) 22%, transparent);
 }
-[data-coin-color=true] .dark #coinContainer .coin-row {
+[data-highlights=heritage] .dark #coinContainer .coin-row {
     --coin-tint: color-mix(in srgb, var(--enamel, #174936) 48%, transparent);
 }
 
 /* Leave the existing highlight masks, bevels and slider widths intact. */
-html[data-coin-color] .studio #coinContainer .option-card:is(.slider-full-selected,.slider-half-selected,.precise-selected)::before,
-html[data-coin-color] .studio #coinContainer .option-card.selected:not(.slider-full-selected),
-html[data-coin-color] .studio #coinContainer .animal-choice[aria-pressed=true]::before {
+html[data-highlights] .studio #coinContainer .option-card:is(.slider-full-selected,.slider-half-selected,.precise-selected)::before,
+html[data-highlights] .studio #coinContainer .option-card.selected:not(.slider-full-selected),
+html[data-highlights] .studio #coinContainer .animal-choice[aria-pressed=true]::before {
     background: var(--coin-sheen, none), var(--coin-tint, transparent);
 }
-html[data-coin-color] .studio #coinContainer :is(.selected,.slider-full-selected,.slider-half-selected,.precise-selected) .option-button,
-html[data-coin-color] .studio #coinContainer .animal-choice[aria-pressed=true] {
+html[data-highlights] .studio #coinContainer :is(.selected,.slider-full-selected,.slider-half-selected,.precise-selected) .option-button,
+html[data-highlights] .studio #coinContainer .animal-choice[aria-pressed=true] {
     color: var(--text-color);
     text-shadow: none;
 }
@@ -66,8 +66,8 @@ html[data-coin-color] .studio #coinContainer .animal-choice[aria-pressed=true] {
 
 /* Color follows the coin, even when notes are sorted or adjacent entries merge. */
 .note-entry[data-note-group] { --ink: var(--category-ink); }
-[data-note-palette=none] .note-entry[data-note-group] { --ink: transparent; }
-[data-note-palette=heritage] .note-entry[data-note-group] { --ink: var(--enamel, #29685f); }
+[data-highlights=glass] .note-entry[data-note-group] { --ink: transparent; }
+[data-highlights=heritage] .note-entry[data-note-group] { --ink: var(--enamel, #29685f); }
 
 /* Keep the heading text selectable and the ornament outside the copied text. */
 #notesArea .note-entry:not(.general-note) .note-title {
@@ -114,3 +114,23 @@ html[data-coin-color] .studio #coinContainer .animal-choice[aria-pressed=true] {
 .coin-certainty-btn[title="Certain"] {
     --certainty-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 26'%3E%3Cpath fill='%23fff4d9' d='M4.3 13.3Q6.8 10.5 8.8 14.7Q12.3 9 15.8 8.9Q12.3 11.7 8.3 17.8Q6.4 12.9 4.3 13.3Z'/%3E%3C/svg%3E");
 }
+
+.highlight-setting { gap: 6px; flex-wrap: wrap; }
+.highlight-switch {
+    display: inline-flex;
+    padding: 3px;
+    background: var(--control-bg);
+    border-radius: 8px;
+    margin-left: auto;
+}
+.highlight-switch label { position: relative; cursor: pointer; }
+.highlight-switch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.highlight-switch span { display: grid; place-items: center; min-height: 30px; padding-inline: 10px; border-radius: 6px; }
+.highlight-switch input:checked + span {
+    background: var(--surface-bg);
+    color: var(--text-color);
+    font-weight: 700;
+    box-shadow: 0 1px 3px #0002;
+}
+.highlight-switch input:focus-visible + span { outline: 2px solid var(--accent-color); }
+@media (pointer: coarse) { .highlight-switch span { min-height: 40px; } }

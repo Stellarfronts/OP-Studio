@@ -46,8 +46,8 @@ test("unrecognized packs fall back without rewriting saved choices or workspace 
 test("preview is transient including edited defaults and cancels on close", () => {
     const store = new Map();
     const {choose,theme,events,result,controls} = page(store);
-    choose("sample");
-    assert.equal(result.format,"letters");
+    choose("scarlet");
+    assert.equal(result.format,"standard");
     theme.set("font","hand");
     result.configure("axes",false);
     assert.equal(store.size,0);
@@ -62,62 +62,59 @@ test("explicit defaults override pack preferences independently across reload an
     const store = new Map([["opsFont","default"],["opsResultColors","false"],
         ["opsDecorativeLighting","off"],["opsDarkMode","true"]]);
     const first = page(store);
-    first.choose("sample");
+    first.choose("scarlet");
     first.controls.packApply.onclick();
-    const {theme,result,controls} = page(store);
+    const {theme,result,controls,choose} = page(store);
     assert.equal(theme.get("font"),"default");
     assert.equal(theme.get("lighting"),"off");
-    assert.equal(result.format,"letters");
+    assert.equal(result.format,"standard");
     assert.equal(result.colors,false);
     result.configure("functions",false);
-    controls.packDefaults.onclick();
+    choose("cards");
+    result.configure("axes",true);
     assert.equal(result.colors,true);
     controls.packCancel.onclick();
     assert.equal(result.colors,false);
-    controls.packReset.onclick();
+    choose("default");
     controls.packApply.onclick();
     assert.equal(page(store).result.format,"functions");
     assert.equal(store.get("opsThemePack"),"default");
-    controls.packDefaults.onclick();
-    controls.packApply.onclick();
-    assert.deepEqual([...store],[["opsDarkMode","true"],["opsThemePack","default"]]);
+    assert.equal(page(store).theme.get("lighting"),"off");
 });
 
-test("coin palette and royal decoration preferences persist independently", () => {
+test("Glass and Heritage apply to both highlight surfaces and persist", () => {
     const store = new Map();
-    const {controls,root} = page(store);
-    assert.equal(root.dataset.coinPalette, "forest");
-    controls.royalDecor.checked = false;
+    const {controls,root,choose} = page(store);
+    assert.equal(root.dataset.highlights,"glass");
+    assert.equal(controls.glassHighlights.checked,true);
+    controls.royalDecor.checked=false;
     controls.royalDecor.onchange();
-    assert.equal(root.dataset.coinPalette, "forest");
-    assert.equal(root.dataset.coinColor,"false");
-    assert.equal(controls.coinPalette.value,"none");
-    assert.equal(controls.notePalette.value,"heritage");
-    for (const value of ["none","heritage"]) {
-        controls.notePalette.value=value;
-        controls.notePalette.onchange();
+    for (const style of ["heritage","glass"]) {
+        const button=controls[style+"Highlights"];
+        button.checked=true;
+        button.onchange();
         const reload=page(store);
-        assert.equal(reload.root.dataset.notePalette,value);
-        assert.equal(reload.controls.coinPalette.value,"none");
+        assert.equal(reload.root.dataset.highlights,style);
+        assert.equal(reload.controls[style+"Highlights"].checked,true);
+        assert.equal(reload.controls.royalDecor.checked,false);
     }
-    controls.coinPalette.value = "none";
-    controls.coinPalette.onchange();
-    assert.equal(page(store).controls.coinPalette.value,"none");
-    for (const palette of ["forest","heritage"]) {
-        controls.coinPalette.value = palette;
-        controls.coinPalette.onchange();
-        const reload = page(store);
-        assert.equal(reload.controls.coinPalette.value, palette);
-        assert.equal(reload.controls.notePalette.value,"heritage");
-        assert.equal(reload.root.dataset.coinColor, "true");
-        assert.equal(reload.controls.royalDecor.checked, false);
-    }
-    store.set("opsNotePalette","forest");
-    assert.equal(page(store).controls.notePalette.value,"heritage");
-    for (const old of ["classic","alternating"]) {
-        store.set("opsCoinPalette",old);
-        assert.equal(page(store).controls.coinPalette.value,"none");
-    }
+    choose("ink");
+    controls.heritageHighlights.checked=true;
+    controls.heritageHighlights.onchange();
+    controls.packCancel.onclick();
+    assert.equal(root.dataset.highlights,"glass");
+});
+
+test("only matching legacy Heritage choices carry over", () => {
+    const store=new Map([["opsCoinColor","true"],["opsCoinPalette","forest"],["opsNotePalette","heritage"]]);
+    assert.equal(page(store).root.dataset.highlights,"glass");
+    store.set("opsCoinPalette","heritage");
+    const {root,controls}=page(store);
+    assert.equal(root.dataset.highlights,"heritage");
+    controls.glassHighlights.checked=true;
+    controls.glassHighlights.onchange();
+    controls.packApply.onclick();
+    assert.equal(page(store).root.dataset.highlights,"glass");
 });
 
 test("legacy film preferences leave the standard divider intact", () => {
@@ -131,8 +128,9 @@ test("retired jewelry and tint overrides leave pack styling intact", () => {
     assert.equal(root.dataset.progress,"star");
     assert.equal(controls.jewelLevel,undefined);
     assert.equal(controls.progressStyle,undefined);
-    choose("gothic");
-    assert.equal(theme.get("jewelDesign"),"cross");
+    for (const retired of ["sample","pearl","gothic","royal","institute","equestrian"]) {
+        assert.equal(page(new Map([["opsThemePack",retired]])).root.dataset.pack,undefined);
+    }
     choose("scarlet");
     assert.equal(root.dataset.progress,"brass");
 });
@@ -143,11 +141,10 @@ test("coordinated packs preview and apply without erasing user overrides", () =>
     theme.set("emblem","ancient");
     const before = new Map(store);
     for (const [name,background,nav] of [
-        ["scarlet","ivory","velvet"],["cards","forest","royal"],["institute","ivory","theme"],["royal","satin","royal"],
-        ["equestrian","ivory","forest"],["gothic","satin","satin"],["pearl","pearl","water"]
+        ["scarlet","ivory","velvet"],["cards","ivory","royal"],["ink","ink","theme"],["original","original","theme"]
     ]) {
         choose(name);
-        assert.equal(root.dataset.finish,name);
+        assert.equal(root.dataset.finish,name==="original" ? undefined : name);
         assert.equal(theme.backdrop("page",false),background);
         assert.equal(theme.backdrop("nav",false),nav);
         assert.equal(theme.get("emblem"),"ancient");
@@ -155,13 +152,13 @@ test("coordinated packs preview and apply without erasing user overrides", () =>
         controls.packCancel.onclick();
         assert.equal(root.dataset.finish,undefined);
     }
-    choose("institute");
+    choose("ink");
     controls.packApply.onclick();
     const reload=page(store);
-    assert.equal(reload.root.dataset.finish,"institute");
-    assert.equal(reload.theme.backdrop("page",true),"forest");
+    assert.equal(reload.root.dataset.finish,"ink");
+    assert.equal(reload.theme.backdrop("page",true),"ink");
     store.set("opsSurfaceFinish","royal");
-    assert.equal(page(store).root.dataset.finish,"institute");
+    assert.equal(page(store).root.dataset.finish,"ink");
     assert.equal(reload.theme.backdrop("nav",false),"theme");
 });
 
@@ -177,4 +174,34 @@ test("Scarlet Conservatory previews its key and light without changing saved pre
     controls.packCancel.onclick();
     assert.equal(theme.get("jewelLevel"), "off");
     assert.equal(theme.get("lighting"), "off");
+});
+
+test("backgrounds and packs share preview, apply, cancel and reset", () => {
+    const store = new Map([["ops.backgrounds.v1.light.page", JSON.stringify({name:"pine"})]]);
+    const {choose,controls,theme,root} = page(store);
+    assert.equal(controls.themePack.value,"pine");
+    choose("ink");
+    controls.packApply.onclick();
+    assert.equal(page(store).theme.backdrop("page",false),"ink");
+    choose("stars");
+    assert.equal(root.dataset.finish,undefined);
+    assert.equal(root.dataset.pack,undefined);
+    assert.equal(theme.backdrop("page",true),"stars");
+    controls.packCancel.onclick();
+    assert.equal(root.dataset.finish,"ink");
+    choose("custom");
+    controls.packApply.onclick();
+    assert.equal(page(store).theme.backdrop("page",false),"custom");
+    choose("default");
+    controls.packApply.onclick();
+    assert.equal(page(store).theme.backdrop("page",false),"theme");
+});
+
+test("Playing Cards uses charcoal at night and White keeps its own background", () => {
+    const {choose,theme,controls}=page(new Map());
+    choose("cards");
+    assert.equal(theme.backdrop("page",true),"charcoal");
+    choose("original");
+    assert.equal(theme.backdrop("page",true),"original");
+    assert.equal(controls.packDefaults,undefined);
 });

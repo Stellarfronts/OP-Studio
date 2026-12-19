@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#315a58"/><stop offset=".55" stop-color="#547972" stop-opacity=".6"/><stop offset="1" stop-color="#8ca097" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="brush" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence baseFrequency=".023 .046" numOctaves="3" seed="28" result="paper"/>
+      <feDisplacementMap in="SourceGraphic" in2="paper" scale="29" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <g id="ridge" fill="url(#mist)" filter="url(#brush)">
+      <path d="M-40 15L15 78 48 55 88 167 131 220 177 94 212 82 249 232 271 204 302 292 323 251 351 160 389 241 425 337 468 292 517 381 715 490H-40Z"/>
+      <path opacity=".55" d="M-20 184L83 249 144 283 203 105 170 345 244 282 351 402 362 210 415 412 586 492H-20Z"/>
+    </g>
+    <path id="bird" d="M0 0Q11-2 19 8Q31 1 41 5Q30 5 19 12Q10 2 0 0" fill="#1c393b"/>
+  </defs>
+  <circle cx="1150" cy="174" r="57" fill="#c54028" opacity=".78"/>
+  <g opacity=".86"><use href="#bird" transform="translate(1016 171) rotate(-19)"/><use href="#bird" transform="translate(1072 131) scale(.63)"/><use href="#bird" transform="translate(979 154) scale(.49)"/></g>
+  <use href="#ridge" transform="translate(1440 178) scale(-1.35 1.1)" opacity=".43"/>
+  <use href="#ridge" transform="translate(0 275) scale(1.48 .96)" opacity=".32"/>
+  <use href="#ridge" transform="translate(1440 405) scale(-.9 .92)" opacity=".75"/>
+  <use href="#ridge" transform="translate(0 474) scale(.96 .85)" opacity=".82"/>
+  <g fill="#183d3d" filter="url(#brush)" opacity=".78">
+    <path d="M-20 563L66 628 110 755 174 807 205 795 249 842 437 917H-20Z"/>
+    <path d="M1460 650L1398 733 1361 734 1310 828 1205 850 1090 915H1460Z"/>
+  </g>
+  <g fill="#183b37">
+    <path d="M-20 83Q112 128 227 72Q111 140-20 96M62 105Q136 191 200 196Q126 194 52 104"/>
+    <path d="M136 103Q170 97 194 156Q180 132 136 103M154 98Q204 106 223 134Q191 108 154 98M195 87Q215 98 261 85Q226 89 195 87M96 143Q130 185 116 233Q115 184 96 143M123 165Q164 186 176 250Q149 190 123 165M45 104Q74 149 45 197Q59 151 45 104"/>
+  </g>
+  <g stroke="#617d77" opacity=".46"><path d="M370 800h305m32 0h51m-224 18h264m-96 28h361m-432 8h190m123-55h164"/></g>
+</svg>

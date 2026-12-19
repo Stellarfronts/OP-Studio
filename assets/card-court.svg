@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 245">
+  <defs>
+    <linearGradient id="silk" x2="1" y2=".4">
+      <stop stop-color="#0a1740"/><stop offset=".52" stop-color="#4164cd"/><stop offset="1" stop-color="#66deeb"/>
+    </linearGradient>
+    <path id="spade" d="M0-22C-40 7-13 19-3 9L-8 20H8L3 9C13 19 40 7 0-22" fill="#17274c"/>
+    <path id="diamond" d="M0-14L9 0 0 14-9 0Z"/>
+    <g id="face">
+      <rect x="-39" y="-57" width="78" height="114" rx="6" fill="#fffae8" stroke="#af8037" stroke-width="2"/>
+      <rect x="-35" y="-53" width="70" height="106" rx="4" stroke="#cda85b" fill="none"/>
+      <path d="M-31-37l5-12 5 12m-8-4h6M21 37l5 12 5-12m-8 4h6" fill="none" stroke="currentColor" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="url(#silk)" d="M0 246C130 170 224 267 275 104Q294 41 253 27Q311 34 301 139V246Z"/>
+  <path fill="#101a38" d="M69 245Q239 222 303 121V245Z"/>
+  <g transform="translate(244 128) rotate(21)" color="#b72042">
+    <use href="#face"/><g fill="currentColor"><use href="#diamond" transform="scale(1.8)"/><use href="#diamond" transform="translate(-26 -28) scale(.45)"/></g>
+  </g>
+  <g transform="translate(193 145) rotate(-7)" color="#17274c">
+    <use href="#face"/><use href="#spade"/><use href="#spade" transform="translate(-26 -28) scale(.31)"/>
+    <path d="M0-12L6 0 0 9-6 0Z" fill="#53cbec"/>
+  </g>
+  <g transform="translate(128 177) rotate(-31)" color="#ba2441">
+    <use href="#face"/><path fill="currentColor" d="M0 22C-49-13-14-32 0-13C14-32 49-13 0 22M-26-22C-39-33-30-36-26-31C-22-36-13-33-26-22"/>
+  </g>
+  <path d="M22 249C99 171 175 255 250 183Q289 142 303 191Q272 170 273 207Q250 263 151 246Z" fill="url(#silk)" stroke="#dcb566" stroke-width="2"/>
+  <g fill="#a9f7ff"><use href="#diamond" transform="translate(215 220) rotate(-19)"/><use href="#diamond" transform="translate(245 204) rotate(-31) scale(.73)"/><use href="#diamond" transform="translate(182 231) scale(.69)"/></g>
+  <use href="#diamond" fill="#286ba2" x="121" y="85"/><use href="#diamond" fill="#caa04d" transform="translate(102 69) scale(.53)"/>
+  <use href="#spade" transform="translate(206 39) rotate(23) scale(.61)"/>
+</svg>

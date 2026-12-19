@@ -2,8 +2,6 @@
 (() => {
     const byId = id => document.getElementById(id);
     const options = byId("backgroundOptions");
-    const preset = byId("bgPreset");
-    const sample = options?.querySelector(".scene-sample");
     const storageKey = "ops.backgrounds.v1.";
     const asset = name => 'url("' + new URL("assets/"+name,document.baseURI).href + '")';
     const haze = (at,color) => "radial-gradient(ellipse at "+at+","+color+",transparent 63%)";
@@ -25,6 +23,7 @@
     }
     const presets = {
         theme:["Theme default"],
+        ink:["Ink landscape","#f6efdc",asset("ink-landscape.svg")],
         ivory:["Warm ivory","#f7efdd",art(haze("20% 5%","#fffef7"),"linear-gradient(135deg,#fff7e7,#eadbc0)")],
         prism:["Ivory prism","#fff7e9",art(haze("13% 12%","#adeaddaa"),haze("88% 14%","#e0caffad"),haze("70% 92%","#ffbb9e99"),"linear-gradient(128deg,#fff5dc,#fffdf3 60%,#f2e9cb)")],
         forest:["Deep forest green","#0b362a",art(haze("18% 8%","#296549"),"linear-gradient(115deg,#123d30,#06231f)"),true],
@@ -32,36 +31,98 @@
         leaves:["Botanical greenery","#214936",asset("botanical.svg"),true],
         pearl:["Pearlescent glare","#e9f2f1",art(haze("85% 0%","#d7fff5"),haze("25% 92%","#ffdfef"),"linear-gradient(145deg,#aac8e4,#fff5fc 35%,#c7bbeb 53%,#fbffff 65%,#96e2de)")],
         satin:["Midnight satin","#0a142b",art(haze("26% 88%","#32496b88"),satin),true],
-        stars:["Celestial starlight","#08182d",art(lights(true),haze("30% 55%","#235077"),haze("85% 85%","#42386a")),true],
+        stars:["Celestial starlight","#0c101b","none",true],
+        charcoal:["Charcoal","#343538","none",true],
         royal:["Royal burgundy","#400f22",art(haze("80% 5%","#8e3042"),"linear-gradient(140deg,#601b31,#310c22 74%,#541429)"),true],
         water:["Aquatic illumination","#06383f",art(haze("26% 0%","#45e3ceaa"),haze("85% 90%","#147aa4"),"linear-gradient(118deg,#0e716f,#052039 70%)"),true],
-        original:["White","#ffffff","none"],
+        original:["White","#fffefc","none"],
         custom:["Uploaded image","#15342e","none",true]
     };
     // Packs and previously saved scenes can still use the other bundled materials.
-    const choices = ["theme","pine","stars","original","custom"];
     const daylight = {
-        stars:["Celestial starlight","#b2cce8",art(lights(true),haze("30% 55%","#d3e7f8"),haze("85% 85%","#abace0"))]
+        stars:["Celestial starlight","#f4f2ed","none"]
     };
     const night = {
+        ink:["Ink landscape","#202f32",asset("ink-landscape.svg"),true],
         pearl:["Pearlescent glare","#263341",art(haze("85% 0%","#287271"),haze("25% 92%","#864769"),"linear-gradient(145deg,#214973,#28293c 35%,#564883 53%,#293a50 65%,#216563)"),true],
-        original:["White","#343538","none",true]
+        original:["White","#202124","none",true]
     };
-    const defaults = name => ({name});
-    const saved = new Map(), images = new Map(), layers = new Map();
+    // A single seeded, transparent deep field shared by both color modes.
+    function drawSky(canvas) {
+        canvas.width=1920;
+        canvas.height=1200;
+        const ctx=canvas.getContext("2d");
+        let seed=7741;
+        const random=()=> (seed=seed*16807%2147483647)/2147483647;
+        function glow(radius,color,alpha) {
+            const g=ctx.createRadialGradient(0,0,0,0,0,radius);
+            g.addColorStop(0,color);
+            g.addColorStop(.24,color+"66");
+            g.addColorStop(1,color+"00");
+            ctx.globalAlpha=alpha;
+            ctx.fillStyle=g;
+            ctx.fillRect(-radius,-radius,2*radius,2*radius);
+        }
+        ctx.globalCompositeOperation="lighter";
+        for(let i=0;i<5000;i++){
+            ctx.save();
+            ctx.translate(random()*1920,random()*1200);
+            ctx.rotate(random()*Math.PI);
+            ctx.scale(1,.24+random()*.76);
+            const color=["#ffb779","#a1c9ff","#ffede0","#f48963"][i%4];
+            glow(i<550 ? 3+random()*12 : 1+random()*2.6,color,.28+random()*.55);
+            ctx.restore();
+        }
+        for(const [x,y,r,angle] of [[180,830,210,-.6],[1530,285,136,.4],[870,690,235,-.45],[450,210,78,.9],[1750,975,112,2]]){
+            ctx.save();
+            ctx.translate(x,y);
+            ctx.rotate(angle);
+            ctx.scale(1,.55);
+            glow(r*1.4,"#6857a6",.21);
+            for(let i=0;i<1600;i++){
+                const t=random(),a=t*5.4+(i%2)*Math.PI+random()*.62;
+                ctx.save();
+                ctx.translate(r*t*Math.cos(a),r*t*Math.sin(a));
+                glow(1+random()*r*.11,i%3?"#8dafff":"#ffa570",.04*(1-t)+.012);
+                ctx.restore();
+            }
+            glow(r*.48,"#ffc382",.52);
+            glow(r*.12,"#fff6d7",.84);
+            ctx.restore();
+        }
+        for(let i=0;i<85;i++){
+            ctx.save();
+            ctx.translate(random()*1920,random()*1200);
+            const r=i<12 ? 25+random()*43 : 6+random()*11;
+            glow(r*.84,"#83adff",.52);
+            glow(r*.23,"#fff8dd",.95);
+            for(let n=0;n<6;n++){
+                ctx.rotate(Math.PI/3);
+                ctx.globalAlpha=.9;
+                ctx.fillStyle="#fffbeb";
+                ctx.beginPath();
+                ctx.moveTo(-r*.026,0);
+                ctx.lineTo(0,r);
+                ctx.lineTo(r*.026,0);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+    const sky = document.createElement("canvas");
+    sky.className="deep-field";
+    const images = new Map(), layers = new Map();
     let mode;
-    const slot = () => mode+".page";
-    function read(key) {
-        let data;
-        try { data = JSON.parse(localStorage.getItem(storageKey+key)); } catch {}
-        return defaults(choices.includes(data?.name) ? data.name : "theme");
-    }
+    const sharedKey=(() => {
+        try {
+            const slot=localStorage.getItem(storageKey+"sharedSlot");
+            if (slot==="dark.page" || slot==="light.page") return slot;
+            const key=localStorage.getItem("opsDarkMode")==="true" ? "dark.page" : "light.page";
+            localStorage.setItem(storageKey+"sharedSlot",key);
+            return key;
+        } catch { return "light.page"; }
+    })();
     function status(message) { if (options) byId("bgStatus").textContent=message; }
-    function save(key,state) {
-        saved.set(key,state);
-        try { localStorage.setItem(storageKey+key,JSON.stringify(state)); }
-        catch { status("Browser storage unavailable. This preview is temporary."); }
-    }
     function layer(host) {
         if (!layers.has(host)) {
             const el=document.createElement("div");
@@ -75,7 +136,6 @@
     }
     function paint(host,name) {
         if (!host) return;
-        if (host===sample) host.hidden=name==="theme";
         if (name==="theme") {
             layers.get(host)?.remove();
             layers.delete(host);
@@ -89,27 +149,49 @@
         const el=layer(host);
         host.dataset.scene=darkSurface?"dark":"light";
         el.classList.toggle("evergreen",name==="pine");
-        const image=images.get(slot());
+        el.classList.toggle("ink-landscape",name==="ink");
+        if (name==="stars" && !sky.isConnected) {
+            if (sky.width!==1920) drawSky(sky);
+            el.append(sky);
+        }
+        if (name!=="stars") sky.remove();
+        const image=images.get(sharedKey);
         el.style.setProperty("--ground",fill);
         el.style.setProperty("--art",name==="custom" ? (image?'url("'+image+'")':"none") : artwork);
         const paper=darkSurface?"#343538":"#fffaf0";
-        const density=name==="custom" ? 72 : name==="pine" ? (darkSurface?39:63)
-            : darkSurface!==isDark ? 71 : name==="original" ? 0 : 20;
+        const density=name==="ink" ? (darkSurface?52:36) : name==="custom" ? 72 : name==="pine" ? (darkSurface?39:63)
+            : darkSurface!==isDark ? 71 : ["stars","original","charcoal"].includes(name) ? 0 : 20;
         host.style.setProperty("--reading-surface","color-mix(in srgb,"+paper+" "+density+"%, transparent)");
         host.style.setProperty("--surface-opacity",density+"%");
     }
-    function render() {
-        const key=slot(), state=saved.get(key);
-        const name=state.name==="theme" ? studioThemes.backdrop("page",mode==="dark") : state.name;
-        paint(document.body,name);
-        if (!options) return;
-        byId("bgMode").textContent=mode;
-        preset.querySelector('[value="custom"]').textContent=images.has(key) ? "Uploaded image" : "Upload image...";
-        preset.value=choices.includes(saved.get(key).name) ? saved.get(key).name : "theme";
-        byId("bgDelete").hidden=!images.has(key);
-        paint(sample,name);
+    // Dim the right corner only when the editor reaches the cards.
+    const notes=byId("notesArea");
+    let cornerFrame;
+    function updateCourt() {
+        if (!notes || document.documentElement.dataset.pack!=="cards" || cornerFrame) return;
+        cornerFrame=requestAnimationFrame(()=>{
+            cornerFrame=0;
+            const edge=notes.lastElementChild?.getBoundingClientRect().bottom || 0;
+            const scene=layers.get(document.body);
+            if (!scene) return;
+            const height=Math.min(innerWidth*.19,innerHeight*.3,290)*245/300;
+            scene.classList.toggle("court-under-notes",edge>scene.clientHeight-height);
+        });
     }
-    // Fixed slots keep at most one uploaded image per mode.
+    notes?.addEventListener("input",updateCourt);
+    notes?.addEventListener("scroll",updateCourt);
+    if (notes) new ResizeObserver(updateCourt).observe(notes);
+    function render() {
+        const name=studioThemes.backdrop("page",mode==="dark");
+        paint(document.body,name);
+        updateCourt();
+        if (!options) return;
+        const available=images.has(sharedKey);
+        const custom=byId("themePack").querySelector('[value="custom"]');
+        if (custom) custom.hidden=!available && name!=="custom";
+        byId("bgDelete").hidden=!available;
+    }
+    // Both modes use the same uploaded image.
     let db;
     function database() {
         if (!db) db=new Promise((resolve,reject)=>{
@@ -143,7 +225,7 @@
             const blob=await fileStore(key);
             if (revision.get(key)!==token) return;
             replaceImage(key,blob);
-            if (saved.get(key)?.name==="custom" && !blob) status("Saved image unavailable. Upload another image or reset the background.");
+            if (studioThemes.backdrop("page",false)==="custom" && !blob) status("Saved image unavailable. Upload another image or select Original OP Studio.");
             render();
         } catch { status("Local image storage is unavailable. Presets still work."); }
     }
@@ -162,33 +244,20 @@
         } finally { img.close(); }
     }
     if (options) {
-        for (const value of choices) preset.add(new Option(presets[value][0],value));
-        const change = state => {
-            save(slot(),state);
-            render();
-        };
-        preset.onchange=()=>{
-            if (preset.value==="custom" && !images.has(slot())) {
-                render();
-                byId("bgFile").click();
-                return;
-            }
-            change(defaults(preset.value));
-        };
-        byId("bgReset").onclick=()=>change(defaults("theme"));
         const file=byId("bgFile"), upload=byId("bgUpload"), remove=byId("bgDelete");
         upload.onclick=()=>file.click();
         async function updateImage(source) {
-            const key=slot();
+            const key=sharedKey;
             upload.disabled=remove.disabled=true;
-            const before=saved.get(key);
+            const before=byId("themePack").value;
             status("");
             try {
                 const blob=source?await prepare(source):null;
                 await fileStore(key,blob);
                 revision.delete(key);
                 replaceImage(key,blob);
-                if (blob ? saved.get(key)===before : saved.get(key).name==="custom") save(key,defaults(blob?"custom":"theme"));
+                if (!blob) studioThemes.removeUpload();
+                else if (byId("themePack").value===before) studioThemes.preview("custom");
                 localStorage.setItem(storageKey+"image",JSON.stringify({key,time:Date.now()}));
                 render();
             } catch { status("Could not save the image. Check browser storage or try a PNG, JPEG, WebP or AVIF file."); }
@@ -201,21 +270,15 @@
         const next=document.body.classList.contains("dark")?"dark":"light";
         if (next===mode) return;
         mode=next;
-        status("");
-        const key=slot();
-        saved.set(key,read(key));
-        if (options || saved.get(key).name==="custom") restoreImage(key);
         render();
     }
     new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});
     window.addEventListener("storage",e=>{
         if (e.key===storageKey+"image") {
-            try { const {key}=JSON.parse(e.newValue); if (saved.has(key)) restoreImage(key); } catch {}
-        } else if (e.key?.startsWith(storageKey)) {
-            const key=e.key.slice(storageKey.length);
-            if (saved.has(key)) { saved.set(key,read(key)); render(); }
+            restoreImage(sharedKey);
         }
     });
     sync();
     studioThemes.subscribe(render);
+    restoreImage(sharedKey);
 })();

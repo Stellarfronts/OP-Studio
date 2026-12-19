@@ -43,19 +43,198 @@ const YOUTUBE_CLIENT_ID =
     "383277074386-90dvsvguvuukdg1ug72fmmm202kfg63b.apps.googleusercontent.com";
 
 const DEFAULT_COIN_DEFS = [
-    { id: "od", label: "O / D", options: [{ value: "O", label: "O" }, { value: "D", label: "D" }] },
-    { id: "diDe", label: "Di / De", options: [{ value: "Di", label: "Di" }, { value: "De", label: "De" }] },
-    { id: "oiOe", label: "Oi / Oe", options: [{ value: "Oi", label: "Oi" }, { value: "Oe", label: "Oe" }] },
-    { id: "ns", label: "N / S", options: [{ value: "N", label: "N" }, { value: "S", label: "S" }] },
-    { id: "ft", label: "F / T", options: [{ value: "F", label: "F" }, { value: "T", label: "T" }] },
-    { id: "cb", label: "C / B", options: [{ value: "C", label: "C" }, { value: "B", label: "B" }] },
-    { id: "sp", label: "S / P", options: [{ value: "S", label: "S" }, { value: "P", label: "P" }] },
-    { id: "fDeMDe", label: "fDe / mDe", options: [{ value: "fDe", label: "fDe" }, { value: "mDe", label: "mDe" }] },
-    { id: "fSmS", label: "fS / mS", options: [{ value: "fS", label: "fS" }, { value: "mS", label: "mS" }] },
-    { id: "numOneFour", label: "Int / Ext", options: [{ value: "#1", label: "Int" }, { value: "#4", label: "Ext" }] },
-    { id: "numTwoThree", label: "Gen / Spec", options: [{ value: "#2", label: "Gen" }, { value: "#3", label: "Spec" }] },
-    { id: "special", label: "(C) / (S) / (P) / (B)", options: [{ value: "(C)", label: "(C)" }, { value: "(S)", label: "(S)" }, { value: "(P)", label: "(P)" }, { value: "(B)", label: "(B)" }] }
+    {
+        id: "od",
+        label: "O / D",
+        options: [
+            {
+                value: "O",
+                label: "O",
+                definition: "Preoccupied with resource availability, management, and potential costs of encountering or missing possibilities; tidal waves from imbalance here. Social inclusion is manageable (can balance judgments, see flaws both ways, yet still pick a side as good/bad)."
+            },
+            {
+                value: "D",
+                label: "D",
+                definition: "Preoccupied with social inclusion/exclusion, building from the self up to be seen (Di drives); tidal waves over who is right/wrong or unfairly demonized. Limited resources are manageable (less triggered by non-people/society, though prone to skeptical theories and avoiding disagreement)."
+            }
+        ]
+    },
+    {
+        id: "diDe",
+        label: "Di / De",
+        options: [
+            {
+                value: "Di",
+                label: "Di",
+                definition: "Self-implicating narrative using self as reference point, looking inward to go outward, prioritizing personal judgments as primary authority. Tracks internal standards/identity; crashes from social alienation or uncertainty about others' perspectives."
+            },
+            {
+                value: "De",
+                label: "De",
+                definition: "Story independent of effect on self, using external reference points (not comparisons between people) and prioritizing external judgments as primary authority. Tracks external standards/opinions, outsources ideas for credibility; crashes from neglecting personal needs/individuality."
+            }
+        ]
+    },
+    {
+        id: "oiOe",
+        label: "Oi / Oe",
+        options: [
+            {
+                value: "Oi",
+                label: "Oi",
+                definition: "Loops back to very old stories and a central Oi point, speaking in long chapters. Avoids new/surprise info, refines existing structures, manages exposure, and views random options as stress, crashing from insufficient updates or unforeseen changes."
+            },
+            {
+                value: "Oe",
+                label: "Oe",
+                definition: "Ends with more new info than it started, endlessly exploring across many chapters without compression or endpoint. Avoids nonexistent constraints, rides chaos, incorporates others' input with original thoughts, and sees shiny new possibilities."
+            }
+        ]
+    },
+    {
+        id: "ns",
+        label: "N / S",
+        options: [
+            {
+                value: "N",
+                label: "N",
+                definition: "Overview with optional context; draws parallels and jumps to the takeaway without all steps."
+            },
+            {
+                value: "S",
+                label: "S",
+                definition: "Proving and recounting with all steps, giving the full picture and clear context."
+            }
+        ]
+    },
+    {
+        id: "ft",
+        label: "F / T",
+        options: [
+            {
+                value: "F",
+                label: "F",
+                definition: "Subjective aspects, values, desires, and priorities; talks directly about emotion processing, though bothered giving reasons."
+            },
+            {
+                value: "T",
+                label: "T",
+                definition: "Objective aspects, impersonal reasons, and mechanics without needing prompts; uncomfortable with bad emotions, not necessarily practical."
+            }
+        ]
+    },
+    {
+        id: "cb",
+        label: "C / B",
+        options: [
+            {
+                value: "C",
+                label: "C",
+                definition: "Intensive, inward-looking; ends in a new exploratory story across many chapters. Perfection over completion, procrastinates, never feels ready (B: communication neglect)."
+            },
+            {
+                value: "B",
+                label: "B",
+                definition: "Extensive, in spurts; ends in an ages-old story in long chapters. Directs others with actions and repeated lessons; completion over perfection (C: \"Idk\" neglect)."
+            }
+        ]
+    },
+    {
+        id: "sp",
+        label: "S / P",
+        options: [
+            {
+                value: "S",
+                label: "S",
+                definition: "Intensive, inward-looking; dives into ages-old stories to teach Di. Focuses on internal processing, routines, and energy preservation, regulating energy down, less interactive."
+            },
+            {
+                value: "P",
+                label: "P",
+                definition: "Extensive; ends in a new exploratory story across many chapters (CP is \"skib\"). Processes through action/external engagement; plays until exhausted, regulates group energy up (S: burnout/self-neglect)."
+            }
+        ]
+    },
+    {
+        id: "fDeMDe",
+        label: "fDe / mDe",
+        options: [
+            {
+                value: "fDe",
+                label: "fDe",
+                definition: "Relatively immovable on self-judgments (own worst critic), uncertain/revisable on others'. Sees others as fragile, backtracks, avoids/villainizes disagreement."
+            },
+            {
+                value: "mDe",
+                label: "mDe",
+                definition: "Relatively uncertain on self (seeks validation), immovable on others'. Blunt when pushed, sees others as threatening, believes what's said about them, drops guilt."
+            }
+        ]
+    },
+    {
+        id: "fSmS",
+        label: "fS / mS",
+        options: [
+            {
+                value: "fS",
+                label: "fS",
+                definition: "Moveable on exact details, emphasizing universal patterns and analogies. Faster at connections, may struggle to recall specifics."
+            },
+            {
+                value: "mS",
+                label: "mS",
+                definition: "Emphasizes exact details, moveable on universal patterns. Faster with specifics (confident or omitted), thinks anything can be true."
+            }
+        ]
+    },
+    {
+        id: "numOneFour",
+        label: "Int / Ext",
+        options: [
+            {
+                value: "#1",
+                label: "Int",
+                definition: "Directed toward being the best long-term (savior: inspiration/recognition). Strict boundaries, cuts off unaligned friends, expects others to rise to their level."
+            },
+            {
+                value: "#4",
+                label: "Ext",
+                definition: "Reactively directed by outside energy toward connection (savior: aligning with others). Supporting role, neglects own projects, needs a push, accepts lower treatment."
+            }
+        ]
+    },
+    {
+        id: "numTwoThree",
+        label: "Gen / Spec",
+        options: [
+            {
+                value: "#2",
+                label: "Gen",
+                definition: "Juggles 50 life departments equally with low attachment, spreading thin, prioritizing broader impact, and distributing investments (savior: shortcuts to escape control)."
+            },
+            {
+                value: "#3",
+                label: "Spec",
+                definition: "One department before the next (or one 50 layers deep), concentrating investments with high attachment. Protects alone time, resists chaos, expects accommodation, sensitive to power dynamics."
+            }
+        ]
+    },
+    {
+        id: "special",
+        label: "(C) / (S) / (P) / (B)",
+        options: [
+            { value: "(C)", label: "(C)", definition: "" },
+            { value: "(S)", label: "(S)", definition: "" },
+            { value: "(P)", label: "(P)", definition: "" },
+            { value: "(B)", label: "(B)", definition: "" }
+        ]
+    }
 ];
+
+const DEFAULT_STATE_DEFS = {
+    saviorState: "Endless, prolonged flow state, unprompted when energy is boosted.",
+    demonState: "Limited and sporadic, going through the motions in specific contexts."
+};
 
 let viewMode = false; 
 let readOnlyMode = false;
@@ -64,7 +243,6 @@ let templates = [];
 let activeTemplateId = null;
 let typeLibrary = [];
 
-let preciseCoinLocks = {};
 
 const GUEST_WORKSPACE_KEY =
     "opsTypingTemplatesGuest";
@@ -125,9 +303,6 @@ let editingLocked = false;
 let darkMode =
     localStorage.getItem("opsDarkMode") === "true";
 
-let coinSelectionMode =
-    localStorage.getItem("opsCoinSelectionMode") ||
-    "simple";
 
 let showProjectsMenu = false;
 let showTrash = false;
@@ -386,7 +561,10 @@ function normalizeCoins(coins = DEFAULT_COIN_DEFS) {
                 ...defaultOption,
                 ...(existingOption || {}),
                 label: numbered ? defaultOption.label : existingOption?.label || defaultOption.label,
-                definition: existingOption?.definition || defaultOption.definition || ""
+                definition:
+                    existingOption?.definition && existingOption.definition.trim()
+                        ? existingOption.definition
+                        : (defaultOption.definition || "")
             };
         });
 
@@ -510,8 +688,8 @@ function normalizeTemplate(template) {
         folder: getFolderTitle(folderId),
         coins,
         selections,
-        saviorState: template?.saviorState || "",
-demonState: template?.demonState || "",
+        saviorState: template?.saviorState?.trim() ? template.saviorState : DEFAULT_STATE_DEFS.saviorState,
+        demonState: template?.demonState?.trim() ? template.demonState : DEFAULT_STATE_DEFS.demonState,
 
 youtube: {
     videoId: template?.youtube?.videoId || "",
@@ -549,16 +727,16 @@ function makeTemplate(sourceTemplate) {
         notes: "",
         selections: {},
         sliderStates: {},
-        saviorState: sourceTemplate?.saviorState || "",
-demonState: sourceTemplate?.demonState || "",
+        saviorState: sourceTemplate?.saviorState || DEFAULT_STATE_DEFS.saviorState,
+        demonState: sourceTemplate?.demonState || DEFAULT_STATE_DEFS.demonState,
 
-youtube: {
-    videoId: "",
-    currentTime: 0,
-    enabled: true
-},
+        youtube: {
+            videoId: "",
+            currentTime: 0,
+            enabled: true
+        },
 
-images: [],
+        images: [],
         coins: normalizeCoins(sourceTemplate ? sourceTemplate.coins : DEFAULT_COIN_DEFS)
     };
 
@@ -1502,16 +1680,11 @@ function renderPersonality(selections) {
     if (dialog.open) dialog.close();
     const style = studioThemes.get("emblem");
     const button = document.getElementById("openInsights");
-    const sample = document.getElementById("emblemSample");
     button.querySelector("img")?.remove();
-    sample.replaceChildren();
-    sample.hidden = style === "off";
-    if (!sample.hidden) {
-        const emblem = personalityEmblems.image(selections, style);
-        const icon = emblem.cloneNode();
+    if (style !== "off") {
+        const icon = personalityEmblems.image(selections, style);
         icon.alt = "";
         button.append(icon);
-        sample.append(emblem);
     }
     const output = document.getElementById("typingPreview");
     const parts = personalityResult.parts(selections);
@@ -2446,18 +2619,15 @@ if (notificationsMenu) {
         const animalAxis = coin.id === "cb" || coin.id === "sp";
         if (coin.options.length === 2) {
             const selectedValue = activeTemplate.selections[coin.id];
-            const position = activeTemplate.sliderStates?.[coin.id] ??
-                (animalAxis ? getSliderValueFromSelection(coin, selectedValue) : undefined);
+            // Map old fractional selections for display only, leaving saved values intact.
+            const marker = activeTemplate.sliderStates?.[coin.id] ?? getSliderValueFromSelection(coin, selectedValue);
+            const position = Number.isInteger(marker) ? marker : marker <= 1 ? 1 : marker >= 3 ? 3 : 2;
             const pair = document.createElement("div");
             pair.className = "coin-option-pair";
 
             const pairRow = document.createElement("div");
             pairRow.className = "coin-option-row";
-            let suppressClick = false;
-            let isDragSelecting = false;
-            let labelPress = null;
-            let definitionPress = null;
-            const pairCards = [];
+
 
 coin.options.forEach((option, index) => {
     const card = document.createElement("div");
@@ -2502,7 +2672,7 @@ const halfDirectionClass =
             : "") +
         halfDirectionClass;
 
-    pairCards.push(card);
+
 
 const cycleSimpleSelection = () => {
     const currentState = position ?? 2;
@@ -2553,30 +2723,7 @@ button.onclick = (event) => {
         return;
     }
 
-    if (coinSelectionMode === "simple") {
-        cycleSimpleSelection();
-        return;
-    }
-
-    if (suppressClick) {
-        suppressClick = false;
-        return;
-    }
-
-    const nextValue =
-        activeTemplate.selections[coin.id] ===
-        option.value
-            ? undefined
-            : option.value;
-
-    setTemplateSelection(
-        activeTemplate,
-        coin,
-        nextValue
-    );
-
-    saveTypingEdit(activeTemplate);
-    render();
+    cycleSimpleSelection();
 };
 
 const input = document.createElement("textarea");
@@ -2674,18 +2821,6 @@ const isCertain =
     currentCertaintyState === 0 ||
     currentCertaintyState === 4;
 
-const isPreciseLocked =
-    preciseCoinLocks[coin.id] === true;
-
-if (coinSelectionMode === "precise") {
-    certaintyBtn.textContent =
-        isPreciseLocked ? "🔒" : "🔓";
-
-    certaintyBtn.title =
-        isPreciseLocked
-            ? "Unlock position"
-            : "Lock position";
-} else {
     certaintyBtn.textContent =
         isCertain ? "✓" : "?";
 
@@ -2693,7 +2828,6 @@ if (coinSelectionMode === "precise") {
         isCertain
             ? "Certain"
             : "Uncertain";
-}
 
 certaintyBtn.style.display =
     hasSelection ? "" : "none";
@@ -2715,23 +2849,6 @@ certaintyBtn.onclick = (event) => {
         return;
     }
 
-if (coinSelectionMode === "precise") {
-    preciseCoinLocks[coin.id] =
-        !preciseCoinLocks[coin.id];
-
-    const isNowLocked =
-        preciseCoinLocks[coin.id];
-
-    certaintyBtn.textContent =
-        isNowLocked ? "🔒" : "🔓";
-
-    certaintyBtn.title =
-        isNowLocked
-            ? "Unlock position"
-            : "Lock position";
-
-    return;
-}
 
     const state = currentCertaintyState;
 
@@ -2773,234 +2890,6 @@ if (coinSelectionMode === "precise") {
 
 pairRow.appendChild(certaintyBtn);
 
-const pairSelector =
-    document.createElement("div");
-                pairSelector.className = "coin-pair-selector";
-
-            const slider = document.createElement("input");
-            slider.type = "range";
-            slider.className = "coin-pair-slider";
-            slider.min = "0";
-            slider.max = "4";
-            slider.step = "any";
-            let initialSliderValue = "2";
-            const sliderState = position;
-            if (typeof sliderState === "number") {
-                initialSliderValue = String(sliderState);
-            } else if (selectedValue === coin.options[0].value) {
-                initialSliderValue = "0";
-            } else if (selectedValue === "__mid_left__") {
-                initialSliderValue = "1";
-            } else if (selectedValue === "__mid_center__") {
-                initialSliderValue = "2";
-            } else if (selectedValue === "__mid_right__") {
-                initialSliderValue = "3";
-            } else if (selectedValue === coin.options[1].value) {
-                initialSliderValue = "4";
-            }
-            slider.value = initialSliderValue;
-
-            slider.disabled = editingLocked || readOnlyMode || viewMode;
-
-slider.addEventListener("input", () => {
-    if (viewMode) {
-        return;
-    }
-
-    const nextValue = getSelectionValueFromSlider(coin, slider.value);
-  setTemplateSelection(activeTemplate, coin, nextValue);
-
-  activeTemplate.sliderStates[coin.id] =
-    Number(slider.value);
-
-  saveTypingEdit(activeTemplate);
-});
-            slider.addEventListener("change", () => {
-                render();
-            });
-
-const applyPairVisualState = (stateValue) => {
-    const state = Math.max(
-        0,
-        Math.min(4, Number(stateValue))
-    );
-
-    pairCards.forEach((card, index) => {
-        card.className = "option-card";
-        if ((index === 0 && state === 1) || (index === 1 && state === 3)) {
-            card.classList.add("precise-partial");
-        }
-
-        card.style.removeProperty(
-            "--precise-fill"
-        );
-
-        if (state === 2) {
-            return;
-        }
-
-        const isLeftCard =
-            index === 0;
-
-        const isRightCard =
-            index === 1;
-
-        if (state < 2 && isLeftCard) {
-            const fillAmount =
-                ((2 - state) / 2) * 100;
-
-            card.classList.add(
-                "precise-selected"
-            );
-
-            card.style.setProperty(
-                "--precise-fill",
-                `${fillAmount}%`
-            );
-        }
-
-        if (state > 2 && isRightCard) {
-            const fillAmount =
-                ((state - 2) / 2) * 100;
-
-            card.classList.add(
-                "precise-selected",
-                "reverse"
-            );
-
-            card.style.setProperty(
-                "--precise-fill",
-                `${fillAmount}%`
-            );
-        }
-    });
-};
-
-if (coinSelectionMode === "precise" && typeof position === "number") {
-    applyPairVisualState(position);
-}
-
-const getNearestMarker = (clientX) => {
-    const rect = pairRow.getBoundingClientRect();
-
-    if (!rect.width) {
-        return Number(slider.value) || 2;
-    }
-
-    const ratio =
-        (clientX - rect.left) /
-        rect.width;
-
-    const position =
-        ratio * 4;
-
-    return Math.max(
-        0,
-        Math.min(4, position)
-    );
-};
-
-const finalizeDragSelection = (marker) => {
-    if (viewMode) {
-        return;
-    }
-
-    isDragSelecting = false;
-    slider.value = String(marker);
-    const nextValue = getSelectionValueFromSlider(coin, marker);
-    setTemplateSelection(activeTemplate, coin, nextValue);
-    
-    activeTemplate.sliderStates[coin.id] =
-    marker;
-
-    saveTypingEdit(activeTemplate);
-                // Always suppress the trailing click fired after pointerup so selection does not get toggled off.
-                suppressClick = true;
-                render();
-            };
-
-pairRow.addEventListener("pointerdown", (event) => {
-    if (viewMode || readOnlyMode) return;
-    if (event.target.closest(".animal-choice, .animal-note")) return;
-    if (coinSelectionMode !== "precise") {
-        return;
-    }
-
-    if (preciseCoinLocks[coin.id]) {
-        return;
-    }
-
-    if (event.button !== 0) return;
-
-    const definition = event.target.closest(".option-definition");
-    if (definition) {
-        // Preserve precise drags, but wait for movement so a double tap can expand.
-        if (editingLocked) {
-            definitionPress = {pointer: event.pointerId, x: event.clientX};
-            definition.setPointerCapture(event.pointerId);
-        }
-        return;
-    }
-
-    isDragSelecting = true;
-    const label = event.target.closest(".option-button");
-    const tapLabel = animalAxis || event.pointerType !== "mouse";
-    labelPress = label && tapLabel ? {
-        value: coin.options[pairCards.indexOf(label.closest(".option-card"))].value,
-        x: event.clientX
-    } : null;
-
-    pairRow.setPointerCapture(
-        event.pointerId
-    );
-
-    const marker =
-        getNearestMarker(event.clientX);
-
-    slider.value =
-        String(marker);
-
-    applyPairVisualState(marker);
-
-    event.preventDefault();
-});
-
-            pairRow.addEventListener("pointermove", (event) => {
-                if (definitionPress?.pointer === event.pointerId && Math.abs(event.clientX - definitionPress.x) > 5) {
-                    definitionPress = null;
-                    labelPress = null;
-                    isDragSelecting = true;
-                    pairRow.setPointerCapture(event.pointerId);
-                }
-                if (!isDragSelecting) return;
-                if (labelPress && Math.abs(event.clientX - labelPress.x) > 5) labelPress = null;
-                const marker = getNearestMarker(event.clientX);
-                slider.value = String(marker);
-                applyPairVisualState(marker);
-            });
-
-            pairRow.addEventListener("pointerup", (event) => {
-                definitionPress = null;
-                if (!isDragSelecting) return;
-                if (labelPress && Math.abs(event.clientX - labelPress.x) <= 5) {
-                    const value = selectedValue === labelPress.value ? undefined : labelPress.value;
-                    finalizeDragSelection(getSliderValueFromSelection(coin, value));
-                    return;
-                }
-                const marker = getNearestMarker(event.clientX);
-                finalizeDragSelection(marker);
-            });
-
-            pairRow.addEventListener("pointercancel", () => {
-                definitionPress = null;
-                if (!isDragSelecting) return;
-                // A vertical touch scroll can cancel a pending horizontal gesture.
-                isDragSelecting = false;
-                slider.value = initialSliderValue;
-                applyPairVisualState(Number(initialSliderValue));
-            });
-
-            pairSelector.appendChild(slider);
             pair.appendChild(pairRow);
             optionGrid.appendChild(pair);
 
@@ -3153,27 +3042,6 @@ const lockBtn = document.getElementById("lockBtn");
 const themeBtn = document.getElementById("themeBtn");
 const settingsBtn = document.getElementById("settingsBtn");
 const settingsMenu = document.getElementById("settingsMenu");
-
-const coinSelectionModeSelect =
-    document.getElementById("coinSelectionMode");
-
-if (coinSelectionModeSelect) {
-    coinSelectionModeSelect.value =
-        coinSelectionMode;
-
-    coinSelectionModeSelect.addEventListener(
-        "change",
-        () => {
-            coinSelectionMode =
-                coinSelectionModeSelect.value;
-
-            localStorage.setItem(
-                "opsCoinSelectionMode",
-                coinSelectionMode
-            );
-        }
-    );
-}
 
 const viewModeLabel =
     document.getElementById("viewModeLabel");

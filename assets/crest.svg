@@ -20,7 +20,7 @@
   <use href="#laurel"/>
   <use href="#laurel" transform="translate(112) scale(-1 1)"/>
   <g transform="translate(24)">
-    <path fill="#fff3d5" d="M3 4H61V32Q61 58 32 73Q3 58 3 32Z"/>
+    <path fill="#fff3d5" stroke="url(#gold)" stroke-width="3.6" stroke-linejoin="round" d="M3 4H61V32Q61 58 32 73Q3 58 3 32Z"/>
     <path fill="#104c37" d="M32 11C35 29 37 31 54 34C37 37 35 39 32 60C29 39 27 37 10 34C27 31 29 29 32 11Z"/>
   </g>
 </svg>

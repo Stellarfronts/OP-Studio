@@ -110,11 +110,10 @@
 #openInsights:has(img) { opacity: 1; }
 #openInsights:has(img) > svg { display: none; }
 #openInsights > img { width: 28px; height: auto; pointer-events: none; }
-#emblemSample img, #typingInsights .insight-emblem {
+#typingInsights .insight-emblem {
     display: block;
     width: min(100%, 336px);
     height: auto;
     margin: 6px auto;
     filter: drop-shadow(0 3px 3px #100a041f);
 }
-#emblemSample img { max-width: 190px; }

@@ -113,7 +113,10 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
 
 /* Compact header. The existing action buttons stay in the same DOM. */
 @media (max-width: 1200px) {
+    html:has(body.studio) { overflow: hidden; }
     body.studio {
+        /* Browser chrome and the keyboard can make 100vh taller than the screen. */
+        min-height: 0;
         height: var(--visible-height);
         display: flex;
         flex-direction: column;
@@ -234,12 +237,18 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio .state-definition-card { min-width: 0; }
     .studio .state-definition-input { font-size: 14px; }
     /* Let the main typing panel scroll all the way through both state definitions. */
+    .studio #typingPanel #coinContainer {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        grid-auto-rows: max-content;
+    }
     .studio #coinContainer .state-definition-row .state-definition-input {
         flex: none;
         field-sizing: content;
         height: var(--definition-height, auto) !important;
         max-height: none;
-        overflow: hidden;
+        overflow-y: auto;
         overflow-wrap: anywhere;
         padding-bottom: 4px;
     }

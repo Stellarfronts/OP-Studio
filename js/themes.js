@@ -2,26 +2,22 @@
 const studioThemes = (() => {
     const packs = new Map([
         ["default", {name: "Original OP Studio", defaults: {}}],
-        ["institute", {name: "Institute of Personality Studies", page:"ivory", night:"forest", nav:"theme",
-            defaults:{font:"times", royalDecor:"true"}}],
-        ["royal", {name: "Royal Classification", page:"satin", nav:"royal",
-            defaults:{font:"times", royalDecor:"true"}}],
-        ["equestrian", {name: "Equestrian Heritage", page:"ivory", night:"forest", nav:"forest",
-            defaults:{font:"times", royalDecor:"false"}}],
-        ["gothic", {name: "Gothic Silver", page:"satin", nav:"satin",
-            defaults:{font:"times", royalDecor:"false", jewelLevel:"ornate", jewelDesign:"cross",
-                jewelStone:"sapphire", jewelMetal:"silver", jewelPortraits:"true"}}],
-        ["pearl", {name: "Pearlescent Studio", page:"pearl", night:"water", nav:"water",
-            defaults:{lighting:"medium", royalDecor:"false"}}],
+        ["original",{name:"White",page:"original",defaults:{}}],
         ["scarlet", {name:"Scarlet Conservatory", page:"ivory", night:"royal", nav:"velvet",
             defaults:{font:"times", lighting:"medium", royalDecor:"false", jewelLevel:"ornate",
                 jewelDesign:"key", jewelMetal:"gold", jewelStone:"sapphire", jewelSides:"false", progress:"brass"}}],
-        ["cards", {name: "Playing Cards", page:"forest", nav:"royal",
+        ["cards", {name: "Playing Cards", page:"ivory", night:"charcoal", nav:"royal",
             defaults:{font:"times", royalDecor:"true", progress:"brass"}}],
-        ["sample", {name: "Studio sample", defaults: {
-            font: "pixel", lighting: "low", format: "letters", colors: "true"
-        }}]
     ]);
+    const backgrounds = new Map([
+        ["pine","Evergreen & colored lights"], ["stars","Celestial starlight"],
+        ["original","White"], ["custom","Uploaded image"]
+    ]);
+    for (const [page,name] of backgrounds) {
+        if (!packs.has(page)) packs.set(page,{name,page,defaults:{}});
+    }
+    packs.set("ink",{name:"Chinese Ink Landscape", page:"ink", night:"ink",
+        defaults:{font:"times", royalDecor:"false"}});
     const packOnly = {
         jewelLevel:"off", jewelMetal:"silver", jewelStone:"emerald", jewelDesign:"pendant",
         jewelMotion:"true", jewelNav:"true", jewelSides:"true", jewelPanels:"false", jewelPortraits:"false",
@@ -29,9 +25,7 @@ const studioThemes = (() => {
     };
     const fields = {
         emblem: ["opsEmblemStyle", "off", "pennant", "insignia", "ancient"],
-        coinColor: ["opsCoinColor", "false", "true"],
-        notePalette: ["opsNotePalette", "heritage", "none"],
-        coinPalette: ["opsCoinPalette", "forest", "heritage"],
+        highlights: ["opsHighlights", "glass", "heritage"],
         royalDecor: ["opsRoyalDecor", "true", "false"],
         font: ["opsFont", "default", "pixel", "times", "hand", "script"],
         lighting: ["opsDecorativeLighting", "off", "low", "medium", "high"],
@@ -53,15 +47,27 @@ const studioThemes = (() => {
         } catch { /* Continue with in-memory preferences. */ }
     }
     function restore() {
-        const id = read(key);
+        let id = read(key);
+        // Older standalone backgrounds used a separate preference and image slot.
+        if (!id) {
+            const prefix = "ops.backgrounds.v1.";
+            const slot = read(prefix+"sharedSlot") || (read("opsDarkMode")==="true" ? "dark.page" : "light.page");
+            try {
+                const legacy = JSON.parse(read(prefix+slot))?.name;
+                if (backgrounds.has(legacy)) id = legacy;
+            } catch { /* Ignore invalid legacy JSON. */ }
+        }
         saved = packs.has(id) ? id : "default";
         overrides = {};
         for (const [field, [name, ...values]] of Object.entries(fields)) {
             const value = read(name);
             if (values.includes(value)) overrides[field] = value;
         }
-        // Retired palettes must not silently enable color on reload.
-        if (!overrides.coinPalette) delete overrides.coinColor;
+        // Keep an explicit matching pair. Mixed and retired settings start in Glass.
+        if (!overrides.highlights && read("opsCoinColor")==="true" &&
+            read("opsCoinPalette")==="heritage" && read("opsNotePalette")==="heritage") {
+            overrides.highlights="heritage";
+        }
         cancel();
     }
     function get(field) {
@@ -71,14 +77,13 @@ const studioThemes = (() => {
         return selected !== saved || Object.keys(fields).some(k => draft[k] !== overrides[k]);
     }
     function refresh() {
-        if (selected === "default") delete root.dataset.pack;
-        else root.dataset.pack = selected;
-        if (["default","sample"].includes(selected)) delete root.dataset.finish;
-        else root.dataset.finish = selected;
+        const pack = backgrounds.has(selected) ? "default" : selected;
+        if (pack === "default") delete root.dataset.pack;
+        else root.dataset.pack = pack;
+        if (pack === "default") delete root.dataset.finish;
+        else root.dataset.finish = pack;
         root.dataset.progress = get("progress");
-        root.dataset.notePalette = get("notePalette");
-        root.dataset.coinColor = get("coinColor");
-        root.dataset.coinPalette = get("coinPalette");
+        root.dataset.highlights = get("highlights");
         root.dataset.royalDecor = get("royalDecor");
         for (const listener of listeners) listener();
     }
@@ -86,10 +91,9 @@ const studioThemes = (() => {
         listeners.add(listener);
         listener();
     }
-    function preview(id, clear = false) {
+    function preview(id) {
         if (!packs.has(id)) return;
         selected = id;
-        if (clear) draft = {};
         refresh();
     }
     function cancel() {
@@ -100,7 +104,12 @@ const studioThemes = (() => {
     function apply() {
         if (selected !== saved) write(key, selected);
         for (const [field, [name]] of Object.entries(fields)) {
-            if (draft[field] !== overrides[field]) write(name, draft[field]);
+            if (draft[field] !== overrides[field]) {
+                write(name, draft[field]);
+                if (field === "highlights" && !draft[field]) {
+                    for (const old of ["opsCoinColor","opsCoinPalette","opsNotePalette"]) write(old,null);
+                }
+            }
         }
         saved = selected;
         overrides = {...draft};
@@ -123,37 +132,28 @@ const studioThemes = (() => {
     document.addEventListener("DOMContentLoaded", () => {
         const picker = document.getElementById("themePack");
         if (!picker) return;
-        const palette = document.getElementById("coinPalette");
-        const notes = document.getElementById("notePalette");
-        notes.onchange = () => set("notePalette", notes.value);
-        subscribe(() => notes.value = get("notePalette"));
+        for (const style of ["glass","heritage"]) {
+            const button = document.getElementById(style+"Highlights");
+            button.onchange = () => { if (button.checked) set("highlights",style); };
+            subscribe(() => button.checked = get("highlights") === style);
+        }
         const royal = document.getElementById("royalDecor");
-        palette.onchange = () => {
-            const value = palette.value;
-            if (value !== "none") set("coinPalette", value);
-            set("coinColor", String(value !== "none"));
-        };
         royal.onchange = () => set("royalDecor", String(royal.checked));
         subscribe(() => {
-            palette.value = get("coinColor") === "true" ? get("coinPalette") : "none";
             royal.checked = get("royalDecor") === "true";
         });
         const menu = document.getElementById("settingsMenu");
         const actions = document.getElementById("packActions");
-        const defaults = document.getElementById("packDefaults");
-        for (const [id, pack] of packs) picker.add(new Option(pack.name, id));
+        for (const [id, pack] of packs) {
+            const option = new Option(pack.name, id);
+            option.hidden = id === "custom";
+            picker.add(option);
+        }
         subscribe(() => {
             picker.value = selected;
             actions.hidden = !pending();
-            defaults.disabled = !Object.keys(draft).length;
-            document.getElementById("packReset").disabled = selected === "default";
         });
         picker.onchange = () => preview(picker.value);
-        defaults.onclick = () => preview(selected, true);
-        document.getElementById("packReset").onclick = () => {
-            draft = {...overrides};
-            preview("default");
-        };
         document.getElementById("packApply").onclick = apply;
         document.getElementById("packCancel").onclick = cancel;
         new MutationObserver(() => {
@@ -165,5 +165,13 @@ const studioThemes = (() => {
         const pack = packs.get(selected);
         return (target === "nav" ? pack.nav : dark && pack.night || pack.page) || "theme";
     }
-    return {get, set, subscribe, backdrop};
+    function removeUpload() {
+        if (saved==="custom") {
+            saved="default";
+            write(key,saved);
+        }
+        if (selected==="custom") selected=saved;
+        refresh();
+    }
+    return {get, set, subscribe, backdrop, preview, removeUpload};
 })();

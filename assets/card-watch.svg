@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 245">
+  <defs>
+    <linearGradient id="gold" x2=".7" y2="1">
+      <stop stop-color="#7d491c"/><stop offset=".19" stop-color="#ffeb94"/><stop offset=".33" stop-color="#b78336"/><stop offset=".55" stop-color="#fff3b5"/><stop offset=".8" stop-color="#b4722b"/><stop offset="1" stop-color="#643a15"/>
+    </linearGradient>
+    <radialGradient id="dial"><stop stop-color="#4466a1"/><stop offset=".8" stop-color="#172949"/><stop offset="1" stop-color="#0b162f"/></radialGradient>
+    <path id="chain" d="M-9 8C52 0 32 86 98 77S201 10 156 11S78 155 230 212Q258 224 261 251"/>
+    <path id="tick" d="M0-55v6M0 55v-6" stroke="#ffdf87" stroke-width="2"/>
+    <path id="hand" d="M0 5L-3-21 0-35 3-21Z" fill="url(#gold)" stroke="#ffe7a4"/>
+    <path id="spark" d="M0-13Q1 0 10 0Q1 0 0 13Q-1 0-10 0Q-1 0 0-13" fill="#efbd5f"/>
+  </defs>
+  <path fill="#17274b" d="M-4 92Q38 144 17 184T154 218Q97 249 158 245H0Z"/>
+  <path fill="#277ec1" d="M-4 135Q61 179 25 220Q70 188 126 246H-4Z"/>
+  <g fill="none" stroke-linecap="round">
+    <use href="#chain" stroke="#74481f" stroke-width="5" stroke-dasharray="5 4"/>
+    <use href="#chain" stroke="url(#gold)" stroke-width="3" stroke-dasharray="5 4"/>
+    <use href="#chain" stroke="#98622b" stroke-width=".9"/>
+  </g>
+  <g transform="translate(80 161) rotate(16)">
+    <circle cy="-87" r="12" stroke="url(#gold)" fill="none" stroke-width="5"/>
+    <rect x="-10" y="-82" width="20" height="16" rx="4" fill="url(#gold)"/>
+    <circle r="72" fill="url(#gold)" stroke="#714317" stroke-width="1.5"/>
+    <circle r="66" stroke="#905823" stroke-width="3" fill="none"/>
+    <circle r="61" fill="url(#dial)" stroke="#ffeab3" stroke-width="2"/>
+    <circle r="57" fill="none" stroke="#ebcc83" stroke-width="2" stroke-dasharray="1 4.969"/>
+    <use href="#tick"/><use href="#tick" transform="rotate(30)"/><use href="#tick" transform="rotate(60)"/>
+    <use href="#tick" transform="rotate(90)"/><use href="#tick" transform="rotate(120)"/><use href="#tick" transform="rotate(150)"/>
+    <g fill="#fff0c0" font-family="Georgia,serif" font-size="13" text-anchor="middle">
+      <text y="-36">XII</text><text x="41" y="5">III</text><text y="45">VI</text><text x="-41" y="5">IX</text>
+    </g>
+    <path d="M0 10C-17 22-5 27-1 22L-3 28H3L1 22C5 27 17 22 0 10" fill="#81dbeb"/>
+    <use href="#hand" transform="rotate(-54) scale(.82)"/><use href="#hand" transform="rotate(58) scale(1.12)"/>
+    <circle r="4.5" fill="url(#gold)"/>
+  </g>
+  <use href="#spark" x="29" y="110"/><use href="#spark" x="185" y="92"/>
+  <use href="#spark" transform="translate(203 74) scale(.5)"/>
+</svg>

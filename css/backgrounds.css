@@ -13,12 +13,9 @@ body > .ops-scene { position: fixed; z-index: -2; }
 .ops-scene::after { content: ""; background: var(--reading-surface); }
 html body.material[data-scene] .app-header { background: transparent; }
 #backgroundOptions { margin-block: 6px 12px; }
-#backgroundOptions summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 8px 0; }
-#backgroundOptions label, .scene-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; font-size: 12px; }
-#backgroundOptions select { min-width: 0; max-width: 68%; padding: 5px; border-radius: 6px; background: var(--control-bg); color: var(--text-color); border: 1px solid var(--border-color); }
+.scene-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; font-size: 12px; }
 #backgroundOptions p { font-size: 12px; color: var(--secondary-text); margin: 5px 0; }
 #backgroundOptions button { padding: 6px; font-size: 12px; flex: 1; min-width: 0; }
 .scene-sample { position: relative; height: 78px; border-radius: 7px; overflow: hidden; margin: 6px 0; }
-.scene-sample[hidden], #backgroundOptions [hidden] { display: none; }
-.scene-sample .ops-scene { z-index: 0; }
+#backgroundOptions [hidden] { display: none; }
 @media (forced-colors: active) { .ops-scene { display: none; } }

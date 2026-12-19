@@ -3747,7 +3747,7 @@ background: var(--surface-bg);
     cursor: pointer;
 }
 
-#coinSelectionMode, #resultFormat {
+#resultFormat {
     flex-shrink: 0;
     border: 1px solid var(--border-color);
     border-radius: 8px;

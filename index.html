@@ -1,30 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" sizes="128x128" href="assets/favicon.ico.png?v=2">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="assets/crest.svg?v=4">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Typing Checklist Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=61">
+    <link rel="stylesheet" href="css/style.css?v=62">
     <link rel="stylesheet" href="css/library.css?v=2">
-    <link rel="stylesheet" href="css/responsive.css?v=10">
-    <link rel="stylesheet" href="css/result-info.css?v=2">
+    <link rel="stylesheet" href="css/responsive.css?v=11">
+    <link rel="stylesheet" href="css/result-info.css?v=3">
     <link rel="stylesheet" href="css/portraits.css?v=6">
     <script src="js/responsive.js?v=4" defer></script>
     <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
     <link rel="stylesheet" href="css/fonts.css?v=7">
     <link rel="stylesheet" href="css/material.css?v=15">
     <link rel="stylesheet" href="css/lighting.css?v=3">
-    <link rel="stylesheet" href="css/themes.css?v=3">
-    <link rel="stylesheet" href="css/heritage.css?v=16">
-    <link rel="stylesheet" href="css/ceremonial.css?v=13">
+    <link rel="stylesheet" href="css/themes.css?v=4">
+    <link rel="stylesheet" href="css/heritage.css?v=18">
+    <link rel="stylesheet" href="css/ceremonial.css?v=14">
     <link rel="stylesheet" href="css/jewelry.css?v=3">
-    <script src="js/themes.js?v=22"></script>
+    <script src="js/themes.js?v=28"></script>
     <script defer src="js/jewelry.js?v=2"></script>
-    <link rel="stylesheet" href="css/backgrounds.css?v=8">
-    <link rel="stylesheet" href="css/packs/collection.css?v=8">
-    <link rel="stylesheet" href="css/packs/scarlet.css?v=2">
-    <script defer src="js/backgrounds.js?v=6"></script>
+    <link rel="stylesheet" href="css/backgrounds.css?v=9">
+    <link rel="stylesheet" href="css/packs/collection.css?v=12">
+    <link rel="stylesheet" href="css/packs/scarlet.css?v=4">
+    <script defer src="js/backgrounds.js?v=12"></script>
     <script src="js/lighting.js?v=2"></script>
     <script src="js/fonts.js?v=3"></script>
     <link rel="stylesheet" href="css/typing-tags.css?v=1">
@@ -146,17 +146,6 @@
 <div id="settingsMenu" class="settings-menu">
     <div class="settings-menu-title">Settings</div>
 
-    <div class="settings-row">
-        <div class="settings-label-group">
-            <strong>Coin Selection</strong>
-            <span>Choose how coin sides are selected.</span>
-        </div>
-
-        <select id="coinSelectionMode">
-            <option value="simple">Simple Click</option>
-            <option value="precise">Precise</option>
-        </select>
-    </div>
 
     <label class="settings-row result-setting">
         <strong>Result format</strong>
@@ -177,22 +166,26 @@
             Dark
         </button>
     </div>
-    <details id="backgroundOptions">
-        <summary>Backgrounds &middot; <span id="bgMode"></span> mode</summary>
-        <p>Applies to the page and header. Light and dark modes save separately.</p>
-        <label>Preset<select id="bgPreset"></select></label>
-        <div class="scene-sample" hidden></div>
-        <div class="scene-actions">
-            <button id="bgUpload" type="button">Upload image</button>
-            <button id="bgDelete" type="button" hidden>Remove image</button>
-            <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+    <div class="pack-controls">
+        <label class="settings-row result-setting">
+            <strong>Theme &amp; background</strong>
+            <select id="themePack" aria-describedby="packHelp"></select>
+        </label>
+        <div id="packHelp">Choose one theme or background, then select Apply.</div>
+        <div id="backgroundOptions">
+            <div class="scene-actions">
+                <button id="bgUpload" type="button">Upload image</button>
+                <button id="bgDelete" type="button" hidden>Remove image</button>
+                <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+            </div>
+            <p id="bgStatus" role="status"></p>
         </div>
-        <p>Uploads stay in this browser on this device.</p>
-        <div class="scene-actions">
-            <button id="bgReset" type="button">Reset background</button>
+        <div id="packActions" hidden>
+            <span role="status">Preview</span>
+            <button type="button" id="packCancel">Cancel</button>
+            <button type="button" id="packApply">Apply</button>
         </div>
-        <p id="bgStatus" role="status"></p>
-    </details>
+    </div>
     <label class="settings-row result-setting">
         <strong>Personality emblem</strong>
         <select id="emblemStyle">
@@ -202,42 +195,17 @@
             <option value="ancient">Ancient technology</option>
         </select>
     </label>
-    <div id="emblemSample" hidden></div>
-    <label class="settings-row result-setting">
-        <strong>Coin highlights</strong>
-        <select id="coinPalette">
-            <option value="none">No color</option>
-            <option value="forest">Forest green</option>
-            <option value="heritage">Heritage</option>
-        </select>
-    </label>
-    <label class="settings-row result-setting">
-        <strong>Note highlights</strong>
-        <select id="notePalette">
-            <option value="none">No color</option>
-            <option value="heritage">Heritage</option>
-        </select>
-    </label>
+    <div class="settings-row result-setting highlight-setting">
+        <strong id="highlightLabel">Coin &amp; note highlights</strong>
+        <div class="highlight-switch" role="radiogroup" aria-labelledby="highlightLabel">
+            <label><input id="glassHighlights" type="radio" name="highlightStyle" value="glass" checked><span>Glass</span></label>
+            <label><input id="heritageHighlights" type="radio" name="highlightStyle" value="heritage"><span>Heritage</span></label>
+        </div>
+    </div>
     <label class="settings-row result-setting">
         <strong>Royal decorations</strong>
         <input id="royalDecor" type="checkbox">
     </label>
-    <div class="pack-controls">
-        <label class="settings-row result-setting">
-            <strong>Theme pack</strong>
-            <select id="themePack" aria-describedby="packHelp"></select>
-        </label>
-        <div id="packHelp">Each pack includes its surface finish. Preview a pack, then apply it. Your background choices stay in place. Choose Theme default in Backgrounds to follow the pack.</div>
-        <div class="pack-buttons">
-            <button type="button" id="packReset">Reset theme</button>
-            <button type="button" id="packDefaults">Use pack defaults</button>
-        </div>
-        <div id="packActions" hidden>
-            <span role="status">Preview</span>
-            <button type="button" id="packCancel">Cancel</button>
-            <button type="button" id="packApply">Apply</button>
-        </div>
-    </div>
     <label class="settings-row result-setting" for="lightingMode">
         <strong>Decorative lighting</strong>
         <select id="lightingMode">
@@ -638,7 +606,7 @@
    <script src="js/note-patterns.js?v=1"></script>
    <script src="js/radar-land.js?v=1"></script>
    <script src="js/radar-globe.js?v=1"></script>
-   <script src="js/script.js?v=65"></script>
+   <script src="js/script.js?v=66"></script>
 </body>
 </html>
 

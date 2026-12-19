@@ -45,12 +45,8 @@ html[data-finish=scarlet]:not([data-film=decorative]) body .app-header::after {
     pointer-events: none;
 }
 html[data-finish=scarlet] body .app-header .op-jewel { z-index: 1; }
-html[data-finish=scarlet] .studio .app-header .typing-action:enabled {
-    border-radius: 45% 45% 50% 50%;
-    box-shadow: inset 0 0 0 1px #dfb372,inset 0 2px 3px #ffcb8c75,0 2px 3px #27040073;
-}
-html[data-finish=scarlet] body.material .app-shell > :is(#notesPanel,#mediaPanel) {
-    --surface-opacity: 68%;
+html[data-finish=scarlet] body.material[data-scene] .app-shell > :is(#notesPanel,#mediaPanel) {
+    background: transparent !important;
 }
 html[data-finish=scarlet] body.studio[data-scene] > .ops-scene::after {
     background: url(../../assets/conservatory-tulips.svg) bottom left / min(24vw, 340px) auto no-repeat,
