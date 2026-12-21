@@ -4930,6 +4930,7 @@ function setupFloatingVideo(player, expand, toggle) {
 
     function layout() {
         if (document.body.classList.contains("youtube-disabled")) {
+            player.style.visibility = "hidden";
             slot.style.height = "0px";
             return;
         }
@@ -4954,6 +4955,8 @@ function setupFloatingVideo(player, expand, toggle) {
         const flip = space < 160 && above > space;
         player.classList.toggle("results-above", flip);
         player.style.setProperty("--video-results-height", Math.max(0, flip ? above : space) + "px");
+        // The initial CSS box fills the viewport until its dock has been measured.
+        player.style.removeProperty("visibility");
     }
     function move(pos) {
         if (expanded) largePosition = pos;
@@ -4989,6 +4992,7 @@ function setupFloatingVideo(player, expand, toggle) {
     expand.onclick = () => resizeVideo(!expanded);
     document.getElementById("closeVideo").onclick = () => toggle.click();
     window.addEventListener("resize", layout);
+    window.addEventListener("pageshow", layout);
     viewport?.addEventListener("resize", layout);
     viewport?.addEventListener("scroll", layout);
     new ResizeObserver(layout).observe(slot);

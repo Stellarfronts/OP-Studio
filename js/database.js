@@ -706,7 +706,7 @@ const typingType = getTypingType(typing);
     }
 
     <div class="typing-card-dates">
-        ${wasUpdated ? `<span class="typing-card-updated" title="Last updated ${escapeHtml(updatedDate)}">? Updated</span>` : ""}
+        ${wasUpdated ? `<span class="typing-card-updated" title="Last updated ${escapeHtml(updatedDate)}">&#8635; Updated</span>` : ""}
         <span class="typing-card-date">${escapeHtml(createdDate)}</span>
     </div>
 
