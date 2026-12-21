@@ -92,6 +92,7 @@ test("Flickr results prefer detail and exclude sensitive or no-derivatives photo
 test("portrait presets add only the selected words", () => {
     assert.deepEqual(Object.keys(api.presets),["neutral","young","profile","smile","hair"]);
     assert.equal(api.queryFor(" Test   Person "), "Test Person");
+    assert.equal(api.queryFor(name,"neutral"), "Test Person expressionless");
     assert.equal(api.queryFor(name,"young"), "Test Person young");
     assert.equal(api.queryFor(name,"profile"), "Test Person side profile");
     assert.equal(api.queryFor(name,"smile"), "Test Person smiling");

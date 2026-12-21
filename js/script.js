@@ -50,12 +50,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "O",
                 label: "O",
-                definition: "Preoccupied with resource availability, management, and potential costs of encountering or missing possibilities; tidal waves from imbalance here. Social inclusion is manageable (can balance judgments, see flaws both ways, yet still pick a side as good/bad)."
+                definition: "Preoccupied with resource availability, management, and potential costs of encountering or missing possibilities; long term tidal waves from imbalance here. Investing in variety or consistency to be free. Can be blind to self's deficits."
             },
             {
                 value: "D",
                 label: "D",
-                definition: "Preoccupied with social inclusion/exclusion, building from the self up to be seen (Di drives); tidal waves over who is right/wrong or unfairly demonized. Limited resources are manageable (less triggered by non-people/society, though prone to skeptical theories and avoiding disagreement)."
+                definition: "Preoccupied with social inclusion/exclusion, investing in themself or their treatment of others to be seen; long term tidal waves over who is right/wrong or unfairly demonized. (can still be prone to skeptical theories and may avoid disagreement.)"
             }
         ]
     },
@@ -71,7 +71,7 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "De",
                 label: "De",
-                definition: "Story independent of effect on self, using external reference points (not comparisons between people) and prioritizing external judgments as primary authority. Tracks external standards/opinions, outsources ideas for credibility; crashes from neglecting personal needs/individuality."
+                definition: "Story independent of effect on self, using external reference points and recognizing external judgments as an authority. Tracks external standards/opinions, outsources ideas for credibility; crashes from neglecting personal needs/individuality."
             }
         ]
     },
@@ -82,7 +82,7 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "Oi",
                 label: "Oi",
-                definition: "Loops back to very old stories and a central Oi point, speaking in long chapters. Avoids new/surprise info, refines existing structures, manages exposure, and views random options as stress, crashing from insufficient updates or unforeseen changes."
+                definition: "Loops back to very old stories and a central point, speaking in long chapters. Avoids new/surprise info, refines existing structures, manages exposure, and views random options as stress, crashing from insufficient updates or unforeseen changes."
             },
             {
                 value: "Oe",
@@ -777,13 +777,56 @@ function saveTemplates() {
         savedAt: Date.now()
     };
     if (state) snapshot.sync = { base: state.base, pending: state.pending, sent: state.sent, index: state.index, needsMerge: state.needsMerge };
-    try {
-        localStorage.setItem(activeWorkspaceKey, JSON.stringify(snapshot));
-    } catch (error) {
-        if (!state) throw error;
-        console.warn("Account cache could not be saved", error);
-        syncNotice("Browser storage is full. Keep this tab open until cloud saving succeeds.");
+    if (state) writeAccountCache(state, snapshot);
+    else localStorage.setItem(activeWorkspaceKey, JSON.stringify(snapshot));
+}
+
+// A workspace with embedded images can exceed localStorage's per-origin limit.
+// Keep transactions in edit order and wait for commit before reporting success.
+let workspaceDatabase;
+async function largeWorkspaceCache(key, serialized) {
+    if (!workspaceDatabase) {
+        workspaceDatabase = new Promise((resolve, reject) => {
+            const request = indexedDB.open("ops-account-workspaces", 1);
+            request.onupgradeneeded = () => request.result.createObjectStore("workspaces");
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        }).catch(error => {
+            workspaceDatabase = null;
+            throw error;
+        });
     }
+    const db = await workspaceDatabase;
+    return new Promise((resolve, reject) => {
+        const reading = serialized === undefined;
+        const tx = db.transaction("workspaces", reading ? "readonly" : "readwrite");
+        const store = tx.objectStore("workspaces");
+        const request = reading ? store.get(key) : store.put(serialized, key);
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+    });
+}
+
+function writeAccountCache(state, snapshot) {
+    const key = activeWorkspaceKey;
+    const serialized = JSON.stringify(snapshot);
+    if (!state.largeCache) {
+        try {
+            localStorage.setItem(key, serialized);
+            return;
+        } catch {
+            state.largeCache = true;
+        }
+    }
+    const pending = snapshot.sync.pending;
+    largeWorkspaceCache(key, serialized).catch(error => {
+        console.warn("Account cache unavailable", error);
+        if (state !== accountSync) return;
+        state.largeCache = false;
+        if (pending && pending === state.pending && !state.retry) {
+            syncNotice("Couldn’t save on this device. Keep this tab open until cloud saving succeeds.");
+        }
+    });
 }
 
 function syncNotice(message, action) {
@@ -926,10 +969,9 @@ async function flushCloudSave() {
 
 function loadTemplates() {
     workspaceLoading = false;
-    const saved =
-        localStorage.getItem(
-            activeWorkspaceKey
-        );
+    const saved = (typeof accountSync !== "undefined" && accountSync.recoveredCache)
+        || localStorage.getItem(activeWorkspaceKey);
+    if (typeof accountSync !== "undefined") delete accountSync.recoveredCache;
 
     if (!saved) {
         createTemplate();
@@ -1026,14 +1068,10 @@ async function readAccountUser() {
 }
 
 function cacheAccount() {
-    try {
-        localStorage.setItem(activeWorkspaceKey, JSON.stringify({
-            templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
-            savedAt: Date.now(), sync: { base: accountSync.base, index: accountSync.index }
-        }));
-    } catch (error) {
-        console.warn("Cloud data loaded but browser storage is unavailable", error);
-    }
+    writeAccountCache(accountSync, {
+        templates, folders, trash, editingLocked, darkMode, activeTemplateId, showTrash,
+        savedAt: Date.now(), sync: { base: accountSync.base, index: accountSync.index }
+    });
 }
 
 // Keep a compact record of the last shared version. Never duplicate images in
@@ -1264,13 +1302,29 @@ async function loadTemplatesFromCloud() {
         return "unavailable";
     }
     if (state !== accountSync) return "unavailable";
-    if (row === null) return false;
-
     let local;
     try {
         local = JSON.parse(localStorage.getItem(activeWorkspaceKey));
     } catch (error) {
         console.warn("Unable to read account cache", error);
+    }
+    if (typeof indexedDB !== "undefined") {
+        try {
+            const saved = await largeWorkspaceCache(activeWorkspaceKey);
+            if (state !== accountSync) return "unavailable";
+            const large = saved && JSON.parse(saved);
+            if (large && large.savedAt >= (local?.savedAt || 0)) {
+                state.largeCache = true;
+                local = large;
+            }
+        } catch (error) {
+            console.warn("Unable to read large account cache", error);
+        }
+    }
+    if (state !== accountSync) return "unavailable";
+    if (row === null) {
+        if (state.largeCache) state.recoveredCache = JSON.stringify(local);
+        return false;
     }
     if (Array.isArray(local?.templates)) {
         const sync = local.sync;
@@ -1281,6 +1335,7 @@ async function loadTemplatesFromCloud() {
             return Number(item.editedAt) > Number(remote ? remote.editedAt || 0 : row.data.savedAt || 0);
         });
         if (legacyEdit || (sync?.pending && sync.pending !== row.data.syncId)) {
+            state.recoveredCache = JSON.stringify(local);
             loadTemplates();
             accountWorkspaceReady = true;
             state.base = row.updated_at ?? null;
@@ -2361,6 +2416,15 @@ let baseHeight = baseWidth * baseRatio;
 let animalLinkObserver;
 // Keep disclosure state local to the typing, outside the saved workspace.
 const expandedDefinitions = new WeakMap();
+const definitionUpdates = new WeakMap();
+let definitionObserver;
+
+function definitionExceedsFourLines(field) {
+    if (!field.value || !field.clientWidth) return false;
+    const style = getComputedStyle(field);
+    const height = field.scrollHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    return height > 4 * parseFloat(style.lineHeight) + 1;
+}
 
 function wireDefinitionGesture(row, template, key, label) {
     if (!expandedDefinitions.has(template)) expandedDefinitions.set(template, new Set());
@@ -2372,13 +2436,21 @@ function wireDefinitionGesture(row, template, key, label) {
     edge.setAttribute("aria-hidden", "true");
     row.append(edge);
     let drag;
+    edge.hidden = true;
 
     function update() {
+        if (drag || !row.clientWidth) return;
+        if (row.classList.contains("definitions-open")) fields.forEach(fitExpandedDefinition);
+        const expandable = Array.from(fields).some(definitionExceedsFourLines);
+        edge.hidden = !expandable;
+        if (!expandable) expanded.delete(key);
         const open = expanded.has(key);
         row.classList.toggle("definitions-open", open);
         edge.title = open ? "Drag up to collapse" : "Drag down to expand";
         for (const field of fields) {
-            field.title = edge.title + " " + label + " definitions (Alt+Enter)";
+            field.title = expandable ? edge.title + " " + label + " definitions (Alt+Enter)" : "";
+            if (expandable) field.setAttribute("aria-keyshortcuts", "Alt+Enter");
+            else field.removeAttribute("aria-keyshortcuts");
             if (open) fitExpandedDefinition(field);
             else if (field.matches(".option-definition")) fitCoinDefinition(field);
         }
@@ -2389,12 +2461,12 @@ function wireDefinitionGesture(row, template, key, label) {
         update();
     }
     edge.onpointerdown = event => {
-        if (event.button !== 0 || drag) return;
+        if (event.button !== 0 || drag || edge.hidden) return;
         event.preventDefault();
         edge.setPointerCapture(event.pointerId);
         const height = Math.max(...Array.from(fields, field => field.clientHeight));
         // Match the collapsed textarea limits, even when dragged past the row.
-        const minimum = innerWidth <= 1200 ? 84 : key === "states" ? 64 : 56;
+        const minimum = Math.ceil(4 * parseFloat(getComputedStyle(fields[0]).lineHeight));
         drag = {id: event.pointerId, y: event.clientY, height, minimum, open: expanded.has(key)};
     };
     edge.onpointermove = event => {
@@ -2428,15 +2500,16 @@ function wireDefinitionGesture(row, template, key, label) {
     };
     for (const field of fields) {
         field.readOnly = editingLocked || readOnlyMode || viewMode;
-        field.setAttribute("aria-keyshortcuts", "Alt+Enter");
+        field.addEventListener("input", update);
         field.addEventListener("keydown", event => {
-            if (event.altKey && event.key === "Enter") {
+            if (!edge.hidden && event.altKey && event.key === "Enter") {
                 event.preventDefault();
                 setOpen(!expanded.has(key));
             }
         });
     }
-    update();
+    definitionUpdates.set(row, update);
+    definitionObserver.observe(row);
 }
 
 function fitExpandedDefinition(field) {
@@ -2496,15 +2569,20 @@ function connectAnimals(container, template) {
         // Same-side pairs share one vertical line. Opposite sides stay diagonal.
         const sameSide = a.x * b.x > 0;
         const center = (a.x + b.x) / 2;
-        star.style.left = "calc(50% + " + (sameSide ? center : center * .57) + "px)";
-        star.style.top = (a.y + b.y) / 2 + "px";
+        const x1 = sameSide ? center : a.x * .57;
+        const x2 = sameSide ? center : b.x * .57;
+        const y1 = a.y + 13, y2 = b.y - 13;
+        star.style.left = `calc(50% + ${(x1 + x2) / 2}px)`;
+        star.style.top = (y1 + y2) / 2 + "px";
+        const halfWidth = Math.ceil(Math.max(40, Math.abs(x1), Math.abs(x2)) + 2);
         const height = Math.ceil(b.y);
+        link.style.width = 2 * halfWidth + "px";
         link.style.height = height + "px";
-        link.setAttribute("viewBox", "-40 0 80 " + height);
-        line.setAttribute("x1", sameSide ? center : a.x * .57);
-        line.setAttribute("x2", sameSide ? center : b.x * .57);
-        line.setAttribute("y1", a.y + 13);
-        line.setAttribute("y2", b.y - 13);
+        link.setAttribute("viewBox", `${-halfWidth} 0 ${2 * halfWidth} ${height}`);
+        line.setAttribute("x1", x1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y1", y1);
+        line.setAttribute("y2", y2);
     }
     animalLinkObserver = new ResizeObserver(positionLink);
     buttons.forEach(button => animalLinkObserver.observe(button.closest(".coin-option-row")));
@@ -2549,6 +2627,10 @@ function renderTypeRadar(types) {
 
 function render() {
     const container = document.getElementById("coinContainer");
+    definitionObserver ??= new ResizeObserver(entries => {
+        for (const {target} of entries) definitionUpdates.get(target)?.();
+    });
+    definitionObserver.disconnect();
     const notesArea = document.getElementById("notesArea");
     const resultsList = document.getElementById("resultsList");
     const matchingCount = document.getElementById("matchingCount");
@@ -3011,13 +3093,15 @@ applyTheme();
 
 function fitCoinDefinition(input) {
     if (input.closest(".definitions-open")) return fitExpandedDefinition(input);
-    const line = 14;
+    const line = parseFloat(getComputedStyle(input).lineHeight) || 14;
     input.style.height = line + "px";
-    input.style.height = Math.min(56, Math.max(line, input.scrollHeight)) + "px";
+    input.style.height = Math.min(4 * line, Math.max(line, input.scrollHeight)) + "px";
 }
 
 document.addEventListener("studiofontchange", () => {
     document.querySelectorAll("#coinContainer .option-definition").forEach(fitCoinDefinition);
+    document.querySelectorAll("#coinContainer .coin-row, #coinContainer .state-definition-row")
+        .forEach(row => definitionUpdates.get(row)?.());
 });
 
 function wireEvents() {
@@ -3943,7 +4027,7 @@ publishBtn.onclick = async () => {
     const {data:{user}} = await supabaseClient.auth.getUser();
     if (!user) return showError("Login Required", "Please log in before publishing.");
     if (template !== getActiveTemplate() || user.id !== activeWorkspaceUserId) return;
-    publication = {template,user,readTags:typingTags.edit(template.publicationTags)};
+    publication = {template,user,readTags:typingTags.edit(template.publicationTags, template.title)};
     definitionForm.reset();
     showPublishChoices();
     publishDialog.showModal();
@@ -6027,6 +6111,7 @@ notePatterns.mount(data.data.notes || data.data.noteEntries?.map(entry => entry.
 viewedTemplate = {
 
     id: data.id,
+    publicTypingId: data.id ?? typingId,
 
     publisherUserId:
         data.user_id,

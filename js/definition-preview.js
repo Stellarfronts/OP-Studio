@@ -1,5 +1,18 @@
+const checklistOrder = ["od", "diDe", "oiOe", "ns", "ft", "cb", "sp", "fDeMDe", "fSmS", "numOneFour", "numTwoThree"];
+
+function previewRows(coins) {
+    const rank = coin => {
+        if (coin.id === "stateDefinitions") return Infinity;
+        const index = checklistOrder.indexOf(coin.id);
+        return index < 0 ? checklistOrder.length : index;
+    };
+    // Keep legacy animal definitions in the copy payload, as the editor does.
+    return coins.filter(coin => coin?.id !== "special" && Array.isArray(coin?.options) && coin.options.some(Boolean))
+        .sort((a, b) => rank(a) - rank(b));
+}
+
 function definitionCoinCount(coins) {
-    const count = coins.filter(coin => coin?.id !== "stateDefinitions").length;
+    const count = previewRows(coins).filter(coin => coin.id !== "stateDefinitions").length;
     return count + (count === 1 ? " coin" : " coins");
 }
 
@@ -22,24 +35,50 @@ function showDefinitionPreview(set) {
     const list = modal.querySelector(".definition-preview-coins");
     const copy = modal.querySelector(".copy-definitions-btn");
     const numberedLabels = { "#1": "Int", "#2": "Gen", "#3": "Spec", "#4": "Ext" };
-    for (const coin of coins) {
-        if (!Array.isArray(coin?.options)) continue;
+    const rows = previewRows(coins);
+    const disclosures = [];
+    for (const coin of rows) {
+        const states = coin.id === "stateDefinitions";
         const row = document.createElement("dl");
-        for (const option of coin.options) {
+        row.className = states ? "state-definition-row" : "coin-option-row";
+        const labels = [];
+        for (const option of coin.options.filter(Boolean)) {
             const item = document.createElement("div");
+            item.className = states ? "state-definition-card" : "option-card";
             const label = document.createElement("dt");
             const text = document.createElement("dd");
             label.textContent = numberedLabels[option.value] || option.label || option.value;
+            if (states) label.className = "state-definition-label";
+            labels.push(label.textContent);
             text.textContent = option.definition || "Not defined";
             item.append(label, text);
             row.append(item);
         }
         list.append(row);
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "preview-toggle";
+        toggle.hidden = true;
+        const setOpen = open => {
+            row.classList.toggle("definitions-open", open);
+            toggle.setAttribute("aria-expanded", String(open));
+            toggle.textContent = open ? "Show less" : "Show more";
+            toggle.setAttribute("aria-label", toggle.textContent + " · " + labels.join(" / "));
+        };
+        setOpen(false);
+        toggle.onclick = () => setOpen(!row.classList.contains("definitions-open"));
+        list.append(toggle);
+        disclosures.push(() => {
+            const long = [...row.querySelectorAll("dd")].some(text =>
+                text.scrollHeight > 4 * parseFloat(getComputedStyle(text).lineHeight) + 1);
+            toggle.hidden = !long;
+            if (!long) setOpen(false);
+        });
     }
     if (!list.querySelector("dt")) {
         list.textContent = "This set contains no definitions.";
         copy.disabled = true;
-    } else if (!coins.some(coin => coin.id === "stateDefinitions")) {
+    } else if (!rows.some(coin => coin.id === "stateDefinitions")) {
         const notice = document.createElement("p");
         notice.textContent = "This set has no Savior or Demon states. Copying keeps your existing states.";
         list.append(notice);
@@ -54,7 +93,11 @@ function showDefinitionPreview(set) {
         window.location.href = "index.html?definitionsCopied=1";
     };
     modal.querySelector(".close-definitions-btn").onclick = () => modal.close();
-    modal.addEventListener("close", () => modal.remove(), {once: true});
+    const observer = new ResizeObserver(() => disclosures.forEach(update => update()));
+    modal.addEventListener("close", () => {
+        observer.disconnect();
+        modal.remove();
+    }, {once: true});
     modal.addEventListener("click", event => {
         if (event.target !== modal) return;
         const rect = modal.getBoundingClientRect();
@@ -63,4 +106,6 @@ function showDefinitionPreview(set) {
     });
     document.body.append(modal);
     modal.showModal();
+    disclosures.forEach(update => update());
+    observer.observe(list);
 }

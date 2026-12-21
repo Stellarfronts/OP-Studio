@@ -21,20 +21,10 @@
         z-index: 3;
         pointer-events: none;
         user-select: none;
-        background: radial-gradient(ellipse 84% 105% at 22% -8%,
-            rgba(255, 253, 229, .54), rgba(255, 227, 162, .24) 35%,
-            rgba(255, 218, 143, .08) 66%, transparent 100%);
-        opacity: calc(var(--light-level) * .5);
+        mix-blend-mode: screen;
+        background: radial-gradient(ellipse 86% 108% at 18% -8%,
+            rgb(255 225 151 / .55), rgb(255 190 92 / .22) 38%,
+            rgb(255 193 102 / .07) 68%, transparent);
+        opacity: var(--light-level);
     }
-    @media (prefers-reduced-motion: no-preference) {
-        html[data-lighting] body.material::after {
-            animation: studio-sunlight 18s ease-in-out infinite;
-        }
-    }
-}
-@keyframes studio-sunlight {
-    0%, 100% { opacity: calc(var(--light-level) * .2); }
-    28% { opacity: var(--light-level); }
-    53% { opacity: calc(var(--light-level) * .36); }
-    76% { opacity: calc(var(--light-level) * .78); }
 }

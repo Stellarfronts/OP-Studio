@@ -40,19 +40,6 @@ body.material.dark {
     border-color: var(--mat-edge);
 }
 .material .database-entry-card:hover { box-shadow: var(--mat-bevel), var(--mat-pop); }
-.material :is(.settings-menu, .account-menu, .projects-menu, .library-pop, .popup-box, #resultHint, #typingInsights) {
-    background: var(--mat-sheen), var(--mat-face);
-    box-shadow: var(--mat-bevel), var(--mat-pop);
-}
-@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
-    @media (prefers-reduced-transparency: no-preference) {
-        .material :is(.settings-menu, .account-menu) {
-            background-color: color-mix(in srgb, var(--mat-face) 94%, transparent);
-            -webkit-backdrop-filter: blur(12px);
-            backdrop-filter: blur(12px);
-        }
-    }
-}
 .material :is(.settings-menu button, .settings-menu select, .popup-buttons button,
     .database-entry-card .reveal-type-btn) {
     background: var(--mat-sheen), var(--mat-key);
@@ -158,9 +145,6 @@ body.material.dark {
             radial-gradient(ellipse 42% 8px at 28% 2px, var(--glass-rim), transparent),
             radial-gradient(ellipse 27% 5px at 84% calc(100% - 2px), var(--glass-shine), transparent);
         --coin-sheen: var(--top-bottom-glints);
-        --glass-sheen: var(--top-bottom-glints),
-            linear-gradient(115deg, transparent 14%, var(--glass-shine) 29%, transparent 44%),
-            linear-gradient(175deg, var(--glass-shine) -38%, transparent 38%);
         --glass-edge: inset 0 1px 1px var(--glass-rim), inset 1px 0 var(--glass-shine),
             inset 0 -1px 1px var(--glass-shade), inset 0 -3px 7px rgb(97 144 197 / .06);
     }
@@ -248,26 +232,149 @@ body.material.dark {
     }
     .material .option-card.precise-selected.reverse::before { left: 0; right: auto; }
 
-    /* Only person cards get the glass treatment, leaving definition cards alone. */
-    .material .database-entry-card:has(> .portrait-summary) {
-        background-image: var(--glass-sheen), var(--reflection, none),
-            var(--pack-surface, linear-gradient(142deg, rgb(135 207 250 / .12), transparent 48%, rgb(161 145 239 / .09)));
-        background-color: color-mix(in srgb, var(--mat-face) 87%, transparent);
-        box-shadow: var(--glass-edge), var(--pack-shadow, var(--mat-lift));
+    /* Keep the center clear and concentrate highlights at opposing edges. */
+    body.material {
+        --pane-tint: 222 229 237;
+        --pane-glint: rgb(255 255 255 / .9);
+        --pane-haze: rgb(255 255 255 / .24);
+        --pane-shadow: rgb(37 50 70 / .31);
+        --pane-control: var(--control-bg);
+        --pane-fill: var(--mat-face);
+        --pane-blur: none;
+        --button-blur: none;
     }
-    .material .database-entry-card:has(> .portrait-summary):hover {
-        box-shadow: var(--glass-edge), var(--mat-pop);
+    body.material.dark {
+        --pane-tint: 26 31 42;
+        --pane-glint: rgb(255 255 255 / .65);
+        --pane-haze: rgb(255 255 255 / .11);
+        --pane-shadow: rgb(0 4 16 / .48);
     }
-    .material .portrait-summary .portrait-frame::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        pointer-events: none;
-        background: radial-gradient(ellipse 43% 7% at 33% 4%, rgb(255 255 255 / .7), transparent),
-            linear-gradient(146deg, rgb(255 255 255 / .4), transparent 33%);
-        box-shadow: inset 0 1px 1px rgb(255 255 255 / .56), inset 0 -1px 1px var(--glass-shade);
+    body.material :is(.database-entry-card, dialog, [popover], .settings-menu, .account-menu, .projects-menu,
+        .library-pop, .popup-box, .typing-access-modal, #studioActions.open, #resultHint) {
+        --pane-reflections:
+            radial-gradient(ellipse 64% 8px at 23% 0, var(--pane-glint), transparent),
+            radial-gradient(ellipse 7px 54% at 0 16%, var(--pane-glint), transparent),
+            radial-gradient(ellipse 6px 48% at 100% 64%, var(--pane-glint), transparent),
+            radial-gradient(ellipse 48% 5px at 84% 100%, var(--pane-glint), transparent),
+            linear-gradient(163deg, var(--pane-haze), transparent 33%, rgb(48 59 87 / .055) 62%, transparent);
+        background-color: var(--pane-fill);
+        background-image: var(--card-surface, var(--pane-reflections));
+        -webkit-backdrop-filter: var(--pane-blur);
+        backdrop-filter: var(--pane-blur);
+        border-radius: 22px;
+        border-color: transparent;
+        box-shadow:
+            inset 1px 1px 1px var(--pane-glint),
+            inset -1px -1px 1px var(--pane-glint),
+            inset 0 6px 9px -5px var(--pane-shadow),
+            inset 0 -4px 8px -5px var(--pane-shadow),
+            inset 0 0 11px -4px var(--pane-shadow),
+            0 1px 3px rgb(var(--mat-shadow) / .15),
+            var(--pane-lift, 0 12px 32px -9px var(--pane-shadow));
     }
+    /* Keep the shadow inside the padding of the scrolling card grid. */
+    .database-entry-card {
+        --card-surface: none;
+        --pane-lift: 0 3px 8px -4px var(--pane-shadow);
+    }
+    @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+        @media not (prefers-reduced-transparency: reduce) {
+            body.material {
+                --pane-control: rgb(var(--pane-tint) / .17);
+                --pane-fill: rgb(var(--pane-tint) / .28);
+                --pane-blur: blur(15px) saturate(155%);
+                --button-blur: blur(7px) saturate(140%);
+            }
+            body.material.dark { --pane-fill: rgb(var(--pane-tint) / .4); }
+        }
+    }
+    /* Keep the portrait and icon-only actions clear. The card already blurs the scene. */
+    body.material :is(.database-entry-card, dialog, .settings-menu, .account-menu, .popup-box) {
+        --button-blur: none;
+    }
+    body.material :is(#settingsMenu select, #themeBtn, .account-menu button, .popup-buttons button,
+        .database-content-tab, .database-toolbar button, .database-toolbar select, #tagStats button,
+        #tagStats select, .header-link-btn, .database-entry-card button:not(.bookmark-typing-btn,.typing-card-user)) {
+        --button-reflections:
+            radial-gradient(ellipse 65% 5px at 25% 0, var(--pane-glint), transparent),
+            linear-gradient(165deg, var(--pane-haze), transparent 48%, rgb(61 83 121 / .06));
+        background-color: var(--selected-fill, var(--pane-control));
+        background-image: var(--picker-arrow, none), var(--card-surface, var(--button-reflections));
+        background-position: right 12px center, center, center;
+        background-repeat: no-repeat;
+        -webkit-backdrop-filter: var(--button-blur);
+        backdrop-filter: var(--button-blur);
+        border-color: transparent;
+        box-shadow: inset 1px 1px 1px var(--pane-glint), inset -1px -1px 1px var(--pane-haze),
+            inset 0 3px 4px -3px var(--pane-shadow), inset 0 -3px 5px -3px var(--pane-shadow),
+            0 1px 3px rgb(var(--mat-shadow) / .15),
+            var(--selected-ring, 0 0 transparent);
+    }
+    body.material :is(#settingsMenu select, #themeBtn, .account-menu button, .popup-buttons button,
+        .database-content-tab, .database-toolbar button, .database-toolbar select, #tagStats button,
+        #tagStats select, .header-link-btn, .database-entry-card button:not(.bookmark-typing-btn,.typing-card-user)):hover {
+        background-color: var(--selected-fill, color-mix(in srgb, var(--control-hover-bg) 55%, transparent));
+    }
+    body.material :is(.database-content-tab, .database-toolbar button):is(.active,[data-active=true]) {
+        --selected-fill: color-mix(in srgb, #888 22%, var(--pane-control));
+        --selected-ring: inset 0 1px 4px var(--pane-shadow);
+        color: var(--text-color);
+        font-weight: 600;
+    }
+    body.material .database-page :is(button,select,input):focus-visible {
+        outline: 2px solid var(--accent-color);
+        outline-offset: 2px;
+    }
+}
+/* The closed controls share the toolbar glass, including on native pickers. */
+.public-database :is(#databaseSort, #databaseDateFilter, #databaseBookmarkFilter) {
+    font-size: 13px;
+}
+.public-database :is(#databaseSort, #databaseDateFilter) {
+    --picker-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23667079' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    appearance: none;
+    border-radius: 999px;
+    padding-inline: 14px 30px;
+    cursor: pointer;
+}
+.public-database.dark :is(#databaseSort, #databaseDateFilter) {
+    --picker-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d1d5db' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+    .public-database :is(#databaseSort, #databaseDateFilter),
+    .public-database .database-toolbar select::picker(select) {
+        appearance: base-select;
+    }
+    .public-database .database-toolbar select::picker-icon { display: none; }
+    .public-database .database-toolbar select { align-items: center; gap: 8px; }
+    .public-database .database-toolbar select::picker(select) {
+        margin-block: 5px;
+        padding: 5px;
+        border: 0;
+        border-radius: 17px;
+        background: var(--pane-fill, var(--surface-bg));
+        color: var(--text-color);
+        backdrop-filter: var(--pane-blur, none);
+        box-shadow: inset 1px 1px 1px var(--pane-glint),
+            inset 0 -4px 6px -4px var(--pane-shadow), var(--mat-pop);
+    }
+    .public-database .database-toolbar option {
+        padding: 8px 12px;
+        border-radius: 12px;
+    }
+    .public-database .database-toolbar option:is(:checked, :hover, :focus-visible) {
+        background: rgb(128 128 128 / .2);
+    }
+}
+body.public-database #databaseEntries .database-entry-card button.reveal-type-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--text-color);
+}
+body.public-database .reveal-type-btn[data-revealed=false]:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
     .material :is(.header-actions button, .settings-menu button, .settings-menu select,

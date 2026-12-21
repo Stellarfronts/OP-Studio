@@ -84,6 +84,11 @@ const resultInfo = (() => {
             ? (m.complete ? "Complete typing" : m.count + " possible types · Only resolved information is shown.")
             : "These selections conflict. Check the animal choices against Oi/Oe and Di/De before interpreting the stack.", "insight-caption"));
 
+        if (m.valid && Object.keys(m.s).length) {
+            const data = section("How common is this result?", true);
+            comparePublic(data, template, m, version);
+        }
+
         const defs = section("Coin definitions", !m.complete);
         if (!Object.keys(m.s).length) defs.append(node("p","Select a coin to see its definition and related patterns."));
         for (const [key,d] of Object.entries(m.definitions)) {
@@ -129,15 +134,6 @@ const resultInfo = (() => {
                 for (const item of items) line(compare,item.label,item.changes.join(", "));
             });
         }
-        if (m.valid && Object.keys(m.s).length) {
-            const data = section("Database and community");
-            data.ontoggle = () => {
-                if (data.open && data.ontoggle) {
-                    data.ontoggle = null;
-                    loadData(data,m,version);
-                }
-            };
-        }
         const source = node("a","Objective Personality · Official website ↗");
         source.href = "https://www.objectivepersonality.com/";
         source.target = "_blank";
@@ -147,41 +143,147 @@ const resultInfo = (() => {
         body.scrollTop = 0;
     }
 
-    async function loadData(section, model, version) {
-        const status = node("p","Checking visible public records…");
-        section.replaceChildren(section.querySelector("summary"),status);
-        try {
-            // Use the same access-controlled RPC as the database. Request no images,
-            // names, unlisted entries or private account data.
-            const {data,error} = await supabaseClient.rpc("get_visible_typings")
-                .select("id,user_id,visibility,selections:data->selections,notes:data->>notes")
-                .eq("visibility","public");
-            if (request !== version) return;
-            if (error || !Array.isArray(data)) throw error;
-            const stats = typingInsights.statistics(model,data,typeLibrary);
-            if (!stats.total) {
-                status.textContent = "No complete public typings available for comparison.";
-                return;
+    function comparePublic(panel, template, model, version) {
+        const editable = !viewMode && !readOnlyMode;
+        const tags = typingTags.clean(template.publicationTags);
+        const title = typingTags.titleTag(template.title);
+        let active = tags[0] || "";
+        let sample;
+        const filters = node("div", "", "compare-filters");
+        const output = node("div");
+        const form = node("form", "", "compare-tags");
+        const input = node("input");
+        input.placeholder = "Add a custom tag";
+        input.setAttribute("aria-label", "Custom comparison tag");
+        const add = node("button", "Add");
+        add.type = "submit";
+        form.append(input, add);
+        const suggest = button("Use title · " + title, () => include(title));
+        panel.append(filters, form, suggest, node("small", editable
+            ? "Tags save with this typing. Publish to share them."
+            : "Tag changes here only affect this comparison."), output);
+        function changed() {
+            if (editable && template === getActiveTemplate()) {
+                template.publicationTags = [...tags];
+                saveTypingEdit(template);
             }
-            status.textContent = "Database sample · Complete public entries returned for this viewer. This measures frequency in the sample, not population rarity.";
-            const percent = (100 * stats.matched / stats.total).toLocaleString(undefined,{maximumFractionDigits:2});
-            line(section,model.complete ? "Exact type" : "Selected coins only",
-                stats.matched + " of " + stats.total + " entries (" + percent + "%)");
-            if (!model.complete) section.append(node("p","Exact type rarity is unavailable until the typing is complete."));
-            section.append(node("h3","Community notes"));
-            if (stats.repeated.length) {
-                section.append(node("p","Checked " + stats.notes + " matching notes for a fixed list of phrases. Counts show distinct publishers who used each phrase. Wording alone cannot establish a trait."));
-                for (const [phrase,count] of stats.repeated) line(section,"“" + phrase + "”",count + " publishers");
-            } else {
-                section.append(node("p","Too little evidence to report a recurring theme. A tracked phrase must appear in matching notes by at least two publishers."));
-            }
-        } catch {
-            if (request !== version) return;
-            status.textContent = "Public statistics and community notes are unavailable.";
-            section.append(button("Retry", () => loadData(section,model,version)));
+            refresh();
         }
+        function include(value) {
+            const additions = typingTags.clean(value.split(","));
+            if (!additions.length) return;
+            for (const tag of additions) {
+                active = tags.find(t => t.toLowerCase() === tag.toLowerCase()) || tag;
+                if (!tags.includes(active)) tags.push(active);
+            }
+            input.value = "";
+            changed();
+        }
+        form.onsubmit = event => {
+            event.preventDefault();
+            include(input.value);
+        };
+        function refresh() {
+            filters.replaceChildren();
+            for (const tag of ["", ...tags]) {
+                const chip = button(tag ? "#" + tag : "All public", () => {
+                    active = tag;
+                    refresh();
+                });
+                chip.setAttribute("aria-pressed", String(active === tag));
+                filters.append(chip);
+            }
+            if (active) {
+                filters.append(button("Remove tag", () => {
+                    tags.splice(tags.indexOf(active), 1);
+                    active = tags[0] || "";
+                    changed();
+                }));
+            }
+            suggest.hidden = !title || tags.some(t => t.toLowerCase() === title.toLowerCase());
+            if (sample) drawComparison(output, model, sample, active);
+        }
+        async function load() {
+            output.replaceChildren(node("p", "Checking public typings…"));
+            try {
+                const {data,error} = await supabaseClient.rpc("get_visible_typings")
+                    .select("id,user_id,visibility,selections:data->selections,tags:data->tags,notes:data->>notes")
+                    .eq("visibility","public");
+                if (request !== version) return;
+                if (error || !Array.isArray(data)) throw error;
+                sample = tagStats.sample(data, template.publicTypingId);
+                refresh();
+            } catch {
+                if (request !== version) return;
+                output.replaceChildren(node("p","Public comparisons are unavailable."), button("Retry", load));
+            }
+        }
+        refresh();
+        load();
     }
 
+    function drawComparison(output, model, sample, tag) {
+        const rows = sample(tag);
+        const overall = typingInsights.statistics(model, sample(), typeLibrary);
+        const stats = tag ? typingInsights.statistics(model, rows, typeLibrary) : overall;
+        const percent = n => n === null ? "—" : n + "%";
+        const rate = group => group.total
+            ? percent(Number((100 * group.matched / group.total).toFixed(2))) : "—";
+        const heading = model.complete ? "Exact type matches" : "Matches on selected coins";
+        const summary = node("div", "", "compare-summary");
+        summary.setAttribute("role", "status");
+        for (const [label,group] of [[tag ? "#" + tag : "All public",stats], ...(tag ? [["All public",overall]] : [])]) {
+            const card = node("div");
+            card.append(node("span",label), node("strong",rate(group)),
+                node("small",group.total ? group.matched + " of " + group.total + " complete" : "No complete typings"));
+            summary.append(card);
+        }
+        output.replaceChildren(node("h3",heading),summary,
+            node("small","Based on other visible public typings. Each publication counts once."));
+        if (!rows.length) {
+            output.append(node("p",tag ? "No other public typings with this exact tag yet. Try another tag or All public." : "No other public typings yet."));
+            return;
+        }
+        const breakdown = entries => tagStats.breakdown(entries.map(row => personalityResult.resolved(row.selections || {})));
+        const all = breakdown(sample());
+        const group = tag ? breakdown(rows) : all;
+        const coins = node("details", "", "compare-coins");
+        coins.open = true;
+        coins.append(node("summary","Coin breakdown · " + rows.length + (rows.length === 1 ? " typing" : " typings")),
+            node("small","Each percentage uses only resolved answers for that coin. A check marks your selection."));
+        const table = node("table");
+        const header = table.createTHead().insertRow();
+        for (const label of ["Choice", ...(tag ? ["Same tag"] : []), "All public"]) header.append(node("th",label));
+        for (const [i,coin] of group.entries()) {
+            const block = table.createTBody();
+            const name = node("th",coin.name);
+            name.colSpan = header.cells.length;
+            name.scope = "rowgroup";
+            block.insertRow().append(name);
+            coin.choices.forEach((choice,j) => {
+                const row = block.insertRow();
+                const selected = model.s[coin.id] === choice.value;
+                if (selected) row.className = "compare-selected";
+                row.append(node("td",(selected ? "✓ " : "") + choice.label));
+                for (const item of tag ? [coin,all[i]] : [coin]) {
+                    const {count,percent:share} = item.choices[j];
+                    const cell = node("td",percent(share));
+                    cell.append(node("small", count + "/" + item.total));
+                    row.append(cell);
+                }
+            });
+        }
+        coins.append(table);
+        output.append(coins);
+        if (!model.complete) output.append(node("p","Complete the typing to see exact type matches."));
+        output.append(node("h3","Community notes"));
+        if (stats.repeated.length) {
+            output.append(node("p","Checked " + stats.notes + " matching notes for a fixed list of phrases. Counts show distinct publishers who used each phrase. Wording alone cannot establish a trait."));
+            for (const [phrase,count] of stats.repeated) line(output,"“" + phrase + "”",count + " publishers");
+        } else {
+            output.append(node("p","A tracked phrase must appear in matching notes by at least two publishers."));
+        }
+    }
     open.onclick = expand;
     dialog.querySelector("button").onclick = () => dialog.close();
     dialog.addEventListener("close", () => { request++; });

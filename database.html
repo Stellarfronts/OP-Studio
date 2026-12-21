@@ -5,27 +5,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Public Database - OP Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=62">
+    <link rel="stylesheet" href="css/style.css?v=70">
     <link rel="stylesheet" href="css/responsive.css">
     <script src="js/responsive.js" defer></script>
     <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
-    <link rel="stylesheet" href="css/fonts.css?v=5">
-    <link rel="stylesheet" href="css/material.css?v=5">
-    <link rel="stylesheet" href="css/lighting.css?v=3">
-    <link rel="stylesheet" href="css/themes.css?v=1">
-    <link rel="stylesheet" href="css/heritage.css?v=18">
+    <link rel="stylesheet" href="css/fonts.css?v=6">
+    <link rel="stylesheet" href="css/material.css?v=24">
+    <link rel="stylesheet" href="css/lighting.css?v=4">
+    <link rel="stylesheet" href="css/themes.css?v=2">
+    <link rel="stylesheet" href="css/heritage.css?v=24">
     <link rel="stylesheet" href="css/jewelry.css?v=3">
-    <script src="js/themes.js?v=28"></script>
+    <script src="js/themes.js?v=35"></script>
     <script defer src="js/jewelry.js?v=2"></script>
-    <link rel="stylesheet" href="css/backgrounds.css?v=2">
-    <link rel="stylesheet" href="css/packs/collection.css?v=12">
-    <script defer src="js/backgrounds.js?v=12"></script>
+    <link rel="stylesheet" href="css/backgrounds.css?v=3">
+    <link rel="stylesheet" href="css/packs/collection.css?v=15">
+    <script defer src="js/backgrounds.js?v=14"></script>
     <script src="js/lighting.js?v=2"></script>
     <script src="js/fonts.js?v=3"></script>
     <link rel="stylesheet" href="css/typing-tags.css?v=2">
     <script src="js/typing-tags.js?v=2"></script>
 </head>
-<body class="material">
+<body class="material public-database">
 <script>
     if (
         localStorage.getItem("opsDarkMode") === "true"
@@ -49,7 +49,7 @@
     <button id="backToDatabaseBtn" type="button">← Back to Database</button>
     <button id="duplicateTypingBtn" type="button">Copy to My Saved Typings</button>
 </div>
-<a class="header-link-btn" href="index.html">Back to typing tool</a>
+<a class="header-link-btn" href="index.html">Back</a>
     </div>
 </header>
 
@@ -72,8 +72,6 @@
             </button>
         </div>
 
-        <div class="database-card-header">
-        </div>
        <div class="database-toolbar">
 
     <div class="database-search-row">
@@ -82,7 +80,7 @@
             type="text"
             placeholder="Search titles, users or tags...">
 
-        <select id="databaseSort">
+        <select id="databaseSort" aria-label="Sort typings">
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
             <option value="username-asc">Username A–Z</option>
@@ -94,11 +92,7 @@
 
     <div class="database-filters">
 
-        <select id="databaseTypeFilter">
-            <option value="all">All Types</option>
-        </select>
-
-        <select id="databaseDateFilter">
+        <select id="databaseDateFilter" aria-label="Filter by date">
             <option value="all">Any Date</option>
             <option value="today">Today</option>
             <option value="week">Past Week</option>
@@ -124,7 +118,7 @@
 
 </div>
 
-        <div id="typingsDatabaseSection">
+        <div id="typingsDatabaseSection" tabindex="0" role="region" aria-label="Published typings">
             <div
                 id="databaseEntries"
                 class="database-entry-list">
@@ -134,6 +128,7 @@
 
 <div
     id="definitionsDatabaseSection"
+    tabindex="0" role="region" aria-label="Published definitions"
     style="display: none;">
 
     <div
@@ -159,10 +154,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
-<script src="js/definition-preview.js?v=2"></script>
+<script src="js/definition-preview.js?v=3"></script>
 <script src="js/personality.js?v=5"></script>
 <script src="js/portrait-thumbs.js?v=3"></script>
 <script src="js/tag-stats.js?v=1"></script>
-<script src="js/database.js?v=13"></script>
+<script src="js/database.js?v=15"></script>
 </body>
 </html>

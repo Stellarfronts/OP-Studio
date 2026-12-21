@@ -1,15 +1,15 @@
 // Flickr via Openverse. Biography data is used only for age screening.
 const portraits = (() => {
     const presets = {
-        neutral: ["Neutral", /neutral|passport|headshot|mugshot|eyes? (?:at|to) camera/i],
+        neutral: ["Expressionless", /expressionless|neutral|passport|headshot|mugshot|eyes? (?:at|to) camera/i],
         young: ["Young", /\byoung\b/i],
         profile: ["Side profile", /side (?:view|profile)|in profile|profil[e]?\b/i],
         smile: ["Smiling", /smil|laugh|grin/i],
         hair: ["Long hair", /long[ -]hair/i],
     };
-    const queryFor = (name, mode = "neutral") => {
+    const queryFor = (name, mode) => {
         const term = name.trim().replace(/\s+/g," ");
-        const suffix = mode === "neutral" ? "" : presets[mode]?.[0].toLowerCase();
+        const suffix = presets[mode]?.[0].toLowerCase();
         return suffix && term ? term + " " + suffix : term;
     };
     const fold = text => text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"")

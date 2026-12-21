@@ -3,7 +3,6 @@ console.log("Database page loaded");
 const databaseEntries = document.getElementById("databaseEntries");
 const databaseSearch = document.getElementById("databaseSearch");
 const databaseSort = document.getElementById("databaseSort");
-const databaseTypeFilter = document.getElementById("databaseTypeFilter");
 const databasePossibilitiesFilter = document.getElementById("databasePossibilitiesFilter");
 const databaseDateFilter = document.getElementById("databaseDateFilter");
 const databaseBookmarkFilter = document.getElementById("databaseBookmarkFilter");
@@ -416,35 +415,6 @@ function matchesDateFilter(typing) {
     }
 }
 
-function updateTypeFilter() {
-    if (!databaseTypeFilter) {
-        return;
-    }
-
-    const currentValue = databaseTypeFilter.value;
-
-    const types = [...new Set(
-        publicTypings
-            .map(getTypingType)
-            .filter(type => type)
-    )].sort((a, b) => a.localeCompare(b));
-
-    databaseTypeFilter.innerHTML = `
-        <option value="all">All Types</option>
-    `;
-
-    types.forEach(type => {
-        const option = document.createElement("option");
-        option.value = type;
-        option.textContent = type;
-        databaseTypeFilter.appendChild(option);
-    });
-
-    if (types.includes(currentValue)) {
-        databaseTypeFilter.value = currentValue;
-    }
-}
-
 function getSortValue(typing) {
     const sort = databaseSort?.value || "newest";
 
@@ -536,9 +506,6 @@ function getFilteredTypings() {
         .trim()
         .toLowerCase();
 
-    const selectedType =
-        databaseTypeFilter?.value || "all";
-
     const filtered = publicTypings.filter((typing) => {
 const title =
     (typing.title || "").toLowerCase();
@@ -563,13 +530,6 @@ if (search) {
         }
     }
 }
-
-        // Type
-        if (selectedType !== "all") {
-            if (getTypingType(typing) !== selectedType) {
-                return false;
-            }
-        }
 
         // Possibilities
         if (!matchesPossibilitiesFilter(typing)) {
@@ -662,7 +622,6 @@ function renderPublicTypings() {
 
         const hasFilters =
             (databaseSearch?.value || "").trim() ||
-            (databaseTypeFilter?.value || "all") !== "all" ||
             (databasePossibilitiesFilter?.value || "all") !== "all" ||
             (databaseDateFilter?.value || "all") !== "all";
 
@@ -746,23 +705,10 @@ const typingType = getTypingType(typing);
             : ""
     }
 
-                <div class="typing-card-date">
-                    ${escapeHtml(createdDate)}
-                </div>
-
-               ${
-    wasUpdated
-        ? `
-            <div
-                class="typing-card-updated"
-                title="Last updated ${escapeHtml(
-                    updatedDate
-                )}">
-                ↻ Updated
-            </div>
-        `
-        : ""
-}
+    <div class="typing-card-dates">
+        ${wasUpdated ? `<span class="typing-card-updated" title="Last updated ${escapeHtml(updatedDate)}">? Updated</span>` : ""}
+        <span class="typing-card-date">${escapeHtml(createdDate)}</span>
+    </div>
 
             </div>
 
@@ -1542,7 +1488,6 @@ const { data, error } = await supabaseClient
         new Date(a.created_at)
 );
 
-    updateTypeFilter();
     renderPublicTypings();
 }
 
@@ -1582,13 +1527,6 @@ if (closeNotificationsBtn) {
 
     if (databaseSort) {
         databaseSort.addEventListener(
-            "change",
-            renderPublicTypings
-        );
-    }
-
-    if (databaseTypeFilter) {
-        databaseTypeFilter.addEventListener(
             "change",
             renderPublicTypings
         );
@@ -1640,10 +1578,6 @@ if (clearDatabaseFilters) {
 
                 if (databaseSort) {
                     databaseSort.value = "newest";
-                }
-
-                if (databaseTypeFilter) {
-                    databaseTypeFilter.value = "all";
                 }
 
                 if (databasePossibilitiesFilter) {

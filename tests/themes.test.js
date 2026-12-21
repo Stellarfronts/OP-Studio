@@ -33,6 +33,15 @@ function page(store) {
     return {...api, controls, choose, events, root};
 }
 
+test("White is the initial background and the former default remains selectable as Cream", () => {
+    const store = new Map();
+    const {controls, theme, choose} = page(store);
+    assert.equal(controls.themePack.value, "original");
+    assert.equal(theme.backdrop("page", false), "original");
+    choose("default");
+    assert.equal(page(store).theme.backdrop("page", false), "theme");
+});
+
 test("unrecognized packs fall back without rewriting saved choices or workspace data", () => {
     const store = new Map([["opsThemePack","unknown"],["opsTypingTemplatesGuest","private"]]);
     const before = new Map(store);
@@ -43,27 +52,24 @@ test("unrecognized packs fall back without rewriting saved choices or workspace 
     assert.deepEqual(store,before);
 });
 
-test("preview is transient including edited defaults and cancels on close", () => {
+test("settings save immediately without confirmation controls", () => {
     const store = new Map();
-    const {choose,theme,events,result,controls} = page(store);
-    choose("scarlet");
-    assert.equal(result.format,"standard");
+    const {choose,theme,result,controls} = page(store);
+    choose("ink");
     theme.set("font","hand");
     result.configure("axes",false);
-    assert.equal(store.size,0);
-    events.close();
-    assert.equal(theme.get("font"),"default");
-    assert.equal(result.format,"standard");
-    assert.equal(controls.packActions.hidden,true);
-    assert.equal(store.size,0);
+    const reload = page(store);
+    assert.equal(reload.controls.themePack.value,"ink");
+    assert.equal(reload.theme.get("font"),"hand");
+    assert.equal(reload.result.format,"axes");
+    for (const id of ["packActions","packApply","packCancel","royalDecor"]) assert.equal(controls[id],undefined);
 });
 
 test("explicit defaults override pack preferences independently across reload and reset", () => {
     const store = new Map([["opsFont","default"],["opsResultColors","false"],
         ["opsDecorativeLighting","off"],["opsDarkMode","true"]]);
     const first = page(store);
-    first.choose("scarlet");
-    first.controls.packApply.onclick();
+    first.choose("ink");
     const {theme,result,controls,choose} = page(store);
     assert.equal(theme.get("font"),"default");
     assert.equal(theme.get("lighting"),"off");
@@ -73,11 +79,9 @@ test("explicit defaults override pack preferences independently across reload an
     choose("cards");
     result.configure("axes",true);
     assert.equal(result.colors,true);
-    controls.packCancel.onclick();
-    assert.equal(result.colors,false);
+    assert.equal(page(store).result.colors,true);
     choose("default");
-    controls.packApply.onclick();
-    assert.equal(page(store).result.format,"functions");
+    assert.equal(page(store).result.format,"axes");
     assert.equal(store.get("opsThemePack"),"default");
     assert.equal(page(store).theme.get("lighting"),"off");
 });
@@ -87,8 +91,6 @@ test("Glass and Heritage apply to both highlight surfaces and persist", () => {
     const {controls,root,choose} = page(store);
     assert.equal(root.dataset.highlights,"glass");
     assert.equal(controls.glassHighlights.checked,true);
-    controls.royalDecor.checked=false;
-    controls.royalDecor.onchange();
     for (const style of ["heritage","glass"]) {
         const button=controls[style+"Highlights"];
         button.checked=true;
@@ -96,13 +98,11 @@ test("Glass and Heritage apply to both highlight surfaces and persist", () => {
         const reload=page(store);
         assert.equal(reload.root.dataset.highlights,style);
         assert.equal(reload.controls[style+"Highlights"].checked,true);
-        assert.equal(reload.controls.royalDecor.checked,false);
     }
     choose("ink");
     controls.heritageHighlights.checked=true;
     controls.heritageHighlights.onchange();
-    controls.packCancel.onclick();
-    assert.equal(root.dataset.highlights,"glass");
+    assert.equal(page(store).root.dataset.highlights,"heritage");
 });
 
 test("only matching legacy Heritage choices carry over", () => {
@@ -113,7 +113,6 @@ test("only matching legacy Heritage choices carry over", () => {
     assert.equal(root.dataset.highlights,"heritage");
     controls.glassHighlights.checked=true;
     controls.glassHighlights.onchange();
-    controls.packApply.onclick();
     assert.equal(page(store).root.dataset.highlights,"glass");
 });
 
@@ -131,29 +130,25 @@ test("retired jewelry and tint overrides leave pack styling intact", () => {
     for (const retired of ["sample","pearl","gothic","royal","institute","equestrian"]) {
         assert.equal(page(new Map([["opsThemePack",retired]])).root.dataset.pack,undefined);
     }
-    choose("scarlet");
+    choose("cards");
     assert.equal(root.dataset.progress,"brass");
 });
 
-test("coordinated packs preview and apply without erasing user overrides", () => {
+test("coordinated packs save immediately without erasing user overrides", () => {
     const store = new Map();
     const {theme,choose,controls,root}=page(store);
     theme.set("emblem","ancient");
-    const before = new Map(store);
     for (const [name,background,nav] of [
-        ["scarlet","ivory","velvet"],["cards","ivory","royal"],["ink","ink","theme"],["original","original","theme"]
+        ["cards","ivory","royal"],["ink","ink","theme"],["original","original","theme"]
     ]) {
         choose(name);
         assert.equal(root.dataset.finish,name==="original" ? undefined : name);
         assert.equal(theme.backdrop("page",false),background);
         assert.equal(theme.backdrop("nav",false),nav);
         assert.equal(theme.get("emblem"),"ancient");
-        assert.deepEqual(store,before);
-        controls.packCancel.onclick();
-        assert.equal(root.dataset.finish,undefined);
+        assert.equal(page(store).controls.themePack.value,name);
     }
     choose("ink");
-    controls.packApply.onclick();
     const reload=page(store);
     assert.equal(reload.root.dataset.finish,"ink");
     assert.equal(reload.theme.backdrop("page",true),"ink");
@@ -162,38 +157,47 @@ test("coordinated packs preview and apply without erasing user overrides", () =>
     assert.equal(reload.theme.backdrop("nav",false),"theme");
 });
 
-test("Scarlet Conservatory previews its key and light without changing saved preferences", () => {
-    const store = new Map();
-    const {choose,controls,theme} = page(store);
-    choose("scarlet");
-    assert.equal(theme.get("jewelDesign"), "key");
-    assert.equal(theme.get("jewelMetal"), "gold");
-    assert.equal(theme.get("lighting"), "medium");
-    assert.equal(theme.backdrop("page",true), "royal");
-    assert.equal(store.size,0);
-    controls.packCancel.onclick();
-    assert.equal(theme.get("jewelLevel"), "off");
-    assert.equal(theme.get("lighting"), "off");
+test("photo icons persist across themes and old royal decoration settings stay off", () => {
+    const store = new Map([["opsRoyalDecor","true"]]);
+    const {controls, choose, root} = page(store);
+    assert.equal(root.dataset.headerIcons, "glass");
+    assert.equal(controls.headerIcons.value, "glass");
+    controls.headerIcons.value = "photos";
+    controls.headerIcons.onchange();
+    for (const name of ["cards", "ink", "original", "default"]) {
+        choose(name);
+        const reload = page(store);
+        assert.equal(reload.root.dataset.background, name);
+        assert.equal(reload.root.dataset.headerIcons, "photos");
+        assert.notEqual(reload.root.dataset.royalDecor, "true");
+    }
+    for (const style of ["mono", "glass", "classic"]) {
+        controls.headerIcons.value = style;
+        controls.headerIcons.onchange();
+        assert.equal(page(store).root.dataset.headerIcons, style);
+    }
 });
 
-test("backgrounds and packs share preview, apply, cancel and reset", () => {
+test("retired Scarlet Conservatory falls back to White", () => {
+    const {controls, theme} = page(new Map([["opsThemePack", "scarlet"]]));
+    assert.equal(controls.themePack.value, "original");
+    assert.equal(theme.backdrop("page", false), "original");
+});
+
+test("backgrounds and packs save immediately and ignore retired uploads", () => {
     const store = new Map([["ops.backgrounds.v1.light.page", JSON.stringify({name:"pine"})]]);
     const {choose,controls,theme,root} = page(store);
     assert.equal(controls.themePack.value,"pine");
     choose("ink");
-    controls.packApply.onclick();
     assert.equal(page(store).theme.backdrop("page",false),"ink");
     choose("stars");
     assert.equal(root.dataset.finish,undefined);
     assert.equal(root.dataset.pack,undefined);
     assert.equal(theme.backdrop("page",true),"stars");
-    controls.packCancel.onclick();
-    assert.equal(root.dataset.finish,"ink");
+    assert.equal(page(store).theme.backdrop("page",true),"stars");
     choose("custom");
-    controls.packApply.onclick();
-    assert.equal(page(store).theme.backdrop("page",false),"custom");
+    assert.equal(page(store).theme.backdrop("page",false),"stars");
     choose("default");
-    controls.packApply.onclick();
     assert.equal(page(store).theme.backdrop("page",false),"theme");
 });
 

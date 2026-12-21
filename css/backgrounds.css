@@ -11,7 +11,19 @@ body > .ops-scene { position: fixed; z-index: -2; }
 .ops-scene > i { background: var(--art); background-position: center; background-size: cover; background-repeat: no-repeat; }
 .ops-scene.evergreen > i { inset: -16px; filter: blur(7px) saturate(1.35); }
 .ops-scene::after { content: ""; background: var(--reading-surface); }
-html body.material[data-scene] .app-header { background: transparent; }
+/* Keep the fixed scene continuous across navigation and page content. */
+html[data-background] body.material > :is(.app-header, main) { background: transparent; }
+html[data-background=original] body.material:not(.dark) {
+    --page-bg: #fff;
+    --surface-bg: #fff;
+    --soft-bg: #f7f9fb;
+    --control-bg: #edf2f6;
+    --control-hover-bg: #e1e9ef;
+    --border-color: #d6dfe5;
+    --mat-shadow: 32 49 83;
+    --mat-edge: rgb(39 60 98 / .16);
+    background: #fff;
+}
 #backgroundOptions { margin-block: 6px 12px; }
 .scene-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; font-size: 12px; }
 #backgroundOptions p { font-size: 12px; color: var(--secondary-text); margin: 5px 0; }

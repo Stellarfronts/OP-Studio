@@ -40,9 +40,28 @@ const tagStats = (() => {
             }
             const total = counts.reduce((a,b) => a+b,0);
             return {id,name,total,missing:entries.length-total,choices:labels.map((label,i) => ({
-                label,count:counts[i],percent:total ? Math.round(counts[i]*1000/total)/10 : null
+                value:values[i],label,count:counts[i],percent:total ? Math.round(counts[i]*1000/total)/10 : null
             }))};
         });
+    }
+
+    // Fetch once per dialog. Switching tags only filters this public sample.
+    function sample(rows, currentId) {
+        const seen = new Set();
+        const all = [], byTag = new Map();
+        for (const row of rows) {
+            if (row.visibility !== "public" || row.id == null) continue;
+            const id = String(row.id);
+            if (seen.has(id) || (currentId != null && id === String(currentId))) continue;
+            seen.add(id);
+            all.push(row);
+            for (const label of typingTags.clean(row.tags)) {
+                const key = label.toLowerCase();
+                if (!byTag.has(key)) byTag.set(key, []);
+                byTag.get(key).push(row);
+            }
+        }
+        return tag => tag ? byTag.get(tag.toLowerCase()) || [] : all;
     }
 
     function open(rows, tag) {
@@ -90,5 +109,5 @@ const tagStats = (() => {
         dialog.showModal();
         dialog.scrollTop=0;
     }
-    return {categories,breakdown,open};
+    return {categories,breakdown,sample,open};
 })();

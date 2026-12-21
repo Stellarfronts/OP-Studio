@@ -2,9 +2,9 @@
 
 ## Using a pack
 
-In Settings, choose a theme pack to preview it on the current page. Apply saves the selection for this browser. Cancel or close Settings to discard the preview. Other open tabs on the same origin receive committed preferences through storage events.
+Settings changes save immediately in this browser and sync across open tabs on the same origin.
 
-Selecting Original OP Studio previews the original design with your saved personal choices. Light and dark mode remain independent. The theme manager never reads or writes the typing workspace.
+White is the default background. Cream keeps the original design with your saved personal choices. Light and dark mode remain independent. The theme manager never reads or writes the typing workspace.
 
 ## Adding a bundled pack
 
@@ -46,10 +46,6 @@ The default pack leaves data-pack absent. Keep pack-specific CSS scoped so impor
 
 ## Appearance presets and local backdrops
 
-The five optional packs use the existing preview, cancel and apply flow. The default pack retains the previous OP Studio look. [Compare the five studies](assets/preset-preview/index.html).
-
-Choose a pack to preview it. Apply saves the pack. The surface finish follows the chosen pack. Individual font and decoration preferences still take precedence. Jewelry and progress tint follow the pack. Use pack defaults clears those personal overrides on apply. Theme & background saves one selection in opsThemePack. Standalone backgrounds use the default surface finish and never layer over a pack.
-
-One background selection covers both appearance modes, including the navigation. The legacy ops.backgrounds.v1.sharedSlot key identifies the local image slot. Custom pictures are re-encoded locally with a maximum long edge of 2560 pixels. IndexedDB stores the shared picture in op-studio-backdrops. Reset restores the theme background and retains the picture. Remove image deletes the picture for that slot. Browser storage is shared by users of the same browser profile and origin. Clearing site data removes these preferences and pictures.
+Theme & background saves one selection in opsThemePack for both appearance modes. Font and lighting preferences take precedence over theme defaults. Retired themes and uploaded backgrounds fall back to White. Existing image data stays in browser storage.
 
 The evergreen photograph is [Sylwia Bartyzel's close-up of a pine branch](https://unsplash.com/photos/close-up-of-a-pine-branch-with-bokeh-lights-NMQNlj7BkeM), bundled locally under the [Unsplash License](https://unsplash.com/license). The botanical SVG, gradient lighting and seeded bokeh and stars are original.

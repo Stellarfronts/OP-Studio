@@ -17,10 +17,10 @@ function cloud() {
     };
 }
 
-async function device(server, cache = new Map()) {
+async function device(server, cache = new Map(), indexedDB) {
     const user = { id: "account" };
     const app = vm.createContext({
-        cache, structuredClone, crypto: require("node:crypto"), console: {warn() {}, error() {}},
+        cache, indexedDB, structuredClone, crypto: require("node:crypto"), console: {warn() {}, error() {}},
         setTimeout: () => 1, clearTimeout() {}, viewMode: false, readOnlyMode: false,
         templates: [], folders: [], trash: [], darkMode: false, editingLocked: false,
         activeTemplateId: null, showTrash: false, document: {getElementById: () => null},
@@ -63,6 +63,34 @@ async function device(server, cache = new Map()) {
     };
     return app;
 }
+
+test("full localStorage falls back to IndexedDB and restores the latest pending edit", async () => {
+    const server = cloud(), cache = new Map(), records = new Map();
+    const indexedDB = { open() {
+        const request = { result: { transaction() {
+            const tx = { objectStore: () => ({
+                get: key => ({result: records.get(key)}),
+                put(value, key) { records.set(key, value); return {result: key}; }
+            }) };
+            queueMicrotask(() => tx.oncomplete());
+            return tx;
+        } } };
+        queueMicrotask(() => request.onsuccess());
+        return request;
+    } };
+    const app = await device(server, cache, indexedDB);
+    const notice = {};
+    app.document.getElementById = () => notice;
+    app.localStorage.setItem = () => { throw Error("QuotaExceededError"); };
+    app.edit("First");
+    app.edit("Latest");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(!notice.textContent);
+    const reopened = await device(server, cache, indexedDB);
+    assert.equal(reopened.templates[0].title, "Latest");
+    assert.ok(await reopened.flushCloudSave());
+    assert.equal(server.data.templates[0].title, "Latest");
+});
 
 test("returning phone picks up desktop edits and clean logout cannot overwrite", async () => {
     const server = cloud(), desktop = await device(server), phone = await device(server);

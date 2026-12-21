@@ -9,20 +9,6 @@
     border-radius: 8px;
     font-size: 12px;
 }
-#packHelp { color: var(--secondary-text); font-size: 11px; line-height: 1.45; }
-#packActions:not([hidden]) {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-block: 8px;
-    font-size: 12px;
-}
-.pack-controls button { font-size: 12px; }
-.pack-controls button:disabled { opacity: .55; cursor: default; }
-#packActions span { margin-right: auto; }
-#packApply { font-weight: 700; }
-
 /* A missing token leaves the corresponding layer empty. */
 html[data-pack] body.material {
     background-image: var(--pack-texture, none), var(--pack-background, none);

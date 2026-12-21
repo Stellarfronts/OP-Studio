@@ -22,6 +22,24 @@ const stats = vm.runInNewContext([
     source,fs.readFileSync(require.resolve("../js/personality.js"),"utf8"),
     fs.readFileSync(require.resolve("../js/tag-stats.js"),"utf8"),"tagStats"
 ].join("\n"),{localStorage:{getItem:()=>null}});
+
+test("typing titles can be suggested without creating multiple tags", () => {
+    assert.equal(tags.titleTag("  Lee,   Jordan "), "Lee Jordan");
+    assert.equal(tags.titleTag(""), "");
+});
+
+test("comparison excludes the current publication and groups exact tags once per public typing", () => {
+    const row = (id,tags,visibility="public") => ({id, tags, visibility});
+    const sample = stats.sample([
+        row(1,["Singer"]), row(2,["Singer","singer","Actor"]), row(2,["Singer"]),
+        row(3,["Singer-songwriter"]), row(4,["Singer"],"private"), row(5,["Singer"],"unlisted"),
+        row(6,undefined), row(7,["#Singer"])
+    ], "1");
+    assert.deepEqual(Array.from(sample(), r => r.id), [2,3,6,7]);
+    assert.deepEqual(Array.from(sample("SINGER"), r => r.id), [2,7]);
+    assert.equal(sample("actor").length,1);
+    assert.equal(sample("no matches").length,0);
+});
 test("statistics group exact public tags once per typing and exclude unlisted entries",()=>{
     const row = (id,tags,visibility="public")=>({id,visibility,data:{tags}});
     const groups=stats.categories([

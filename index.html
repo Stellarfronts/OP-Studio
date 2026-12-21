@@ -5,30 +5,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Typing Checklist Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=62">
+    <link rel="stylesheet" href="css/style.css?v=66">
     <link rel="stylesheet" href="css/library.css?v=2">
-    <link rel="stylesheet" href="css/responsive.css?v=11">
-    <link rel="stylesheet" href="css/result-info.css?v=3">
+    <link rel="stylesheet" href="css/responsive.css?v=14">
+    <link rel="stylesheet" href="css/result-info.css?v=7">
     <link rel="stylesheet" href="css/portraits.css?v=6">
     <script src="js/responsive.js?v=4" defer></script>
     <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
-    <link rel="stylesheet" href="css/fonts.css?v=7">
-    <link rel="stylesheet" href="css/material.css?v=15">
-    <link rel="stylesheet" href="css/lighting.css?v=3">
-    <link rel="stylesheet" href="css/themes.css?v=4">
-    <link rel="stylesheet" href="css/heritage.css?v=18">
-    <link rel="stylesheet" href="css/ceremonial.css?v=14">
+    <link rel="stylesheet" href="css/fonts.css?v=8">
+    <link rel="stylesheet" href="css/material.css?v=20">
+    <link rel="stylesheet" href="css/lighting.css?v=4">
+    <link rel="stylesheet" href="css/themes.css?v=5">
+    <link rel="stylesheet" href="css/heritage.css?v=24">
+    <link rel="stylesheet" href="css/ceremonial.css?v=16">
     <link rel="stylesheet" href="css/jewelry.css?v=3">
-    <script src="js/themes.js?v=28"></script>
+    <script src="js/themes.js?v=35"></script>
     <script defer src="js/jewelry.js?v=2"></script>
-    <link rel="stylesheet" href="css/backgrounds.css?v=9">
-    <link rel="stylesheet" href="css/packs/collection.css?v=12">
-    <link rel="stylesheet" href="css/packs/scarlet.css?v=4">
-    <script defer src="js/backgrounds.js?v=12"></script>
+    <link rel="stylesheet" href="css/backgrounds.css?v=10">
+    <link rel="stylesheet" href="css/packs/collection.css?v=15">
+    <script defer src="js/backgrounds.js?v=14"></script>
     <script src="js/lighting.js?v=2"></script>
     <script src="js/fonts.js?v=3"></script>
     <link rel="stylesheet" href="css/typing-tags.css?v=1">
-    <script src="js/typing-tags.js?v=1"></script>
+    <script src="js/typing-tags.js?v=3"></script>
 </head>
 <body class="studio material" data-panel="typing">
     <button id="syncNotice" type="button" aria-live="polite" hidden></button>
@@ -169,23 +168,18 @@
     <div class="pack-controls">
         <label class="settings-row result-setting">
             <strong>Theme &amp; background</strong>
-            <select id="themePack" aria-describedby="packHelp"></select>
+            <select id="themePack"></select>
         </label>
-        <div id="packHelp">Choose one theme or background, then select Apply.</div>
-        <div id="backgroundOptions">
-            <div class="scene-actions">
-                <button id="bgUpload" type="button">Upload image</button>
-                <button id="bgDelete" type="button" hidden>Remove image</button>
-                <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
-            </div>
-            <p id="bgStatus" role="status"></p>
-        </div>
-        <div id="packActions" hidden>
-            <span role="status">Preview</span>
-            <button type="button" id="packCancel">Cancel</button>
-            <button type="button" id="packApply">Apply</button>
-        </div>
     </div>
+    <label class="settings-row result-setting">
+        <strong>Header icons</strong>
+        <select id="headerIcons">
+            <option value="glass">Liquid Glass silver</option>
+            <option value="classic">Classic silver</option>
+            <option value="photos">Outdoor photos</option>
+            <option value="mono">Black &amp; white photos</option>
+        </select>
+    </label>
     <label class="settings-row result-setting">
         <strong>Personality emblem</strong>
         <select id="emblemStyle">
@@ -202,10 +196,6 @@
             <label><input id="heritageHighlights" type="radio" name="highlightStyle" value="heritage"><span>Heritage</span></label>
         </div>
     </div>
-    <label class="settings-row result-setting">
-        <strong>Royal decorations</strong>
-        <input id="royalDecor" type="checkbox">
-    </label>
     <label class="settings-row result-setting" for="lightingMode">
         <strong>Decorative lighting</strong>
         <select id="lightingMode">
@@ -495,7 +485,7 @@
         <h2 id="publishHeading">Publish</h2>
         <div id="publishChoices">
             <label>Typing tags
-                <input id="publishTags" type="text" placeholder="Separate tags with commas" autocomplete="off">
+                <input id="publishTags" type="text" placeholder="Add custom tags, separated by commas" autocomplete="off">
             </label>
             <div id="tagOptions" aria-label="Suggested tags"></div>
             <small id="pinNotice" hidden></small>
@@ -594,11 +584,12 @@
    <script src="js/personality.js?v=5"></script>
    <script src="js/insights.js"></script>
    <script src="js/emblems.js?v=1"></script>
-   <script src="js/result-info.js?v=3"></script>
+   <script src="js/tag-stats.js?v=2"></script>
+   <script src="js/result-info.js?v=4"></script>
    <script src="js/coin-notes.js?v=28"></script>
    <script src="js/portrait-thumbs.js?v=3"></script>
     <script src="js/library.js?v=6"></script>
-   <script src="js/portraits.js?v=4"></script>
+   <script src="js/portraits.js?v=5"></script>
    <script src="js/portrait-gallery.js?v=6"></script>
    <script src="js/photo-crop.js?v=3"></script>
    <script src="js/image-import.js"></script>
@@ -606,7 +597,7 @@
    <script src="js/note-patterns.js?v=1"></script>
    <script src="js/radar-land.js?v=1"></script>
    <script src="js/radar-globe.js?v=1"></script>
-   <script src="js/script.js?v=66"></script>
+   <script src="js/script.js?v=70"></script>
 </body>
 </html>
 

@@ -42,7 +42,11 @@
         if (!tags.hidden) card.querySelector(".portrait-summary").after(tags);
     }
 
-    function edit(values) {
+    function titleTag(title) {
+        return clean([title?.replaceAll(",", " ")])[0] || "";
+    }
+
+    function edit(values, title) {
         const field = document.getElementById("publishTags");
         const options = document.getElementById("tagOptions");
         field.value = clean(values).join(", ");
@@ -53,7 +57,7 @@
                 button.setAttribute("aria-pressed", String(selected.includes(key(button.textContent))));
             }
         };
-        options.replaceChildren(...clean([...suggestions, ...read()]).map(tag => {
+        options.replaceChildren(...clean([titleTag(title), ...suggestions, ...read()]).map(tag => {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = tag;
@@ -69,5 +73,5 @@
         refresh();
         return read;
     }
-    return {clean, matches, display, decorate, edit};
+    return {clean, matches, display, decorate, edit, titleTag};
 })();
