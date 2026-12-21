@@ -499,20 +499,13 @@ function createFolder(title, removable = true) {
 }
 
 function ensureFolders() {
-    if (!Array.isArray(folders) || !folders.length) {
-        folders = [
-            { id: "personal", title: "Personal", removable: false, open: true },
-            { id: "unfiled", title: "Unfiled", removable: false, open: true }
-        ];
+    if (!Array.isArray(folders)) folders = [];
+    for (const folder of folders) {
+        folder.open = folder.open !== false;
+        if (folder.id === "unfiled") folder.removable = true;
     }
-
-    for (const folder of folders) folder.open = folder.open !== false;
-
     if (!folders.some(folder => folder.id === "personal")) {
         folders.unshift({ id: "personal", title: "Personal", removable: false, open: true });
-    }
-    if (!folders.some(folder => folder.id === "unfiled")) {
-        folders.push({ id: "unfiled", title: "Unfiled", removable: false, open: true });
     }
 }
 
@@ -1444,7 +1437,7 @@ function restoreTemplateFromTrash(trashId) {
 
     const folder = getFolderById(restored.folderId) ||
         (!restored.folderId && folders.find(f => f.title === restored.folder)) ||
-        getFolderById("unfiled");
+        getFolderById("personal");
     restored.folderId = folder.id;
     restored.folder = folder.title;
     folder.open = true;
@@ -1464,7 +1457,7 @@ function restoreTemplateFromTrash(trashId) {
 }
 
 function canRemoveFolder(folder) {
-    return folder?.removable && !["personal", "unfiled"].includes(folder.id);
+    return folder?.removable && folder.id !== "personal";
 }
 
 function renameFolder(folderId, title) {
@@ -1478,7 +1471,7 @@ function renameFolder(folderId, title) {
 
 function removeFolder(folderId) {
     if (!canRemoveFolder(getFolderById(folderId))) return;
-    const fallback = getFolderById("unfiled");
+    const fallback = getFolderById("personal");
     for (const template of templates) {
         if (template.folderId === folderId) {
             template.folderId = fallback.id;

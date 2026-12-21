@@ -161,7 +161,7 @@ const savedLibrary = (() => {
                     commit();
                 })));
             const remove = button("Delete folder", "trash", () =>
-                confirmAction(btn, "Delete “" + folder.title + "”? Its typings will move to Unfiled.", "Delete folder", () => {
+                confirmAction(btn, "Delete “" + folder.title + "”? Its typings will move to Personal.", "Delete folder", () => {
                     removeFolder(folder.id);
                     commit();
                 }));

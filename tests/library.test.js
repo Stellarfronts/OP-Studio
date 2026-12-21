@@ -78,19 +78,18 @@ test("manual order, folder colors and content survive a save and reload", () => 
     assert.equal(app.getActiveTemplate().demonState, "Keep");
 });
 
-test("default folders are protected and deleted folders leave restorable typings", () => {
+test("only Personal is required and deleted folders leave restorable typings", () => {
     const app = library();
     app.folders[0].removable = true;
     app.removeFolder("personal");
-    app.renameFolder("unfiled", "Other");
-    assert.equal(app.folders.map(f => f.title).join(), "Personal,Unfiled");
+    assert.equal(app.folders.map(f => f.title).join(), "Personal");
     const folder = app.createFolder("Drafts");
     app.moveTemplateToFolder("a", folder.id);
     app.moveTemplateToFolder("b", folder.id);
     app.moveTemplateToTrash("a");
     app.removeFolder(folder.id);
     app.restoreTemplateFromTrash("a");
-    assert.equal(app.templates.filter(t => t.folderId === "unfiled").length, 2);
+    assert.equal(app.templates.filter(t => t.folderId === "personal").length, 3);
     assert.equal(app.getActiveTemplate().id, "a");
 });
 
@@ -102,7 +101,7 @@ test("empty legacy libraries retain trash and folders, expiring only old entries
     app.templates = [];
     app.saveAll();
     app.loadTemplates();
-    assert.equal(app.folders.length, 3);
+    assert.equal(app.folders.length, 2);
     assert.equal(app.trash.length, 2);
     app.moveTemplateToTrash(app.activeTemplateId);
     assert.equal(app.templates.length, 1);
@@ -113,9 +112,26 @@ test("empty legacy libraries retain trash and folders, expiring only old entries
 
 test("organizing legacy typings does not mark them as edited", () => {
     const app = library();
-    app.moveTemplateToFolder("a", "unfiled");
+    app.moveTemplateToFolder("a", app.createFolder("Drafts").id);
     assert.equal(app.getActiveTemplate().editedAt, undefined);
     app.saveTypingEdit(app.getActiveTemplate());
     app.loadTemplates();
     assert.ok(app.getActiveTemplate().editedAt > 0);
+});
+
+test("legacy Unfiled can be renamed and removed without losing its typings", () => {
+    const app = library();
+    app.folders.push({id: "unfiled", title: "Unfiled", removable: false});
+    app.templates[0].folderId = "unfiled";
+    app.templates[0].folder = "Unfiled";
+    app.saveAll();
+    app.loadTemplates();
+    app.renameFolder("unfiled", "Archive");
+    assert.equal(app.getActiveTemplate().folder, "Archive");
+    app.removeFolder("unfiled");
+    app.saveAll();
+    app.loadTemplates();
+    assert.equal(app.getFolderById("unfiled"), undefined);
+    assert.equal(app.getActiveTemplate().folderId, "personal");
+    assert.equal(app.getActiveTemplate().notes, "Keep");
 });
