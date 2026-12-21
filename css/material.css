@@ -68,12 +68,12 @@ body.material.dark {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
-.material :is(#projectsMenu .library-tools label, .database-search-row input, .popup-box input) {
+.material .popup-box input {
     background: var(--mat-well);
     color: var(--text-color);
     box-shadow: var(--mat-inset);
 }
-.material :is(#projectsMenu .library-tools label, .database-search-row input, .popup-box input):focus-within {
+.material .popup-box input:focus-within {
     box-shadow: var(--mat-inset), 0 0 0 2px color-mix(in srgb, var(--accent-color) 55%, transparent);
 }
 .material #projectsMenu .lib-row.is-current {
@@ -287,6 +287,25 @@ body.material.dark {
             }
             body.material.dark { --pane-fill: rgb(var(--pane-tint) / .4); }
         }
+    }
+    /* Saved Typings uses its label as the search field's outer surface. */
+    body.material :is(#projectsMenu .library-tools label, #databaseSearch, #profileTypingSearch,
+        #profileDefinitionSearch, #typingAccessSearch, #portraitName, #publishTags,
+        #youtubePlayer #youtubeSearchInput, .compare-tags input) {
+        background: linear-gradient(155deg, var(--pane-haze), transparent 50%), var(--pane-control);
+        -webkit-backdrop-filter: var(--button-blur);
+        backdrop-filter: var(--button-blur);
+        color: var(--text-color);
+        border-color: transparent;
+        border-radius: 12px;
+        box-shadow: inset 0 1px 2px var(--pane-shadow), inset 0 -1px 1px var(--pane-glint),
+            inset 1px 0 2px var(--pane-haze), 0 1px 3px rgb(var(--mat-shadow) / .1);
+    }
+    body.material :is(#projectsMenu .library-tools label, #databaseSearch, #profileTypingSearch,
+        #profileDefinitionSearch, #typingAccessSearch, #portraitName, #publishTags,
+        #youtubePlayer #youtubeSearchInput, .compare-tags input):focus-within {
+        outline: 2px solid color-mix(in srgb, var(--text-color) 40%, transparent);
+        outline-offset: 1px;
     }
     /* Keep the portrait and icon-only actions clear. The card already blurs the scene. */
     body.material :is(.database-entry-card, dialog, .settings-menu, .account-menu, .popup-box) {

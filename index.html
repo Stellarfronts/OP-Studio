@@ -4,19 +4,19 @@
     <link rel="icon" type="image/svg+xml" sizes="any" href="assets/crest.svg?v=4">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-    <title>Typing Checklist Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=70">
+    <title>OP Studio</title>
+    <link rel="stylesheet" href="css/style.css?v=75">
     <link rel="stylesheet" href="css/library.css?v=2">
-    <link rel="stylesheet" href="css/responsive.css?v=14">
+    <link rel="stylesheet" href="css/responsive.css?v=17">
     <link rel="stylesheet" href="css/result-info.css?v=7">
-    <link rel="stylesheet" href="css/portraits.css?v=6">
+    <link rel="stylesheet" href="css/portraits.css?v=7">
     <script src="js/responsive.js?v=4" defer></script>
     <link rel="stylesheet" href="css/portrait-thumbs.css?v=4">
     <link rel="stylesheet" href="css/fonts.css?v=8">
-    <link rel="stylesheet" href="css/material.css?v=20">
+    <link rel="stylesheet" href="css/material.css?v=25">
     <link rel="stylesheet" href="css/lighting.css?v=4">
     <link rel="stylesheet" href="css/themes.css?v=5">
-    <link rel="stylesheet" href="css/heritage.css?v=24">
+    <link rel="stylesheet" href="css/heritage.css?v=25">
     <link rel="stylesheet" href="css/ceremonial.css?v=16">
     <link rel="stylesheet" href="css/jewelry.css?v=3">
     <script src="js/themes.js?v=35"></script>
@@ -34,7 +34,7 @@
 <header class="app-header">
 
     <div class="app-brand">
-        OP League
+        OP Studio
     </div>
 
     <div class="header-main">
@@ -393,10 +393,8 @@
 
             <div id="videoSlot" aria-hidden="true"></div>
             <div id="viewTags" class="typing-tags" hidden></div>
-            <section id="videoPins" aria-label="Pinned videos" hidden>
-                <strong>Pinned videos</strong>
-                <div id="pinnedList"></div>
-            </section>
+            <button type="button" id="videoPins" popovertarget="pinnedList" hidden>Pinned videos</button>
+            <div id="pinnedList" popover="auto" role="group" aria-label="Pinned videos"></div>
             <div id="imageUploadArea" class="results-photo-area" aria-label="Person image placeholder">
         <button id="findPortraits" type="button" aria-label="Find portraits" aria-haspopup="dialog"
                 title="Find portraits · Search for photos">
@@ -594,11 +592,11 @@
    <script src="js/portrait-gallery.js?v=6"></script>
    <script src="js/photo-crop.js?v=3"></script>
    <script src="js/image-import.js"></script>
-   <script src="js/video-pins.js?v=2"></script>
+   <script src="js/video-pins.js?v=3"></script>
    <script src="js/note-patterns.js?v=1"></script>
    <script src="js/radar-land.js?v=1"></script>
    <script src="js/radar-globe.js?v=1"></script>
-   <script src="js/script.js?v=71"></script>
+   <script src="js/script.js?v=74"></script>
 </body>
 </html>
 

@@ -2083,6 +2083,21 @@ function setupNotesScrollIndicator() {
         const areaRect =
             notesArea.getBoundingClientRect();
 
+        // Measure from the actual field so headings and wrapped notes share a clean cutoff.
+        let partial = 0;
+        if (scrollable && areaRect.height) {
+            for (const field of notesArea.querySelectorAll(".note-title, textarea")) {
+                const rect = field.getBoundingClientRect();
+                if (rect.top >= areaRect.bottom) break;
+                if (rect.bottom <= areaRect.bottom) continue;
+                const line = parseFloat(getComputedStyle(field).lineHeight);
+                const visible = areaRect.bottom - rect.top;
+                if (line > 0) partial = Math.max(0, visible - Math.floor((visible + 0.5) / line) * line);
+                break;
+            }
+        }
+        notesArea.style.setProperty("--partial-note-line", partial + "px");
+
         const notesTop =
             areaRect.top - parentRect.top;
 
@@ -2133,6 +2148,7 @@ function setupNotesScrollIndicator() {
     }
 
     new ResizeObserver(updateNotesScrollIndicator).observe(notesArea);
+    notesArea.addEventListener("input", updateNotesScrollIndicator);
 
     notesArea.addEventListener(
         "scroll",
@@ -2550,7 +2566,9 @@ function connectAnimals(container, template) {
 
     const row = buttons[0].closest(".coin-option-row");
     const link = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const line = document.createElementNS(link.namespaceURI, "line");
+    const line = document.createElementNS(link.namespaceURI, "polyline");
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke-linejoin", "round");
     link.setAttribute("class", "animal-link");
     link.setAttribute("aria-hidden", "true");
     line.setAttribute("stroke", "currentColor");
@@ -2566,23 +2584,24 @@ function connectAnimals(container, template) {
             return {x: r.left + r.width / 2 - origin.left - origin.width / 2,
                     y: r.top + r.height / 2 - origin.top};
         });
-        // Same-side pairs share one vertical line. Opposite sides stay diagonal.
+        // Stacked choices need a detour around the intervening labels.
+        const stacked = matchMedia("(max-width: 600px)").matches;
         const sameSide = a.x * b.x > 0;
         const center = (a.x + b.x) / 2;
         const x1 = sameSide ? center : a.x * .57;
         const x2 = sameSide ? center : b.x * .57;
         const y1 = a.y + 13, y2 = b.y - 13;
-        star.style.left = `calc(50% + ${(x1 + x2) / 2}px)`;
+        const gutter = -origin.width / 2 - 10;
+        star.style.left = `calc(50% + ${stacked ? gutter : (x1 + x2) / 2}px)`;
         star.style.top = (y1 + y2) / 2 + "px";
-        const halfWidth = Math.ceil(Math.max(40, Math.abs(x1), Math.abs(x2)) + 2);
+        const halfWidth = Math.ceil(Math.max(40, Math.abs(x1), Math.abs(x2), stacked ? -gutter : 0) + 2);
         const height = Math.ceil(b.y);
         link.style.width = 2 * halfWidth + "px";
         link.style.height = height + "px";
         link.setAttribute("viewBox", `${-halfWidth} 0 ${2 * halfWidth} ${height}`);
-        line.setAttribute("x1", x1);
-        line.setAttribute("x2", x2);
-        line.setAttribute("y1", y1);
-        line.setAttribute("y2", y2);
+        line.setAttribute("points", stacked
+            ? `${a.x - 13},${a.y} ${gutter},${a.y} ${gutter},${b.y} ${b.x - 13},${b.y}`
+            : `${x1},${y1} ${x2},${y2}`);
     }
     animalLinkObserver = new ResizeObserver(positionLink);
     buttons.forEach(button => animalLinkObserver.observe(button.closest(".coin-option-row")));
@@ -4931,7 +4950,6 @@ function setupFloatingVideo(player, expand, toggle) {
     function layout() {
         if (document.body.classList.contains("youtube-disabled")) {
             player.style.visibility = "hidden";
-            slot.style.height = "0px";
             return;
         }
         const anchor = slot.getBoundingClientRect();
@@ -4949,7 +4967,6 @@ function setupFloatingVideo(player, expand, toggle) {
         player.style.height = height + "px";
         player.style.left = clamp(x, left, left + w - width - 12) + "px";
         player.style.top = clamp(y, top, top + h - height - bar - 12) + bar + "px";
-        slot.style.height = !position && !expanded ? height + bar + "px" : "0px";
         const space = top + h - player.getBoundingClientRect().top - 12;
         const above = h - space - bar - 12;
         const flip = space < 160 && above > space;

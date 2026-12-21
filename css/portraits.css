@@ -129,9 +129,6 @@
 #cropDialog footer button { min-height: 40px; color: inherit; }
 #cropReset { margin-right: auto; }
 #cropDialog #cropApply { background: #4156bd; color: white; }
-body:not(.youtube-disabled):not(.youtube-expanded) #imageUploadArea:has(#findPortraits:not([hidden])) {
-    padding-top: 30px;
-}
 @media (max-width: 1200px), (any-pointer: coarse) {
     #findPortraits:not([hidden]) { width: 42px; height: 42px; }
 }

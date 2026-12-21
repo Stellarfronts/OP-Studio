@@ -2,7 +2,7 @@
     const byId = id => document.getElementById(id);
     const titles = new Map();
     const valid = id => typeof id === "string" && /^[\w-]{11}$/.test(id);
-    let previewId = "", lastRender;
+    let previewId = "", lastRender, lastTemplateId;
 
     // The publication boundary accepts video references only, never playback state.
     function list(template) {
@@ -48,6 +48,7 @@
             Object.assign(template.youtube, {videoId: id, currentTime: 0, enabled: true});
             saveTypingEdit(template);
         }
+        byId("pinnedList").hidePopover();
         document.body.classList.remove("youtube-disabled");
         byId("youtubeBrowsePanel").classList.remove("open");
         byId("youtubeIframe").src = "https://www.youtube.com/embed/" + id + "?enablejsapi=1&autoplay=1";
@@ -79,7 +80,10 @@
         lastRender = key;
         const panel = byId("videoPins");
         const rows = byId("pinnedList");
+        if (!pins.length || lastTemplateId !== template?.id) rows.hidePopover?.();
+        lastTemplateId = template?.id;
         panel.hidden = !pins.length;
+        panel.textContent = "Pinned videos (" + pins.length + ")";
         rows.replaceChildren();
         for (const {videoId, title} of pins) {
             const row = document.createElement("div");
@@ -118,6 +122,16 @@
     }
 
     function setup() {
+        const rows = byId("pinnedList");
+        rows.onbeforetoggle = event => {
+            if (event.newState !== "open") return;
+            const panel = byId("mediaPanel").getBoundingClientRect();
+            const button = byId("videoPins").getBoundingClientRect();
+            const width = Math.min(panel.width - 16, 420, innerWidth - 16);
+            rows.style.width = width + "px";
+            rows.style.left = Math.max(8, Math.min(innerWidth - width - 8, panel.left + (panel.width - width) / 2)) + "px";
+            rows.style.top = button.bottom + 4 + "px";
+        };
         byId("pinVideo").onclick = () => toggle(getActiveTemplate()?.youtube?.videoId);
     }
 

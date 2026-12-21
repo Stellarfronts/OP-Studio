@@ -220,7 +220,7 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio .center-panel { padding-block: 6px 0; }
     .studio .center-top-stats { margin: 0 auto 4px; flex: none; }
     .studio .notes-header { transform: none; margin: 0; padding: 0; }
-    .studio #notesArea { transform: none; clip-path: none; padding-inline: 2px; }
+    .studio #notesArea { transform: none; clip-path: inset(0 0 var(--partial-note-line, 0px)); padding-inline: 2px; }
     .studio .notes-panel { gap: 2px; padding-block: 0 4px; }
     .studio .note-entry { padding-inline: 5px; }
     .studio .notes-header h2 { font-size: 15px; }
@@ -368,7 +368,6 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
         min-width: 0;
         font-size: 11.5px;
         line-height: 1.45;
-        text-align: center !important;
         overflow-wrap: anywhere;
         max-height: none;
         scroll-margin-block: 12px;
@@ -388,21 +387,50 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio #coinContainer .option-definition::placeholder { font-size: 11px; }
     .studio #coinContainer .option-definition:focus::placeholder { color: transparent; }
     @media (max-width: 600px) {
-        .studio .coin-option-row .option-card {
-            flex-direction: column;
-            gap: 2px;
+        /* Stack each pair and share a single rail for notes and certainty. */
+        .studio .coin-row {
+            grid-template-columns: 0 minmax(0, 1fr) 36px;
+            border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+        }
+        .studio .coin-row:has(.animal-choice) {
+            --animal-gutter: 18px;
+            grid-template-columns: var(--animal-gutter) minmax(0, 1fr) 36px;
+        }
+        .studio .coin-row > .coin-note-left { display: none; }
+        .studio .coin-row > .coin-note { align-self: start; --star-inset: 0px; }
+        .studio .coin-option-row, .studio .state-definition-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .studio .coin-option-row .option-card:nth-child(n) {
+            flex-direction: row;
+            padding: 6px 2px;
+            gap: 5px;
         }
         .studio #coinContainer .option-button {
             order: -1;
-            min-height: 32px;
-            min-width: 44px;
-            padding: 4px;
+            box-sizing: border-box;
+            width: calc(38px - var(--animal-gutter, 0px));
+            min-height: 40px;
+            min-width: 0;
+            margin: 0;
+            padding: 2px 0;
         }
         .studio #coinContainer .option-definition {
-            width: 100%;
-            flex: none;
+            flex: 1 1 0;
+            text-align: left !important;
             min-height: 2lh;
         }
+        .studio #coinContainer .coin-certainty-btn {
+            left: calc(100% + 18px);
+            top: calc(100% - 24px);
+            height: 40px;
+            width: 36px;
+        }
+        [data-finish=cards] .studio #coinContainer .coin-row:has(.coin-certainty-btn)::before {
+            inset: auto 18px 24px auto;
+            transform: translate(50%,50%);
+        }
+        .studio #coinContainer .coin-row .definition-edge { inset-inline: 46px; height: 9px; }
     }
     /* On compact screens expansion stays in Media, never over another panel. */
     body.studio.youtube-expanded #typingPanel { padding-top: 6px !important; }

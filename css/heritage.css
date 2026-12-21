@@ -1,4 +1,6 @@
 .app-header {
+    --divider-inset: clamp(10px, 1.5vw, 22px);
+    --crest-offset: 12px;
     --silver-icon: grayscale(1) brightness(1.22) contrast(.72) drop-shadow(0 1px .65px #29354366);
     --bright-silver-icon: grayscale(1) brightness(1.54) contrast(.75) drop-shadow(0 1px .6px #0c162c66);
 }
@@ -34,7 +36,7 @@ html:is(:not([data-pack]),[data-pack=institute],[data-pack=cards]) body.dark .ap
 html:is(:not([data-pack]),[data-pack=institute],[data-pack=cards]) .app-header:not([data-scene])::after {
     content: "";
     position: absolute;
-    inset: auto clamp(10px, 1.5vw, 22px) 0;
+    inset: auto var(--divider-inset) 0;
     height: 3px;
     border-radius: 1px;
     background: var(--divider);
@@ -61,12 +63,15 @@ html body.material .app-header .app-brand {
     letter-spacing: .025em;
     padding-left: 49px;
 }
+html body.material .app-header:has(.app-brand) {
+    padding-left: calc(var(--divider-inset) + var(--crest-offset) + 2px);
+}
 html body.material .app-brand::before {
     content: "";
     position: absolute;
     inset: 50% auto auto 0;
     transform: translateY(-50%);
-    left: -12px;
+    left: calc(-1 * var(--crest-offset));
     width: 57px;
     height: 42px;
     background: url(../assets/crest.svg?v=4) center / contain no-repeat;
@@ -78,7 +83,8 @@ html body.material .app-brand::before {
         font-size: clamp(14px, 4vw, 19px);
         letter-spacing: .01em;
     }
-    html body.material .app-brand::before { left: -7px; width: 35px; height: 28px; }
+    .app-header { --crest-offset: 7px; }
+    html body.material .app-brand::before { width: 35px; height: 28px; }
 }
 
 

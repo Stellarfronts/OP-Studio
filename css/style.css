@@ -1253,7 +1253,9 @@ max-height: 58px;
     padding: 18px 14px;
     margin: -18px -14px;
 
-    width: auto;
+    /* The negative margins cancel the hit padding, leaving one shared label width. */
+    box-sizing: content-box;
+    width: 26px;
     min-width: 18px;
 
     text-align: center;
@@ -2774,7 +2776,7 @@ color: var(--text-color);
 
 #notesArea {
     transform: translateY(-8.50625px);
-    clip-path: inset(1.6px 0 0 0);
+    clip-path: inset(1.6px 0 var(--partial-note-line, 0px) 0);
 }
 
 /* YouTube search bar above player */
@@ -3225,13 +3227,13 @@ body:not(.youtube-expanded) #youtubeToggleBtn {
     height: 28px;
 }
 
-/* YouTube OFF: fixed image top alignment */
-body.youtube-disabled #imageUploadArea {
-    padding-top: 31.0958282470703125px !important;
+/* The floating player never changes the portrait's layout. */
+body.studio #imageUploadArea {
+    padding-top: 31px !important;
     justify-content: flex-start !important;
 }
 
-body.youtube-disabled #imagePreviewContainer {
+body.studio #imagePreviewContainer {
     margin-top: 0 !important;
     align-self: stretch;
 }
@@ -3275,11 +3277,6 @@ body.youtube-expanded .image-preview {
     border-radius: 10px !important;
 }
 
-/* Little YouTube ON: place image properly below visible player */
-body:not(.youtube-disabled):not(.youtube-expanded) #imageUploadArea {
-    margin-top: 31.09375px !important;
-}
-
 /* Pin image resize handle to bottom-right corner */
 .image-preview-card {
     position: relative !important;
@@ -3291,14 +3288,13 @@ body:not(.youtube-disabled):not(.youtube-expanded) #imageUploadArea {
     bottom: 1px !important;
 }
 
-/* YouTube OFF + no image: keep Add image centered */
-body.youtube-disabled #imageUploadArea:not(.has-images) {
+body.studio #imageUploadArea:not(.has-images) {
     padding-top: 0 !important;
     justify-content: center !important;
     align-items: center !important;
 }
 
-body.youtube-disabled #imageUploadArea:not(.has-images) #imagePlaceholder {
+body.studio #imageUploadArea:not(.has-images) #imagePlaceholder {
     margin: 0 !important;
 }
 
@@ -3854,12 +3850,11 @@ color: var(--text-color);
     text-align: right;
 }
 .definition-preview-coins .option-card dt {
-    flex: none;
+    flex: 0 0 26px;
     font-size: 15px;
     font-weight: 600;
     text-align: center;
-    min-width: 36px;
-    max-width: 40%;
+    min-width: 0;
 }
 @media (min-width: 601px) {
     .definition-preview-coins .option-card dd { flex: 1; }
@@ -3890,15 +3885,22 @@ color: var(--text-color);
     font-size: 12px;
 }
 @media (max-width: 600px) {
-    .definition-preview-coins .coin-option-row { gap: 12px; }
-    .definition-preview-coins .coin-option-row .option-card {
-        flex-direction: column;
-        justify-content: flex-start;
-        text-align: center;
-        padding: 6px 0;
+    .definition-preview-coins :is(.coin-option-row, .state-definition-row) {
+        grid-template-columns: minmax(0, 1fr);
         gap: 4px;
+        padding-block: 5px;
+        border-top: 1px solid var(--border-color);
     }
-    .definition-preview-coins .option-card dt { font-size: 13px; max-width: 100%; }
+    .definition-preview-coins .coin-option-row .option-card {
+        flex-direction: row;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 6px 0;
+        gap: 6px;
+        min-height: 0;
+    }
+    .definition-preview-coins .option-card dt { font-size: 13px; }
+    .definition-preview-coins .option-card dd { flex: 1; }
     .definition-preview-coins dd { font-size: 11.5px; line-height: 1.45; }
 }
 .definition-preview-modal .typing-access-actions {
@@ -5022,10 +5024,9 @@ body.material.public-database {
     overflow: visible;
 }
 
-/* Floating player. Only its initial footprint participates in media layout. */
-#videoSlot { flex: none; width: 100%; }
-body.studio:not(.youtube-disabled) #mediaPanel #youtubeToggleBtn,
-body.youtube-disabled #videoSlot { display: none; }
+/* Measure the dock without reserving space for the floating player. */
+#videoSlot { flex: none; width: 100%; height: 0; }
+body.studio:not(.youtube-disabled) #mediaPanel #youtubeToggleBtn { display: none; }
 body.studio > #youtubePlayer {
     position: fixed;
     z-index: 48;
@@ -5039,9 +5040,11 @@ body.studio > #youtubePlayer {
 #youtubePlayer #youtubeBrowsePanel {
     top: calc(-1 * var(--video-tools));
     height: var(--video-tools);
-    background: var(--surface-bg);
+    background: var(--pane-fill, var(--surface-bg));
     border-radius: 10px 10px 0 0;
-    box-shadow: 0 -3px 12px rgb(0 0 0 / .1);
+    -webkit-backdrop-filter: var(--pane-blur, none);
+    backdrop-filter: var(--pane-blur, none);
+    box-shadow: var(--glass-edge, none), 0 -3px 12px rgb(0 0 0 / .1);
 }
 #youtubePlayer .youtube-browse-header {
     height: var(--video-tools);
@@ -5063,17 +5066,54 @@ body.studio > #youtubePlayer {
 #pinVideo[aria-pressed="true"] svg { fill: currentColor; }
 #pinVideo:disabled { opacity: .35; cursor: default; }
 #videoPins:not([hidden]) {
-    display: grid;
-    flex: none;
-    width: 100%;
-    min-width: 0;
-    gap: 4px;
-    margin-top: 10px;
+    position: absolute;
+    z-index: 4;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    background: transparent;
+    border: 0;
     color: var(--secondary-text);
+    font-family: inherit;
     font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
 }
-body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 32px; }
-#pinnedList { max-height: min(180px, 24dvh); overflow: auto; }
+#videoPins::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+#videoPins:has(+ #pinnedList:popover-open)::after {
+    transform: translateY(2px) rotate(225deg);
+}
+@media (min-width: 1201px) {
+    #videoSlot { position: relative; top: 36px; }
+    #mediaPanel #viewTags:not([hidden]) { margin-top: 36px; }
+}
+#pinnedList {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    max-height: min(180px, 24dvh);
+    overflow: auto;
+    padding: 6px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface-bg, white);
+    color: var(--secondary-text);
+    box-shadow: 0 5px 22px #0002;
+}
 #pinnedList > div, #pinnedList :is(button,a) { display: flex; align-items: center; }
 #pinnedList :is(button,a) {
     padding: 4px;
@@ -5106,7 +5146,6 @@ body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 32px; }
 #pinNotice { color: var(--secondary-text); }
 @media (max-width:1200px), (pointer:coarse) {
     #pinnedList :is(button,a) { min-height: 44px; min-width: 38px; }
-    body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 0; }
 }
 #youtubePlayer #pinVideo {
     flex: 0 0 auto;
@@ -5117,13 +5156,10 @@ body.youtube-disabled:not(.viewing-typing) #videoPins { margin-top: 32px; }
     font-weight: 600;
     opacity: 1;
     color: var(--text-color);
-    background: var(--control-bg);
+    background: transparent;
 }
 #youtubePlayer #pinVideo:disabled { color: var(--secondary-text); opacity: .8; }
-#youtubePlayer #pinVideo[aria-pressed=true] {
-    background: color-mix(in srgb, var(--accent-color) 16%, var(--surface-bg));
-}
-#youtubePlayer #pinVideo:is(:hover,:focus-visible):enabled { background: var(--control-hover-bg); }
+#youtubePlayer #pinVideo:is(:hover,:focus-visible):enabled { background: rgb(128 128 128 / .15); }
 #youtubePlayer #pinVideo svg { color: inherit; }
 #notesArea.drag-selected .note-entry { position: relative; }
 #notesArea.drag-selected textarea { opacity: 0; }
