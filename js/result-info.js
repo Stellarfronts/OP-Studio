@@ -4,6 +4,7 @@ const resultInfo = (() => {
     const dialog = document.getElementById("typingInsights");
     const body = dialog.querySelector(".insight-body");
     const tip = document.getElementById("resultHint");
+    const exploreTip = document.getElementById("exploreTypingTip");
     let anchor, pinned = false, timer, request = 0;
 
     function node(tag, text, cls) {
@@ -31,6 +32,7 @@ const resultInfo = (() => {
         return el;
     }
     function hide() {
+        hideExploreTip();
         clearTimeout(timer);
         if (anchor) anchor.removeAttribute("aria-describedby");
         tip.hidden = true;
@@ -284,6 +286,28 @@ const resultInfo = (() => {
             output.append(node("p","A tracked phrase must appear in matching notes by at least two publishers."));
         }
     }
+    function hideExploreTip() {
+        if (exploreTip.matches(":popover-open")) exploreTip.hidePopover();
+    }
+    function showExploreTip() {
+        if (dialog.open || pinned) return;
+        hide();
+        const box = open.getBoundingClientRect();
+        exploreTip.showPopover();
+        const left = box.left + (box.width - exploreTip.offsetWidth) / 2;
+        exploreTip.style.left = Math.max(8, Math.min(left, innerWidth - exploreTip.offsetWidth - 8)) + "px";
+        exploreTip.style.top = (box.bottom + 10 + exploreTip.offsetHeight <= innerHeight
+            ? box.bottom + 10 : box.top - exploreTip.offsetHeight - 10) + "px";
+    }
+    open.addEventListener("pointerenter", event => {
+        if (event.pointerType === "mouse") showExploreTip();
+    });
+    open.addEventListener("pointerleave", hideExploreTip);
+    open.addEventListener("focus", () => {
+        if (open.matches(":focus-visible")) showExploreTip();
+    });
+    open.addEventListener("blur", hideExploreTip);
+    window.addEventListener("scroll", hideExploreTip, true);
     open.onclick = expand;
     dialog.querySelector("button").onclick = () => dialog.close();
     dialog.addEventListener("close", () => { request++; });

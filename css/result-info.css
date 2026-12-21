@@ -29,6 +29,20 @@
     opacity: .75;
     user-select: none;
 }
+#exploreTypingTip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--surface-bg);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    pointer-events: none;
+}
 #openInsights::before {
     content: "";
     position: absolute;

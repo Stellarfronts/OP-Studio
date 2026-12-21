@@ -387,50 +387,24 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio #coinContainer .option-definition::placeholder { font-size: 11px; }
     .studio #coinContainer .option-definition:focus::placeholder { color: transparent; }
     @media (max-width: 600px) {
-        /* Stack each pair and share a single rail for notes and certainty. */
-        .studio .coin-row {
-            grid-template-columns: 0 minmax(0, 1fr) 36px;
-            border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
-        }
-        .studio .coin-row:has(.animal-choice) {
-            --animal-gutter: 18px;
-            grid-template-columns: var(--animal-gutter) minmax(0, 1fr) 36px;
-        }
-        .studio .coin-row > .coin-note-left { display: none; }
-        .studio .coin-row > .coin-note { align-self: start; --star-inset: 0px; }
-        .studio .coin-option-row, .studio .state-definition-row {
-            grid-template-columns: minmax(0, 1fr);
-        }
+        /* Keep equal halves and leave room for the center certainty control. */
+        .studio .coin-row { --star-width: 26px; }
+        .studio .coin-row > .coin-note { --star-inset: 0px; }
+        .studio .coin-row > .coin-note .star-light { width: 26px; }
         .studio .coin-option-row .option-card:nth-child(n) {
-            flex-direction: row;
-            padding: 6px 2px;
-            gap: 5px;
+            padding-block: 5px;
+            gap: 3px;
         }
         .studio #coinContainer .option-button {
-            order: -1;
-            box-sizing: border-box;
-            width: calc(38px - var(--animal-gutter, 0px));
-            min-height: 40px;
             min-width: 0;
-            margin: 0;
-            padding: 2px 0;
+            width: 26px;
+            min-height: 40px;
         }
         .studio #coinContainer .option-definition {
             flex: 1 1 0;
-            text-align: left !important;
             min-height: 2lh;
         }
-        .studio #coinContainer .coin-certainty-btn {
-            left: calc(100% + 18px);
-            top: calc(100% - 24px);
-            height: 40px;
-            width: 36px;
-        }
-        [data-finish=cards] .studio #coinContainer .coin-row:has(.coin-certainty-btn)::before {
-            inset: auto 18px 24px auto;
-            transform: translate(50%,50%);
-        }
-        .studio #coinContainer .coin-row .definition-edge { inset-inline: 46px; height: 9px; }
+        .studio #coinContainer .coin-row .definition-edge { inset-inline: 32px; height: 9px; }
     }
     /* On compact screens expansion stays in Media, never over another panel. */
     body.studio.youtube-expanded #typingPanel { padding-top: 6px !important; }

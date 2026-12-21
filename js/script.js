@@ -2445,6 +2445,7 @@ function definitionExceedsFourLines(field) {
 function wireDefinitionGesture(row, template, key, label) {
     if (!expandedDefinitions.has(template)) expandedDefinitions.set(template, new Set());
     const expanded = expandedDefinitions.get(template);
+    row.classList.toggle("definitions-open", expanded.has(key));
     const fields = row.querySelectorAll("textarea");
 
     const edge = document.createElement("div");
@@ -2534,6 +2535,22 @@ function fitExpandedDefinition(field) {
     field.style.setProperty("--expanded-height", field.scrollHeight + "px");
 }
 
+// Keep the tapped coin in place through the rebuild and deferred textarea sizing.
+function renderCoinSelection(target) {
+    const row = target.closest(".coin-row");
+    const container = row.parentElement;
+    const top = row.getBoundingClientRect().top;
+    const id = row.dataset.coin;
+    render();
+    const replacement = Array.from(container.children).find(child => child.dataset.coin === id);
+    if (!replacement) return;
+    function restorePosition() {
+        if (replacement.isConnected) container.scrollTop += replacement.getBoundingClientRect().top - top;
+    }
+    restorePosition();
+    requestAnimationFrame(restorePosition);
+}
+
 function connectAnimals(container, template) {
     animalLinkObserver?.disconnect();
     const {cb, sp, special} = template.selections;
@@ -2560,7 +2577,7 @@ function connectAnimals(container, template) {
             // Existing previews, filters and published typings store the LAST animal.
             if (!third) template.selections.special = `(${other})`;
             saveTypingEdit(template);
-            render();
+            renderCoinSelection(button);
         };
     });
 
@@ -2584,24 +2601,19 @@ function connectAnimals(container, template) {
             return {x: r.left + r.width / 2 - origin.left - origin.width / 2,
                     y: r.top + r.height / 2 - origin.top};
         });
-        // Stacked choices need a detour around the intervening labels.
-        const stacked = matchMedia("(max-width: 600px)").matches;
         const sameSide = a.x * b.x > 0;
         const center = (a.x + b.x) / 2;
         const x1 = sameSide ? center : a.x * .57;
         const x2 = sameSide ? center : b.x * .57;
         const y1 = a.y + 13, y2 = b.y - 13;
-        const gutter = -origin.width / 2 - 10;
-        star.style.left = `calc(50% + ${stacked ? gutter : (x1 + x2) / 2}px)`;
+        star.style.left = `calc(50% + ${(x1 + x2) / 2}px)`;
         star.style.top = (y1 + y2) / 2 + "px";
-        const halfWidth = Math.ceil(Math.max(40, Math.abs(x1), Math.abs(x2), stacked ? -gutter : 0) + 2);
+        const halfWidth = Math.ceil(Math.max(40, Math.abs(x1), Math.abs(x2)) + 2);
         const height = Math.ceil(b.y);
         link.style.width = 2 * halfWidth + "px";
         link.style.height = height + "px";
         link.setAttribute("viewBox", `${-halfWidth} 0 ${2 * halfWidth} ${height}`);
-        line.setAttribute("points", stacked
-            ? `${a.x - 13},${a.y} ${gutter},${a.y} ${gutter},${b.y} ${b.x - 13},${b.y}`
-            : `${x1},${y1} ${x2},${y2}`);
+        line.setAttribute("points", `${x1},${y1} ${x2},${y2}`);
     }
     animalLinkObserver = new ResizeObserver(positionLink);
     buttons.forEach(button => animalLinkObserver.observe(button.closest(".coin-option-row")));
@@ -2809,7 +2821,7 @@ const cycleSimpleSelection = () => {
         nextState;
 
     saveTypingEdit(activeTemplate);
-    render();
+    renderCoinSelection(row);
 };
 
 const button = document.createElement("button");
@@ -2876,7 +2888,7 @@ input.addEventListener("click", event => {
     const nextValue = activeTemplate.selections[coin.id] === option.value ? undefined : option.value;
     setTemplateSelection(activeTemplate, coin, nextValue);
     saveTypingEdit(activeTemplate);
-    render();
+    renderCoinSelection(row);
 });
 
                 input.placeholder = `Define ${option.label}`;
@@ -2986,7 +2998,7 @@ certaintyBtn.onclick = (event) => {
         nextState;
 
     saveTypingEdit(activeTemplate);
-    render();
+    renderCoinSelection(row);
 };
 
 pairRow.appendChild(certaintyBtn);
