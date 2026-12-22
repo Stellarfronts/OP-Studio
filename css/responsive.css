@@ -392,12 +392,15 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
         .studio .coin-row > .coin-note { --star-inset: 0px; }
         .studio .coin-row > .coin-note .star-light { width: 26px; }
         .studio .coin-option-row .option-card:nth-child(n) {
-            padding-block: 5px;
+            padding: 5px 11px 5px 0;
             gap: 3px;
         }
+        .studio .coin-option-row .option-card:nth-child(2) { padding-inline: 11px 0; }
+        .studio #coinContainer .coin-certainty-btn { width: 24px; }
+        .studio #coinContainer .coin-certainty-btn::before { width: 16px; height: 21px; }
         .studio #coinContainer .option-button {
             min-width: 0;
-            width: 26px;
+            width: 24px;
             min-height: 40px;
         }
         .studio #coinContainer .option-definition {
