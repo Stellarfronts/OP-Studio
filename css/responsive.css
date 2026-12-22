@@ -388,24 +388,38 @@ body:not(.studio) .header-link-btn { display: inline-flex; align-items: center; 
     .studio #coinContainer .option-definition:focus::placeholder { color: transparent; }
     @media (max-width: 600px) {
         /* Keep equal halves and leave room for the center certainty control. */
-        .studio .coin-row { --star-width: 26px; }
-        .studio .coin-row > .coin-note { --star-inset: 0px; }
+        .studio .coin-row { --star-width: 21px; --coin-inset: 5px; }
+        .studio .coin-row:is([data-coin="fDeMDe"], [data-coin="numTwoThree"]) { --coin-inset: 7px; --diamond-width: 12px; --diamond-offset: -1px; }
+        .studio .coin-row > .coin-note { --star-inset: -2px; justify-self: start; }
+        .studio .coin-row > .coin-note-left { justify-self: end; }
         .studio .coin-row > .coin-note .star-light { width: 26px; }
         .studio .coin-option-row .option-card:nth-child(n) {
-            padding: 5px 11px 5px 0;
+            padding: 5px var(--coin-inset) 5px 0;
             gap: 3px;
         }
-        .studio .coin-option-row .option-card:nth-child(2) { padding-inline: 11px 0; }
+        .studio .coin-option-row .option-card:nth-child(2) { padding-inline: var(--coin-inset) 0; }
         .studio #coinContainer .coin-certainty-btn { width: 24px; }
-        .studio #coinContainer .coin-certainty-btn::before { width: 16px; height: 21px; }
+        .studio #coinContainer .coin-certainty-btn::before {
+            width: var(--diamond-width, 14px);
+            height: 19px;
+            translate: var(--diamond-offset, 0px) 0;
+        }
         .studio #coinContainer .option-button {
             min-width: 0;
-            width: 24px;
+            width: 22px;
             min-height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
+        .studio #coinContainer :is([data-coin="fDeMDe"], [data-coin="numTwoThree"]) .option-button {
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .studio #coinContainer .option-card:nth-child(n) .option-button { clip-path: none; }
         .studio #coinContainer .option-definition {
             flex: 1 1 0;
-            min-height: 2lh;
+            min-height: calc(var(--definition-lines) * 1lh);
         }
         .studio #coinContainer .coin-row .definition-edge { inset-inline: 32px; height: 9px; }
     }

@@ -69,8 +69,9 @@ function showDefinitionPreview(set) {
         toggle.onclick = () => setOpen(!row.classList.contains("definitions-open"));
         list.append(toggle);
         disclosures.push(() => {
+            const lines = Number(getComputedStyle(row).getPropertyValue("--definition-lines")) || 4;
             const long = [...row.querySelectorAll("dd")].some(text =>
-                text.scrollHeight > 4 * parseFloat(getComputedStyle(text).lineHeight) + 1);
+                text.scrollHeight > lines * parseFloat(getComputedStyle(text).lineHeight) + 1);
             toggle.hidden = !long;
             if (!long) setOpen(false);
         });

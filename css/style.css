@@ -3873,10 +3873,13 @@ color: var(--text-color);
     line-height: 14px;
     margin: 0;
 }
+@media (max-width: 600px) {
+    #coinContainer .coin-row, .definition-preview-coins .coin-option-row { --definition-lines: 8; }
+}
 .definition-preview-coins dl:not(.definitions-open) dd {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: var(--definition-lines, 4);
     overflow: hidden;
 }
 .definition-preview-coins .preview-toggle:not([hidden]) {
@@ -5244,7 +5247,7 @@ body.studio > #youtubePlayer {
     padding: 0;
 }
 .studio #coinContainer :is(.coin-row,.state-definition-row):not(.definitions-open) textarea {
-    max-height: 4lh;
+    max-height: calc(var(--definition-lines, 4) * 1lh);
     overflow-y: auto;
 }
 @media (max-width: 1200px) {

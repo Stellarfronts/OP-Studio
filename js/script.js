@@ -2428,11 +2428,16 @@ const expandedDefinitions = new WeakMap();
 const definitionUpdates = new WeakMap();
 let definitionObserver;
 
-function definitionExceedsFourLines(field) {
+function collapsedDefinitionHeight(style) {
+    const lines = Number(style.getPropertyValue("--definition-lines")) || 4;
+    return lines * parseFloat(style.lineHeight);
+}
+
+function definitionExceedsLimit(field) {
     if (!field.value || !field.clientWidth) return false;
     const style = getComputedStyle(field);
     const height = field.scrollHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    return height > 4 * parseFloat(style.lineHeight) + 1;
+    return height > collapsedDefinitionHeight(style) + 1;
 }
 
 function wireDefinitionGesture(row, template, key, label) {
@@ -2451,7 +2456,7 @@ function wireDefinitionGesture(row, template, key, label) {
     function update() {
         if (drag || !row.clientWidth) return;
         if (row.classList.contains("definitions-open")) fields.forEach(fitExpandedDefinition);
-        const expandable = Array.from(fields).some(definitionExceedsFourLines);
+        const expandable = Array.from(fields).some(definitionExceedsLimit);
         edge.hidden = !expandable;
         if (!expandable) expanded.delete(key);
         const open = expanded.has(key);
@@ -2476,7 +2481,7 @@ function wireDefinitionGesture(row, template, key, label) {
         edge.setPointerCapture(event.pointerId);
         const height = Math.max(...Array.from(fields, field => field.clientHeight));
         // Match the collapsed textarea limits, even when dragged past the row.
-        const minimum = Math.ceil(4 * parseFloat(getComputedStyle(fields[0]).lineHeight));
+        const minimum = Math.ceil(collapsedDefinitionHeight(getComputedStyle(fields[0])));
         drag = {id: event.pointerId, y: event.clientY, height, minimum, open: expanded.has(key)};
     };
     edge.onpointermove = event => {
@@ -3117,9 +3122,10 @@ applyTheme();
 
 function fitCoinDefinition(input) {
     if (input.closest(".definitions-open")) return fitExpandedDefinition(input);
-    const line = parseFloat(getComputedStyle(input).lineHeight) || 14;
+    const style = getComputedStyle(input);
+    const line = parseFloat(style.lineHeight) || 14;
     input.style.height = line + "px";
-    input.style.height = Math.min(4 * line, Math.max(line, input.scrollHeight)) + "px";
+    input.style.height = Math.min(collapsedDefinitionHeight(style), Math.max(line, input.scrollHeight)) + "px";
 }
 
 document.addEventListener("studiofontchange", () => {
