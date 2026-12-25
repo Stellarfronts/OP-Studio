@@ -98,7 +98,13 @@
         const area = byId("notesArea");
         const bounds = area.getBoundingClientRect();
         const rect = field.getBoundingClientRect();
+        // Auto-sized notes end at the last line, including a new blank line.
         const style = getComputedStyle(field);
+        if (rect.bottom >= bounds.top + parseFloat(style.lineHeight) && field.selectionEnd === field.value.length &&
+            field.closest(".note-entry") === area.lastElementChild) {
+            if (rect.bottom > bounds.bottom) area.scrollTop = area.scrollHeight;
+            return;
+        }
         const mirror = document.createElement("div");
         Object.assign(mirror.style, {
             position: "fixed", top: "0", left: "0", visibility: "hidden",
@@ -127,7 +133,7 @@
     }
     viewport?.addEventListener("resize", resizeWorkspace);
     byId("notesArea").addEventListener("input", () => {
-        if (innerWidth <= 1200) requestAnimationFrame(revealCaret);
+        requestAnimationFrame(revealCaret);
     });
     window.addEventListener("resize", resizeWorkspace);
     resizeWorkspace();

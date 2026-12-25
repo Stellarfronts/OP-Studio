@@ -2461,9 +2461,10 @@ function wireDefinitionGesture(row, template, key, label) {
         if (!expandable) expanded.delete(key);
         const open = expanded.has(key);
         row.classList.toggle("definitions-open", open);
-        edge.title = open ? "Drag up to collapse" : "Drag down to expand";
+        const action = open ? "Drag up to collapse" : "Drag down to expand";
         for (const field of fields) {
-            field.title = expandable ? edge.title + " " + label + " definitions (Alt+Enter)" : "";
+            if (expandable) field.setAttribute("aria-description", action + " " + label + " definitions (Alt+Enter)");
+            else field.removeAttribute("aria-description");
             if (expandable) field.setAttribute("aria-keyshortcuts", "Alt+Enter");
             else field.removeAttribute("aria-keyshortcuts");
             if (open) fitExpandedDefinition(field);
