@@ -38,6 +38,23 @@ function library() {
     return app;
 }
 
+test("new typings refresh inherited defaults without changing saved or custom text", () => {
+    const app = library();
+    const original = app.getActiveTemplate();
+    const coin = (typing, id) => typing.coins.find(c => c.id === id).options;
+    coin(original, "ns")[1].definition = "Proving and recounting with all steps, giving the full picture and clear context.";
+    coin(original, "sp")[0].definition = "My own sleep definition";
+    original.saviorState = "Endless, prolonged flow state, unprompted when energy is boosted.";
+    original.demonState = "My own demon definition";
+    const before = JSON.stringify(original);
+    const next = app.makeTemplate(original);
+    assert.match(coin(next, "ns")[1].definition, /^Focuses on concrete information/);
+    assert.equal(coin(next, "sp")[0].definition, "My own sleep definition");
+    assert.match(next.saviorState, /^A naturally prioritized/);
+    assert.equal(next.demonState, original.demonState);
+    assert.equal(JSON.stringify(original), before);
+});
+
 test("clearing a coin preserves the remaining types across repeated reloads", () => {
     const app = library();
     vm.runInContext(section("function filterTypesBySelections(", "function generateTypeLibrary("), app);

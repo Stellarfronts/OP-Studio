@@ -50,12 +50,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "O",
                 label: "O",
-                definition: "Preoccupied with resource availability, management, and potential costs of encountering or missing possibilities; long term tidal waves from imbalance here. Investing in variety or consistency to be free. Can be blind to self's deficits."
+                definition: "Preoccupied with resource availability, management, and the potential costs of encountering or missing out on possibilities. Struggles to balance restricting and allowing new information while relatively balancing judgments of self and others."
             },
             {
                 value: "D",
                 label: "D",
-                definition: "Preoccupied with social inclusion/exclusion, investing in themself or their treatment of others to be seen; long term tidal waves over who is right/wrong or unfairly demonized. (can still be prone to skeptical theories and may avoid disagreement.)"
+                definition: "Preoccupied with judgments of self and others, particularly who is right, wrong, good, or bad when personally implicated. Struggles to balance personal and external judgments while relatively balancing established and new information."
             }
         ]
     },
@@ -66,12 +66,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "Di",
                 label: "Di",
-                definition: "Self-implicating narrative using self as reference point, looking inward to go outward, prioritizing personal judgments as primary authority. Tracks internal standards/identity; crashes from social alienation or uncertainty about others' perspectives."
+                definition: "Tracks internal standards, personal opinions, and identity, referencing personal judgments when evaluating things."
             },
             {
                 value: "De",
                 label: "De",
-                definition: "Story independent of effect on self, using external reference points and recognizing external judgments as an authority. Tracks external standards/opinions, outsources ideas for credibility; crashes from neglecting personal needs/individuality."
+                definition: "Tracks external standards, opinions, and perspectives, referencing and accounting for external judgments when evaluating things."
             }
         ]
     },
@@ -82,12 +82,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "Oi",
                 label: "Oi",
-                definition: "Loops back to very old stories and a central point, speaking in long chapters. Avoids new/surprise info, refines existing structures, manages exposure, and views random options as stress, crashing from insufficient updates or unforeseen changes."
+                definition: "Refines existing information and structures, establishing central informational points and pathways to stick with. Manages exposure to new information and possibilities."
             },
             {
                 value: "Oe",
                 label: "Oe",
-                definition: "Ends with more new info than it started, endlessly exploring across many chapters without compression or endpoint. Avoids nonexistent constraints, rides chaos, incorporates others' input with original thoughts, and sees shiny new possibilities."
+                definition: "Explores undiscovered information and possibilities, continually incorporating new input and exploring alternative pathways rather than restricting information to established points."
             }
         ]
     },
@@ -98,12 +98,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "N",
                 label: "N",
-                definition: "Overview with optional context; draws parallels and jumps to the takeaway without all steps."
+                definition: "Focuses on abstract patterns, overviews, characterizations, and deeper parallels, prioritizing overarching takeaways over specific details and context."
             },
             {
                 value: "S",
                 label: "S",
-                definition: "Proving and recounting with all steps, giving the full picture and clear context."
+                definition: "Focuses on concrete information, specific details, and context, prioritizing what is directly observed or experienced over overarching interpretations."
             }
         ]
     },
@@ -114,12 +114,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "F",
                 label: "F",
-                definition: "Subjective aspects, values, desires, and priorities; talks directly about emotion processing, though bothered giving reasons."
+                definition: "Evaluates things through subjective significance, providing reasons based on what is valued, desired, prioritized, and attached to."
             },
             {
                 value: "T",
                 label: "T",
-                definition: "Objective aspects, impersonal reasons, and mechanics without needing prompts; uncomfortable with bad emotions, not necessarily practical."
+                definition: "Evaluates things through objective functionality, providing reasons based on impersonal mechanics, how things work, and why they work."
             }
         ]
     },
@@ -130,12 +130,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "C",
                 label: "C",
-                definition: "Intensive, inward-looking; ends in a new exploratory story across many chapters. Perfection over completion, procrastinates, never feels ready (B: communication neglect)."
+                definition: "Acquires new information through personal exploration and discovery to develop personal understanding. Prioritizes further preparation over communication and execution."
             },
             {
                 value: "B",
                 label: "B",
-                definition: "Extensive, in spurts; ends in an ages-old story in long chapters. Directs others with actions and repeated lessons; completion over perfection (C: \"Idk\" neglect)."
+                definition: "Organizes and communicates established information to inform and direct others. Prioritizes communication and execution with available information over further preparation."
             }
         ]
     },
@@ -146,12 +146,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "S",
                 label: "S",
-                definition: "Intensive, inward-looking; dives into ages-old stories to teach Di. Focuses on internal processing, routines, and energy preservation, regulating energy down, less interactive."
+                definition: "Processes personal experiences, judgments, and established information internally. Regulates energy for the self downward, selectively determining what is worth expending energy on."
             },
             {
                 value: "P",
                 label: "P",
-                definition: "Extensive; ends in a new exploratory story across many chapters (CP is \"skib\"). Processes through action/external engagement; plays until exhausted, regulates group energy up (S: burnout/self-neglect)."
+                definition: "Processes information, questions, and judgments through external engagement. Expends energy through action and interaction, responding to unfolding circumstances."
             }
         ]
     },
@@ -162,12 +162,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "fDe",
                 label: "fDe",
-                definition: "Relatively immovable on self-judgments (own worst critic), uncertain/revisable on others'. Sees others as fragile, backtracks, avoids/villainizes disagreement."
+                definition: "Relatively certain and immovable in personal judgments while remaining uncertain and movable in judgments of others, particularly under pressure."
             },
             {
                 value: "mDe",
                 label: "mDe",
-                definition: "Relatively uncertain on self (seeks validation), immovable on others'. Blunt when pushed, sees others as threatening, believes what's said about them, drops guilt."
+                definition: "Relatively certain and immovable in judgments of others while remaining uncertain and movable in personal judgments, particularly under pressure."
             }
         ]
     },
@@ -178,12 +178,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "fS",
                 label: "fS",
-                definition: "Moveable on exact details, emphasizing universal patterns and analogies. Faster at connections, may struggle to recall specifics."
+                definition: "Relatively movable on specific factual details and immovable on overarching patterns and interpretations, readily revising supporting information while maintaining the central point."
             },
             {
                 value: "mS",
                 label: "mS",
-                definition: "Emphasizes exact details, moveable on universal patterns. Faster with specifics (confident or omitted), thinks anything can be true."
+                definition: "Relatively immovable on specific factual details and movable on overarching patterns and interpretations, readily revising interpretations while maintaining specific factual information."
             }
         ]
     },
@@ -194,12 +194,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "#1",
                 label: "Int",
-                definition: "Directed toward being the best long-term (savior: inspiration/recognition). Strict boundaries, cuts off unaligned friends, expects others to rise to their level."
+                definition: "Responsible for personal advancement. Draws motivation and direction from personal long-term goals, working toward achievement, recognition, or becoming an inspiration."
             },
             {
                 value: "#4",
                 label: "Ext",
-                definition: "Reactively directed by outside energy toward connection (savior: aligning with others). Supporting role, neglects own projects, needs a push, accepts lower treatment."
+                definition: "Responsible for interpersonal connection. Draws motivation and direction from the environment, working to align with others and strengthen connections."
             }
         ]
     },
@@ -210,12 +210,12 @@ const DEFAULT_COIN_DEFS = [
             {
                 value: "#2",
                 label: "Gen",
-                definition: "Juggles 50 life departments equally with low attachment, spreading thin, prioritizing broader impact, and distributing investments (savior: shortcuts to escape control)."
+                definition: "Responsible for distributing investments across multiple departments, treating them as relatively equally important and maintaining lower attachment to individual investments."
             },
             {
                 value: "#3",
                 label: "Spec",
-                definition: "One department before the next (or one 50 layers deep), concentrating investments with high attachment. Protects alone time, resists chaos, expects accommodation, sensitive to power dynamics."
+                definition: "Responsible for concentrating investments in selected departments, treating them as disproportionately important and developing higher attachment to individual investments over time."
             }
         ]
     },
@@ -232,8 +232,58 @@ const DEFAULT_COIN_DEFS = [
 ];
 
 const DEFAULT_STATE_DEFS = {
-    saviorState: "Endless, prolonged flow state, unprompted when energy is boosted.",
-    demonState: "Limited and sporadic, going through the motions in specific contexts."
+    saviorState: "A naturally prioritized, repeated, and unprompted state of activation that can be sustained with relatively little resistance.",
+    demonState: "A relatively deprioritized, intermittent, and context-dependent state of activation that is difficult to sustain naturally and often involves going through the motions."
+};
+
+// A new typing inherits custom text, so recognize the previous defaults by coin and option.
+const PREVIOUS_DEFINITIONS = {
+    "od": {
+        "O": "Preoccupied with resource availability, management, and potential costs of encountering or missing possibilities; long term tidal waves from imbalance here. Investing in variety or consistency to be free. Can be blind to self's deficits.",
+        "D": "Preoccupied with social inclusion/exclusion, investing in themself or their treatment of others to be seen; long term tidal waves over who is right/wrong or unfairly demonized. (can still be prone to skeptical theories and may avoid disagreement.)"
+    },
+    "diDe": {
+        "Di": "Self-implicating narrative using self as reference point, looking inward to go outward, prioritizing personal judgments as primary authority. Tracks internal standards/identity; crashes from social alienation or uncertainty about others' perspectives.",
+        "De": "Story independent of effect on self, using external reference points and recognizing external judgments as an authority. Tracks external standards/opinions, outsources ideas for credibility; crashes from neglecting personal needs/individuality."
+    },
+    "oiOe": {
+        "Oi": "Loops back to very old stories and a central point, speaking in long chapters. Avoids new/surprise info, refines existing structures, manages exposure, and views random options as stress, crashing from insufficient updates or unforeseen changes.",
+        "Oe": "Ends with more new info than it started, endlessly exploring across many chapters without compression or endpoint. Avoids nonexistent constraints, rides chaos, incorporates others' input with original thoughts, and sees shiny new possibilities."
+    },
+    "ns": {
+        "N": "Overview with optional context; draws parallels and jumps to the takeaway without all steps.",
+        "S": "Proving and recounting with all steps, giving the full picture and clear context."
+    },
+    "ft": {
+        "F": "Subjective aspects, values, desires, and priorities; talks directly about emotion processing, though bothered giving reasons.",
+        "T": "Objective aspects, impersonal reasons, and mechanics without needing prompts; uncomfortable with bad emotions, not necessarily practical."
+    },
+    "cb": {
+        "C": "Intensive, inward-looking; ends in a new exploratory story across many chapters. Perfection over completion, procrastinates, never feels ready (B: communication neglect).",
+        "B": "Extensive, in spurts; ends in an ages-old story in long chapters. Directs others with actions and repeated lessons; completion over perfection (C: \"Idk\" neglect)."
+    },
+    "sp": {
+        "S": "Intensive, inward-looking; dives into ages-old stories to teach Di. Focuses on internal processing, routines, and energy preservation, regulating energy down, less interactive.",
+        "P": "Extensive; ends in a new exploratory story across many chapters (CP is \"skib\"). Processes through action/external engagement; plays until exhausted, regulates group energy up (S: burnout/self-neglect)."
+    },
+    "fDeMDe": {
+        "fDe": "Relatively immovable on self-judgments (own worst critic), uncertain/revisable on others'. Sees others as fragile, backtracks, avoids/villainizes disagreement.",
+        "mDe": "Relatively uncertain on self (seeks validation), immovable on others'. Blunt when pushed, sees others as threatening, believes what's said about them, drops guilt."
+    },
+    "fSmS": {
+        "fS": "Moveable on exact details, emphasizing universal patterns and analogies. Faster at connections, may struggle to recall specifics.",
+        "mS": "Emphasizes exact details, moveable on universal patterns. Faster with specifics (confident or omitted), thinks anything can be true."
+    },
+    "numOneFour": {
+        "#1": "Directed toward being the best long-term (savior: inspiration/recognition). Strict boundaries, cuts off unaligned friends, expects others to rise to their level.",
+        "#4": "Reactively directed by outside energy toward connection (savior: aligning with others). Supporting role, neglects own projects, needs a push, accepts lower treatment."
+    },
+    "numTwoThree": {
+        "#2": "Juggles 50 life departments equally with low attachment, spreading thin, prioritizing broader impact, and distributing investments (savior: shortcuts to escape control).",
+        "#3": "One department before the next (or one 50 layers deep), concentrating investments with high attachment. Protects alone time, resists chaos, expects accommodation, sensitive to power dynamics."
+    },
+    "saviorState": "Endless, prolonged flow state, unprompted when energy is boosted.",
+    "demonState": "Limited and sporadic, going through the motions in specific contexts."
 };
 
 let viewMode = false; 
@@ -708,6 +758,25 @@ images: Array.isArray(template?.images)
     };
 }
 
+function newTypingDefinitions(sourceTemplate) {
+    const coins = normalizeCoins(sourceTemplate?.coins);
+    for (const coin of coins) {
+        const previous = PREVIOUS_DEFINITIONS[coin.id];
+        if (!previous) continue;
+        const defaults = DEFAULT_COIN_DEFS.find(item => item.id === coin.id);
+        for (const option of coin.options) {
+            if (option.definition === previous[option.value]) {
+                option.definition = defaults.options.find(item => item.value === option.value).definition;
+            }
+        }
+    }
+    function state(key) {
+        const text = sourceTemplate?.[key];
+        return text && text !== PREVIOUS_DEFINITIONS[key] ? text : DEFAULT_STATE_DEFS[key];
+    }
+    return {coins, saviorState: state("saviorState"), demonState: state("demonState")};
+}
+
 function makeTemplate(sourceTemplate) {
     ensureFolders();
     const folderId = sourceTemplate?.folderId || "personal";
@@ -720,8 +789,6 @@ function makeTemplate(sourceTemplate) {
         notes: "",
         selections: {},
         sliderStates: {},
-        saviorState: sourceTemplate?.saviorState || DEFAULT_STATE_DEFS.saviorState,
-        demonState: sourceTemplate?.demonState || DEFAULT_STATE_DEFS.demonState,
 
         youtube: {
             videoId: "",
@@ -730,7 +797,7 @@ function makeTemplate(sourceTemplate) {
         },
 
         images: [],
-        coins: normalizeCoins(sourceTemplate ? sourceTemplate.coins : DEFAULT_COIN_DEFS)
+        ...newTypingDefinitions(sourceTemplate)
     };
 
     return template;
