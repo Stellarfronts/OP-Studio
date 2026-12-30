@@ -5020,11 +5020,14 @@ function setYouTubeEnabled(enabled, persist = true) {
 // Position the existing iframe without reparenting it or restarting playback.
 function setupFloatingVideo(player, expand, toggle) {
     const grip = document.getElementById("moveVideo");
+    const sizeGrip = document.getElementById("videoResize");
     const slot = document.getElementById("videoSlot");
     if (!grip || !player || !slot) return;
     const viewport = window.visualViewport;
     let position = null, largePosition = null, drag = null;
     let expanded = false;
+    let customWidth = null, sizing = null;
+    let minWidth, maxWidth;
 
     function layout() {
         if (document.body.classList.contains("youtube-disabled")) {
@@ -5036,8 +5039,15 @@ function setupFloatingVideo(player, expand, toggle) {
         const left = (viewport?.offsetLeft || 0) + 6, top = (viewport?.offsetTop || 0) + 6;
         const bar = grip.parentElement.offsetHeight;
         const normal = Math.min(460, Math.max(240, anchor.width));
-        const width = Math.max(1, Math.min(expanded ? 955 : normal, w - 12, Math.max(265, (h - bar - 12) * 16 / 9)));
-        const height = Math.max(1, Math.min(width * 9 / 16, h - bar - 12));
+        const room = Math.max(1, h - bar - sizeGrip.offsetHeight - 12);
+        maxWidth = Math.max(1, Math.floor(Math.min(955, w - 12, Math.max(240, room * 16 / 9))));
+        minWidth = Math.min(240, maxWidth);
+        const width = Math.min(maxWidth, expanded ? 955 : (customWidth ?? normal));
+        const height = Math.min(width * 9 / 16, room);
+        sizeGrip.setAttribute("aria-valuemin", minWidth);
+        sizeGrip.setAttribute("aria-valuemax", maxWidth);
+        sizeGrip.setAttribute("aria-valuenow", Math.round(width));
+        sizeGrip.setAttribute("aria-valuetext", Math.round(width) + " pixels wide");
         const pos = expanded ? largePosition : position;
         const x = pos?.x ?? (expanded ? left + (w - 12 - width) / 2 : anchor.left);
         const y = pos?.y ?? (expanded ? top + (h - 12 - height - bar) / 2 : anchor.top);
@@ -5045,7 +5055,7 @@ function setupFloatingVideo(player, expand, toggle) {
         player.style.width = width + "px";
         player.style.height = height + "px";
         player.style.left = clamp(x, left, left + w - width - 12) + "px";
-        player.style.top = clamp(y, top, top + h - height - bar - 12) + bar + "px";
+        player.style.top = clamp(y, top, top + room - height) + bar + "px";
         const space = top + h - player.getBoundingClientRect().top - 12;
         const above = h - space - bar - 12;
         const flip = space < 160 && above > space;
@@ -5086,6 +5096,34 @@ function setupFloatingVideo(player, expand, toggle) {
         layout();
     }
     expand.onclick = () => resizeVideo(!expanded);
+    function scaleTo(width) {
+        customWidth = Math.round(Math.min(maxWidth, Math.max(minWidth, width)));
+        if (expanded) {
+            const rect = grip.parentElement.getBoundingClientRect();
+            position = {x:rect.left, y:rect.top};
+            resizeVideo(false);
+        } else layout();
+    }
+    sizeGrip.onpointerdown = event => {
+        if (event.button !== 0 || sizing) return;
+        sizing = {id:event.pointerId, x:event.clientX, y:event.clientY, width:player.offsetWidth};
+        sizeGrip.setPointerCapture(event.pointerId);
+    };
+    sizeGrip.onpointermove = event => {
+        if (sizing?.id !== event.pointerId) return;
+        const dx = event.clientX - sizing.x, dy = event.clientY - sizing.y;
+        scaleTo(sizing.width + (Math.abs(dx) >= Math.abs(dy) ? dx : dy * 16 / 9));
+    };
+    sizeGrip.onlostpointercapture = () => { sizing = null; };
+    sizeGrip.ondblclick = () => { customWidth = null; resizeVideo(false); };
+    sizeGrip.onkeydown = event => {
+        const width = player.offsetWidth;
+        const sizes = {ArrowLeft:width-32, ArrowDown:width-32, ArrowRight:width+32,
+            ArrowUp:width+32, Home:minWidth, End:maxWidth};
+        if (!Object.hasOwn(sizes, event.key)) return;
+        event.preventDefault();
+        scaleTo(sizes[event.key]);
+    };
     document.getElementById("closeVideo").onclick = () => toggle.click();
     window.addEventListener("resize", layout);
     window.addEventListener("pageshow", layout);
@@ -6048,7 +6086,17 @@ function suggestInterview(powerOn = false) {
 }
 
 if (youtubeSearchInput) {
-    youtubeSearchInput.addEventListener("focus", () => suggestInterview());
+    function reopenVideoSearch() {
+        if (!youtubeBrowsePanel || youtubeBrowsePanel.classList.contains("open")) return;
+        if (!youtubeSearchInput.value.trim()) {
+            suggestInterview();
+            return;
+        }
+        // Picking a video hides the list but leaves its results and scroll position intact.
+        youtubeBrowsePanel.classList.add("open");
+    }
+    youtubeSearchInput.addEventListener("focus", reopenVideoSearch);
+    youtubeSearchInput.addEventListener("click", reopenVideoSearch);
     document.addEventListener("pointerdown", event => {
         if (event.target === youtubeSearchInput || event.target.closest(".interview-suggestion")) return;
         hideInterview();
@@ -6060,7 +6108,10 @@ if (youtubeSearchInput) {
         }, 0);
     });
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape") hideInterview();
+        if (event.key === "Escape") {
+            hideInterview();
+            youtubeBrowsePanel?.classList.remove("open");
+        }
     });
     youtubeSearchInput.addEventListener(
         "input",

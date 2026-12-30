@@ -19,7 +19,7 @@ const coinNotes = (() => {
         ns: "N vs S", ft: "F vs T", cb: "C vs B", sp: "S vs P",
         fDeMDe: "mDe vs fDe", fSmS: "mS vs fS",
         numOneFour: "Int vs Ext", numTwoThree: "Gen vs Spec",
-        pairCS: "C vs S", pairCP: "C vs P", pairBS: "B vs S", pairBP: "B vs P",
+        pairCS: "(C) vs (S)", pairCP: "(C) vs (P)", pairBS: "(B) vs (S)", pairBP: "(B) vs (P)",
         special: "(C) vs (S) vs (P) vs (B)"
     };
     // Older entries only recorded a color group. Infer a coin only when unique.
@@ -49,8 +49,7 @@ const coinNotes = (() => {
         cancelAnimationFrame(scrollFrame);
     }
 
-    function mirrorNotes() {
-        ranges = [...area.querySelectorAll("textarea")].map(field => {
+    function mirrorField(field) {
             const mirror = document.createElement("div");
             mirror.className = "note-mirror";
             mirror.setAttribute("aria-hidden", "true");
@@ -66,7 +65,10 @@ const coinNotes = (() => {
             mirror.textContent = field.value;
             card.append(mirror);
             return {field, mirror, start: 0, end: 0};
-        });
+    }
+
+    function mirrorNotes() {
+        ranges = [...area.querySelectorAll("textarea")].map(mirrorField);
         area.classList.add("drag-selected");
     }
 
@@ -251,12 +253,7 @@ const coinNotes = (() => {
         if (entries.map(e => e.text).join("\n") !== (current.notes || "")) {
             entries = [{group: general, text: current.notes}];
         }
-        // Consolidate older General blocks in reading order, without saving on load.
-        const generalNotes = entries.filter(e => e.group === general);
-        if (generalNotes.length > 1) {
-            generalNotes[0].text = generalNotes.map(e => e.text).filter(Boolean).join("\n");
-            entries = entries.filter(e => e.group !== general || e === generalNotes[0]);
-        }
+        // General text can surround a categorized line. Only merge adjacent runs in render.
         const bullet = document.getElementById("bulletBtn");
         bullet.hidden = locked;
         if (!order) {
@@ -378,6 +375,7 @@ const coinNotes = (() => {
     }
 
     function render(addDraft = false) {
+        picker?.close();
         clearSelection();
         order.textContent = grouped ? "Chronological" : "By coin";
         area.replaceChildren();
@@ -475,7 +473,15 @@ const coinNotes = (() => {
                 syncField();
                 persistNotes();
             };
-            field.onkeydown = listKey;
+            field.onclick = event => {
+                if (!locked && field.selectionStart === field.selectionEnd) pickCoin(field, run, event);
+            };
+            field.onkeydown = event => {
+                if (!locked && event.altKey && event.key === "Enter" && !event.isComposing) {
+                    event.preventDefault();
+                    pickCoin(field, run);
+                } else listKey(event);
+            };
             field.onbeforeinput = event => {
                 if (event.inputType === "insertLineBreak" && event.cancelable) listKey(event);
             };
@@ -489,6 +495,74 @@ const coinNotes = (() => {
 
     const marker = /^([ \t]*)([-•])[ \t]/;
     const indent = "  ";
+
+    let picker;
+    function pickCoin(field, run, click) {
+        const start = field.value.slice(0, field.selectionStart).lastIndexOf("\n") + 1;
+        const line = field.value.slice(start).split("\n", 1)[0];
+        const match = marker.exec(line);
+        if (!match) return;
+        const offset = start + match[1].length;
+        if (click && field.selectionStart > offset + 2) return;
+
+        // Measure the actual dash, including indentation and preceding soft wraps.
+        const {mirror} = mirrorField(field);
+        const range = document.createRange();
+        range.setStart(mirror.firstChild, offset);
+        range.setEnd(mirror.firstChild, offset + 1);
+        const rect = range.getBoundingClientRect();
+        mirror.remove();
+        if (click && (click.clientX < rect.left - 6 || click.clientX > rect.right + 4 ||
+            Math.abs(click.clientY - (rect.top + rect.bottom) / 2) > parseFloat(getComputedStyle(field).lineHeight) / 2)) return;
+
+        let local = start;
+        const source = run.find(item => {
+            if (local <= item.text.length) return true;
+            local -= item.text.length + 1;
+            return false;
+        });
+        if (!source) return;
+        if (!picker) {
+            picker = document.createElement("dialog");
+            picker.id = "noteCoinPicker";
+            picker.setAttribute("aria-label", "Choose a coin for this line");
+            picker.onclick = event => { if (event.target === picker) picker.close(); };
+            document.body.append(picker);
+        }
+        picker.replaceChildren();
+        for (const [id, title] of Object.entries(titles)) {
+            if (id === "special") continue; // Legacy combined animal category.
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = title;
+            button.setAttribute("aria-pressed", String(coinOf(source) === id));
+            button.onclick = () => {
+                picker.close();
+                if (locked || !field.isConnected || !entries.includes(source) || coinOf(source) === id) return;
+                const group = groups.findIndex(g => g.slice(2).includes(id));
+                const parts = [];
+                if (local) parts.push({...source, text: source.text.slice(0, local - 1)});
+                const target = {...source, group, coin: id, text: line};
+                parts.push(target);
+                const end = local + line.length;
+                if (end < source.text.length) parts.push({...source, text: source.text.slice(end + 1)});
+                entries.splice(entries.indexOf(source), 1, ...parts);
+                undoAll = null;
+                selected = null;
+                document.querySelectorAll(".coin-note").forEach(b => b.setAttribute("aria-pressed", "false"));
+                const top = area.scrollTop;
+                render();
+                area.scrollTop = top;
+                persistNotes();
+            };
+            picker.append(button);
+        }
+        picker.showModal();
+        const x = Math.min(rect.left, innerWidth - picker.offsetWidth - 8);
+        const y = rect.bottom + picker.offsetHeight + 8 <= innerHeight ? rect.bottom : rect.top - picker.offsetHeight;
+        picker.style.left = Math.max(8, x) + "px";
+        picker.style.top = Math.max(8, y) + "px";
+    }
 
     function replaceText(field, start, end, text, left = start + text.length, right = left) {
         if (document.activeElement !== field) field.focus({preventScroll: true});

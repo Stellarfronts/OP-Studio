@@ -5054,6 +5054,24 @@ body.studio > #youtubePlayer {
 #youtubePlayer #youtubeSearchInput { min-width: 0; width: 0; flex: 1; }
 #youtubePlayer #moveVideo { cursor: grab; touch-action: none; user-select: none; }
 #youtubePlayer #moveVideo:active { cursor: grabbing; }
+#videoResize {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 22px;
+    border-radius: 0 0 9px 9px;
+    background: var(--pane-fill, var(--surface-bg));
+    color: var(--text-color);
+    box-shadow: 0 3px 8px #0002;
+    cursor: nwse-resize;
+    touch-action: none;
+    user-select: none;
+}
+#videoResize:focus-visible { outline: 2px solid currentColor; }
+@media (pointer: coarse) { #videoResize { width: 44px; height: 36px; } }
 #youtubePlayer .youtube-browse-results { top: 100%; max-height: min(260px, var(--video-results-height, 44dvh)); }
 #youtubePlayer.results-above .youtube-browse-results { top: auto; bottom: 100%; }
 #youtubePlayer .youtube-control-btn:focus-visible { outline: 1px solid currentColor; }

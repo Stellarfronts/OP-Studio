@@ -134,3 +134,29 @@ html[data-highlights] .studio #coinContainer .animal-choice[aria-pressed=true] {
 }
 .highlight-switch input:focus-visible + span { outline: 2px solid var(--accent-color); }
 @media (pointer: coarse) { .highlight-switch span { min-height: 40px; } }
+#noteCoinPicker {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 6px;
+    width: min(255px, 90vw);
+    max-height: min(380px, 65dvh);
+    overflow-y: auto;
+    color: var(--text-color);
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: 0 5px 24px #0002;
+}
+#noteCoinPicker[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+#noteCoinPicker::backdrop { background: transparent; }
+#noteCoinPicker button {
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    min-height: 34px;
+    font-size: 13px;
+}
+#noteCoinPicker button:is(:hover, :focus-visible, [aria-pressed=true]) { background: var(--control-hover-bg); }
+@media (pointer: coarse) { #noteCoinPicker button { min-height: 44px; } }
