@@ -52,3 +52,29 @@ test("pinning is per typing and disabled in published views", () => {
     assert.equal(first.pinnedVideos.length,0);
     assert.equal(saves,2);
 });
+
+test("pasted links resolve to YouTube titles without editing published pins", async () => {
+    for (const published of [false,true]) {
+        const url = "https://youtu.be/" + id + "?t=45";
+        const template = {id:"one",youtube:{videoId:id},pinnedVideos:published?[{videoId:id,title:url}]:[]};
+        const element = () => ({append(){},replaceChildren(){},setAttribute(){},querySelector:()=>({})});
+        const pin = element();
+        let saves = 0, requests = 0;
+        const ctx = {
+            viewMode:published, readOnlyMode:published, workspaceLoading:false,
+            youtubePlayer:{getVideoData:()=>({video_id:id,title:url})},
+            getActiveTemplate:()=>template, saveTypingEdit:()=>saves++, Image:class {},
+            fetch:async () => { requests++; return {ok:true,json:async()=>({title:"Interview highlights"})}; },
+            document:{getElementById:key=>key==="pinVideo"?pin:element(),createElement:element,createTextNode:String}
+        };
+        const api = vm.runInNewContext(source + "\nvideoPins",ctx);
+        api.setup();
+        if (published) api.render(template);
+        else pin.onclick();
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(api.list(template)[0].title,"Interview highlights");
+        assert.equal(requests,1);
+        assert.equal(template.pinnedVideos[0].title,published ? url : "Interview highlights");
+        if (published) assert.equal(saves,0);
+    }
+});

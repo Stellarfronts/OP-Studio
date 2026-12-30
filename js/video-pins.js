@@ -1,6 +1,14 @@
 ﻿const videoPins = (() => {
     const byId = id => document.getElementById(id);
     const titles = new Map();
+    const pending = new Map();
+    const retryAfter = new Map();
+    function cleanTitle(id, value) {
+        const text = typeof value === "string" ? value.trim() : "";
+        if (text === id || text === "YouTube " + id ||
+            /^(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtu\.be|youtube(?:-nocookie)?\.com)\//i.test(text)) return "";
+        return text.slice(0, 160);
+    }
     const valid = id => typeof id === "string" && /^[\w-]{11}$/.test(id);
     let previewId = "", lastRender, lastTemplateId;
 
@@ -10,7 +18,7 @@
         if (Array.isArray(template?.pinnedVideos)) {
             for (const pin of template.pinnedVideos) {
                 if (!valid(pin?.videoId) || unique.has(pin.videoId)) continue;
-                const title = typeof pin.title === "string" ? pin.title.trim().slice(0, 160) : "";
+                const title = cleanTitle(pin.videoId, pin.title) || titles.get(pin.videoId) || "";
                 unique.set(pin.videoId, {videoId: pin.videoId, title});
             }
         }
@@ -18,23 +26,59 @@
     }
 
     function remember(id, title) {
-        if (valid(id) && typeof title === "string" && title.trim()) titles.set(id, title.trim().slice(0, 160));
+        const text = cleanTitle(id, title);
+        if (valid(id) && text) titles.set(id, text);
+    }
+
+    async function lookup(id) {
+        const video = "https://www.youtube.com/watch?v=" + id;
+        try {
+            const response = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(video));
+            if (response.ok) remember(id, (await response.json()).title);
+        } catch { /* Some videos restrict embedding. */ }
+        if (!titles.has(id) && typeof YOUTUBE_API_KEY !== "undefined" && YOUTUBE_API_KEY) {
+            try {
+                const response = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&id=" +
+                    id + "&key=" + encodeURIComponent(YOUTUBE_API_KEY), {referrerPolicy:"origin"});
+                if (response.ok) remember(id, (await response.json()).items?.[0]?.snippet?.title);
+            } catch { /* Leave the pin playable when offline. */ }
+        }
+        if (!titles.has(id)) retryAfter.set(id, Date.now() + 60000);
+        return titles.get(id);
+    }
+
+    function resolveTitle(template, id, newPin) {
+        if (retryAfter.get(id) > Date.now()) return;
+        if (!pending.has(id)) pending.set(id, lookup(id).finally(() => pending.delete(id)));
+        pending.get(id).then(title => {
+            if (!title || template !== getActiveTemplate()) return;
+            // Only save metadata on the pin the user just added. Reading old
+            // or published pins must never change a typing's edit timestamp.
+            if (newPin && !viewMode && !readOnlyMode && !workspaceLoading &&
+                template.pinnedVideos?.includes(newPin) && !newPin.title) {
+                newPin.title = title;
+                saveTypingEdit(template);
+            }
+            render(template);
+        });
     }
 
     function toggle(id, removeOnly = false) {
         const template = getActiveTemplate();
         if (viewMode || readOnlyMode || workspaceLoading || !template || !valid(id)) return;
         const pins = list(template);
+        let newPin;
         if (pins.some(pin => pin.videoId === id)) {
             template.pinnedVideos = pins.filter(pin => pin.videoId !== id);
         } else {
             if (removeOnly || template.youtube?.videoId !== id) return;
             const data = youtubePlayer?.getVideoData?.();
             if (data?.video_id === id) remember(id, data.title);
-            template.pinnedVideos = [...pins, {videoId: id, title: titles.get(id) || ""}];
+            newPin = {videoId: id, title: titles.get(id) || ""};
+            template.pinnedVideos = [...pins, newPin];
         }
         saveTypingEdit(template);
-        render(template);
+        render(template, newPin);
     }
 
     function play(id) {
@@ -62,7 +106,7 @@
         render(getActiveTemplate());
     }
 
-    function render(template) {
+    function render(template, newPin) {
         const pins = list(template);
         const current = viewMode ? previewId : template?.youtube?.videoId;
         const editable = !viewMode && !readOnlyMode;
@@ -95,7 +139,8 @@
             thumb.loading = "lazy";
             thumb.referrerPolicy = "no-referrer";
             thumb.src = "https://i.ytimg.com/vi/" + videoId + "/mqdefault.jpg";
-            const label = title || "YouTube " + videoId;
+            if (!title) resolveTitle(template, videoId, newPin?.videoId === videoId ? newPin : null);
+            const label = title || "YouTube video";
             button.append(thumb, document.createTextNode(label));
             button.title = "Play " + label;
             button.onclick = () => play(videoId);
