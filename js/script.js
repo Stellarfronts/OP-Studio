@@ -670,6 +670,7 @@ function remainingAnimals(cb, sp) {
 function clearAnimalOrder(template) {
     delete template.selections.special;
     delete template.sliderStates?.special;
+    delete template.sliderStates?.animalOrderConfirmed;
     delete template.specialStates;
 }
 
@@ -2630,18 +2631,26 @@ function connectAnimals(container, template) {
         const letter = remaining[i];
         const other = remaining[1 - i];
         const third = !!last && letter !== last;
+        const confirmed = third && template.sliderStates?.animalOrderConfirmed === true;
         button.classList.add("animal-choice");
         button.classList.toggle("animal-last", letter === last);
+        button.classList.toggle("animal-confirmed", confirmed);
         button.setAttribute("aria-pressed", String(third));
-        button.title = third ? letter + " is third. Click to clear." :
+        button.title = confirmed ? letter + " third, " + other + " last. Confirmed. Click to clear." :
+            third ? letter + " third, " + other + " last. Click again to confirm." :
             "Choose " + letter + " third and " + other + " last";
         button.setAttribute("aria-label", button.title);
         button.onclick = event => {
             event.stopPropagation();
             if (viewMode || readOnlyMode) return;
-            clearAnimalOrder(template);
-            // Existing previews, filters and published typings store the LAST animal.
-            if (!third) template.selections.special = `(${other})`;
+            if (third && !confirmed) {
+                // Confidence is display state, separate from the last-animal filter.
+                template.sliderStates ??= {};
+                template.sliderStates.animalOrderConfirmed = true;
+            } else {
+                clearAnimalOrder(template);
+                if (!third) template.selections.special = `(${other})`;
+            }
             saveTypingEdit(template);
             renderCoinSelection(button);
         };

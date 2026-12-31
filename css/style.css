@@ -2972,6 +2972,7 @@ body.youtube-disabled #youtubeToggleBtn {
 
 /* OFF must not reposition the power button */
 body.youtube-disabled #youtubeToggleBtn {
+    border-radius: 50%;
     position: absolute;
     left: 0;
     top: 0;
